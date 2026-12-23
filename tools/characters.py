@@ -28,15 +28,19 @@ def wleg(s,hip=False):
         return {'hips':h,'thigh'+s:k*(1-h),'shin'+s:(1-k)*(1-a),'foot'+s:(1-k)*a}
     return f
 GOLD='#f0ad2c'; BRONZE='#b8772e'; STEEL='#b9c2cc'
-def human(skin='#a8693f',hair='#1c1412',dhoti='#efe3c8',hem='#c5321f',sash='#d8481f',head='bare',beard=None,must=True,armor=None,jewel=True,upper=None,quiver=False,bracer=None,bulk=1.0,old=False,face_paint=None):
+def human(skin='#a8693f',hair='#1c1412',dhoti='#efe3c8',hem='#c5321f',sash='#d8481f',head='bare',beard=None,must=True,armor=None,jewel=True,upper=None,quiver=False,bracer=None,bulk=1.0,old=False,face_paint=None,sari=None,blouse='#a8321f',hemy=.09,tuft=False,apron=None,calm=False):
     m=M(); sk=lin(skin); dk=mix(sk,lin('#3a1a10'),.42); lt=mix(sk,lin('#ffd9a8'),.16); B=bulk
     # torso with a lighter front/upper plane so it reads from above
     @smooth
     def tc(p): return mix(sk,lt,ss(1.12,1.42,p[1]))
-    m.loft([(0,.9,0,.165,.125),(0,.98,0,.16,.12),(0,1.08,.004,.148*B,.108*B),(0,1.18,.012,.168*B,.122*B),(0,1.29,.02,.208*B,.146*B),(0,1.37,.014,.222*B,.142*B),(0,1.44,0,.196*B,.112),(0,1.485,-.005,.12,.085),(0,1.52,0,.066,.066)],16,skin,w=wtorso,colf=tc)
-    for s in(-1,1): # pecs + shoulder blades
-        m.ball((s*.092*B,1.325,.088*B),(.108,.072,.066),lt,w={'chest':1},n=14,m=9,colf=tc)
-        m.ball((s*.225*B,1.415,0),(.092*B,.088,.088),lt,w={'arm'+('L' if s>0 else 'R'):.75,'chest':.25},n=12,m=8,colf=tc)
+    m.loft([(0,.9,0,.165,.125),(0,.98,0,.16,.12),(0,1.08,.004,.148*B,.108*B),(0,1.18,.012,.168*B,.122*B),(0,1.29,.02,.208*B,.146*B),(0,1.37,.014,.222*B,.142*B),(0,1.44,0,.196*B,.112),(0,1.485,-.005,.12,.085),(0,1.52,0,.066,.066)],16,skin,w=wtorso,colf=None if sari else tc) if not sari else m.loft([(0,.9,0,.165,.125),(0,.98,0,.162,.122),(0,1.08,.006,.158*B,.12*B),(0,1.18,.014,.182*B,.138*B),(0,1.29,.024,.212*B,.158*B if not tuft else .146*B),(0,1.37,.014,.222*B,.146*B),(0,1.44,0,.198*B,.116),(0,1.49,-.004,.125,.09)],18,blouse,w=wtorso)
+    if sari: m.loft([(0,1.482,-.004,.118,.085),(0,1.52,0,.066,.066)],14,skin,w={'chest':1})
+    if sari:
+        for q in(-1,1): m.ball((q*.222*B,1.41,0),(.094*B,.088,.09),blouse,w={'arm'+('L' if q>0 else 'R'):.75,'chest':.25},n=12,m=8)
+    else:
+      for s in(-1,1): # pecs + shoulder blades
+          m.ball((s*.092*B,1.325,.088*B),(.108,.072,.066),lt,w={'chest':1},n=14,m=9,colf=tc)
+          m.ball((s*.225*B,1.415,0),(.092*B,.088,.088),lt,w={'arm'+('L' if s>0 else 'R'):.75,'chest':.25},n=12,m=8,colf=tc)
     m.loft([(0,1.48,0,.062,.062),(0,1.6,.012,.056,.058)],10,dk,w={'neck':1})
     for s,x in(('L',1),('R',-1)):
         w=warm(s)
@@ -56,6 +60,7 @@ def human(skin='#a8693f',hair='#1c1412',dhoti='#efe3c8',hem='#c5321f',sash='#d84
         # draped dhoti leg
         cl=lin(dhoti); hm=lin(hem); sh=mix(cl,lin('#7a5a3a'),.35)
         def dc(p,cl=cl,hm=hm,sh=sh): return hm if p[1]<.405 else mix(sh,cl,ss(.4,.9,p[1]))
+        if sari: continue
         m.loft([(x*.075,1.02,0,.1,.128,.2),(x*.092,.92,.002,.118,.148,.5),(x*.108,.78,.006,.128,.15,1),(x*.118,.62,.006,.124,.138,1),(x*.122,.5,.004,.118,.128,1),(x*.124,.412,.002,.122,.13,1.1),(x*.124,.36,.002,.124,.132,1.2)],18,dhoti,w=wleg(s,True),colf=dc,fold=.055,cap=False)
         m.loft([(x*.124,.36,.002,.118,.126),(x*.122,.5,.004,.11,.12)],18,sh,w=wleg(s,True),cap=False)
     def wfan(p): h=ss(.62,.98,p[1]); return {'hips':h,'thighL':(1-h)*.5,'thighR':(1-h)*.5}
@@ -65,7 +70,16 @@ def human(skin='#a8693f',hair='#1c1412',dhoti='#efe3c8',hem='#c5321f',sash='#d84
         for i in range(n): vs.append(((i/(n-1)-.5)*2*wd,y,z+(.013 if i%2 else -.013)*(1+j*.35)))
     for j in range(3):
         for i in range(n-1): a=j*n+i; fs+=[(a,a+n,a+n+1,a+1),(a+1,a+n+1,a+n,a)]
-    m.add(vs,fs,dhoti,w=wfan,colf=lambda p:lin(hem) if p[1]<.52 else lin(dhoti))
+    if not sari: m.add(vs,fs,dhoti,w=wfan,colf=lambda p:lin(hem) if p[1]<.52 else lin(dhoti))
+    else:
+        cl=lin(sari); hm=lin(hem); sh=mix(cl,lin('#4a1a20'),.32)
+        def wsk(p):
+            y=p[1]; h=ss(.62,1.0,y); k=ss(.25,.6,y); r=ss(-.12,.12,p[0]); return {'hips':h,'thighL':(1-h)*k*r,'thighR':(1-h)*k*(1-r),'shinL':(1-h)*(1-k)*r,'shinR':(1-h)*(1-k)*(1-r)}
+        T=hemy; L=[(0,1.03,0,.152,.125,.2),(0,.96,0,.178,.15,.5),(0,.86,.004,.2,.172,.8),(0,.6+T*.3,.006,.212,.19,1),(0,.3+T*.6,.006,.225,.205,1.1),(0,.13+T,.006,.24,.222,1.2),(0,.05+T,.006,.246,.228,1.2),(0,T-.03,.006,.25,.232,1.2)]
+        m.loft(L,26,sari,w=wsk,colf=lambda p:hm if p[1]<.1+T else mix(sh,cl,ss(.2,.9,p[1])),fold=.05,cap=False); m.loft([(0,T-.03,.006,.238,.22),(0,.6+T*.3,.006,.2,.18)],26,sh,w=wsk,cap=False)
+        for q in(-1,1):
+            a='L' if q>0 else 'R'
+            m.loft([(q*.235,1.46,0,.06,.066),(q*.24,1.38,0,.079*B,.081*B),(q*.247,1.26,.008,.076*B,.08*B)],12,blouse,w={'arm'+a:.9,'chest':.1})
     # waist sash with knot and tails
     m.loft([(0,.965,0,.176,.142),(0,1.0,0,.182,.148),(0,1.045,0,.17,.134),(0,1.06,0,.155,.12)],18,sash,w={'hips':.7,'spine':.3},fold=.02)
     m.ball((-.09,1.0,.135),(.04,.035,.025),sash,w={'hips':1},n=8,m=5)
@@ -80,9 +94,10 @@ def human(skin='#a8693f',hair='#1c1412',dhoti='#efe3c8',hem='#c5321f',sash='#d84
     for s in(-1,1):
         m.ball(H(s*.096,1.69,0),(.014*k,.032*k,.02*k),dk,w=hw,n=6,m=5)
         m.ball(H(s*.037,1.712,.104),(.019*k,.012*k,.012*k),'#fff6e6',w=hw,n=8,m=5); m.ball(H(s*.037,1.712,.113),(.009*k,.011*k,.007*k),'#140a08',w=hw,n=6,m=4)
-        m.box(H(s*.038,1.738,.108),(.045*k,.01*k,.016*k),hair,w=hw,bev=.003,rz=s*.24)
+        m.box(H(s*.038,1.738,.108),(.045*k,.01*k,.016*k),hair,w=hw,bev=.003,rz=s*(.02 if calm else .24))
         if jewel: m.ring(H(s*.102,1.645,.004),.017*k,.006*k,GOLD,w=hw,n=10,m=5,axis='x')
-    m.box(H(0,1.638,.107),(.045*k,.009*k,.014*k),'#7c2f24',w=hw,bev=.003)
+    if calm: m.tube([H(-.034,1.645,.1),H(-.016,1.636,.109),H(.016,1.636,.109),H(.034,1.645,.1)],[.003*k,.0065*k,.0065*k,.003*k],5,'#8c3324',w=hw)
+    else: m.box(H(0,1.638,.107),(.045*k,.009*k,.014*k),'#7c2f24',w=hw,bev=.003)
     if must:
         for s in(-1,1): m.tube([H(s*.004,1.655,.122),H(s*.03,1.65,.118),H(s*.055,1.662,.1)],[.01*k,.009*k,.003*k],5,hair,w=hw)
     if face_paint: m.box(H(0,1.757,.112),(.012*k,.036*k,.01*k),face_paint,w=hw,bev=.003)
@@ -106,6 +121,13 @@ def human(skin='#a8693f',hair='#1c1412',dhoti='#efe3c8',hem='#c5321f',sash='#d84
             m.ring(H(0,y,-.005+i*.004),r*k,t*k,mix(lin(sash),lin('#1a0a06'),.1*i),MATTE,hw,n=14,m=7,sq=1.06)
         m.ball(H(0,1.85,0),(.06*k,.03*k,.06*k),sash,w=hw,n=8,m=5)
         m.tube([H(.06,1.76,-.1),H(.08,1.66,-.13),H(.07,1.56,-.12)],[.02,.028,.014],6,sash,w={'head':1},flat=.4)
+    if head=='bun':
+        m.ball(H(0,1.7,-.135),(.062*k,.06*k,.055*k),hair,w=hw,n=12,m=8); m.ring(H(0,1.7,-.105),.05*k,.014*k,'#fff3d8',MATTE,hw,n=12,axis='z'); m.ball(H(.03,1.72,-.17),(.018*k,.018*k,.014*k),'#ff9a1f',w=hw,n=6,m=4)
+        m.box(H(0,1.81,.075),(.012*k,.05*k,.05*k),'#c4261a',w=hw,bev=.003,rx=-.6)
+    if head=='veil':
+        m.ball(H(0,1.738,-.03),(.122*k,.122*k,.122*k),sari,w=hw,n=16,m=9); m.loft([(0,1.76,-.06,.125,.085),(0,1.62,-.09,.13,.08),(0,1.48,-.11,.17,.075),(0,1.34,-.13,.18,.05),(0,1.2,-.14,.17,.03)],14,sari,w=lambda p:{'head':ss(1.45,1.7,p[1]),'chest':1-ss(1.45,1.7,p[1])},fold=.03,colf=lambda p:lin(hem) if p[1]<1.24 else lin(sari))
+    if tuft:
+        for q in(-1,1): m.ball(H(q*.085,1.8,-.05),(.045*k,.045*k,.045*k),hair,w=hw,n=10,m=7); m.ring(H(q*.07,1.785,-.04),.026*k,.01*k,'#ff5a7a',MATTE,hw,n=10)
     if head=='band':
         m.ring(H(0,1.762,0),.109*k,.014*k,sash,MATTE,hw,n=16,sq=1.06,sy=1.6)
         m.ball(H(0,1.86,-.06),(.045*k,.05*k,.045*k),hair,w=hw,n=8,m=6)
@@ -140,6 +162,13 @@ def human(skin='#a8693f',hair='#1c1412',dhoti='#efe3c8',hem='#c5321f',sash='#d84
         for j in range(6):
             for i in range(5): a=j*6+i; fs+=[(a,a+1,a+7,a+6),(a+6,a+7,a+1,a)]
         m.add(vs,fs,upper,w={'sash':1},colf=lambda p:lin(GOLD) if p[1]<.92 else lin(upper))
+    if apron:
+        vs=[];fs=[]
+        for j,(y,wd,z) in enumerate(((1.36,.1,.172),(1.2,.15,.15),(1.04,.17,.16),(.85,.17,.188),(.62,.165,.19))):
+            for i in range(7): t=i/6-.5; vs.append((t*2*wd,y,z-abs(t)**2*.2))
+        for j in range(4):
+            for i in range(6): a=j*7+i; fs+=[(a,a+7,a+8,a+1),(a+1,a+8,a+7,a)]
+        m.add(vs,fs,apron,w=lambda p:wtorso(p) if p[1]>1 else wfan(p))
     if quiver:
         q=M(); q.loft([(0,-.28,0,.05,.05),(0,.2,0,.066,.066)],10,'#6b2d17'); q.ring((0,.19,0),.068,.012,GOLD); q.ring((0,-.2,0),.056,.01,GOLD)
         for i in range(6):
@@ -155,8 +184,25 @@ if __name__=='__main__':
        'bandit':dict(skin='#8a5230',dhoti='#5c4a3a',hem='#3a2a22',sash='#2f6a5c',head='turban',beard=.05,jewel=False,bracer='#4a2a18'),
        'shield':dict(skin='#9c5f39',dhoti='#8c2a22',hem='#d9a02a',sash='#3a2430',head='helm',armor='#a8692f',jewel=False,bracer=BRONZE,bulk=1.1,beard=.04),
        'archer':dict(skin='#96593a',dhoti='#3f5a34',hem='#c9a545',sash='#c9a02c',head='band',jewel=False,bracer='#5c3018',quiver=True,bulk=.93),
-       'student':dict(skin='#b5774a',dhoti='#efb24a',hem='#c5571f',sash='#f3e3bd',head='long',jewel=False,must=False),
-       'guru':dict(skin='#b27a50',hair='#efe9dc',dhoti='#f7f1e2',hem='#e58a1f',sash='#e8932a',head='jata',beard=.24,jewel=False,upper='#ef8f24',bulk=.94,face_paint='#d1331f')}
+       'student':dict(calm=True,skin='#b5774a',dhoti='#efb24a',hem='#c5571f',sash='#f3e3bd',head='long',jewel=False,must=False),
+       'guru':dict(calm=True,skin='#b27a50',hair='#efe9dc',dhoti='#f7f1e2',hem='#e58a1f',sash='#e8932a',head='jata',beard=.24,jewel=False,upper='#ef8f24',bulk=.94,face_paint='#d1331f'),
+       'hero2':dict(skin='#b06f42',dhoti='#f6ead0',hem='#d9a02a',sash='#e2571c',head='crown',upper='#d62b1f',bracer='#6d3318',armor='#7a3d1c',face_paint='#f3c23a'),
+       'hero3':dict(skin='#b06f42',dhoti='#f6ead0',hem='#d9a02a',sash='#e2571c',head='crown',upper='#d62b1f',bracer=BRONZE,armor='#b8772e',face_paint='#f3c23a'),
+       'hero4':dict(skin='#b06f42',dhoti='#fff6e2',hem='#e6a91f',sash='#c4261a',head='crown',upper='#a81220',bracer=GOLD,armor='#cdd6e0',face_paint='#f3c23a'),
+       'farmer':dict(calm=True,skin='#80492a',dhoti='#dcc79a',hem='#8a5a2a',sash='#4f7a34',head='turban',jewel=False,must=True),
+       'smith':dict(calm=True,skin='#75412a',dhoti='#5a4334',hem='#2e211c',sash='#a8501f',head='band',jewel=False,must=True,beard=.07,bulk=1.16,bracer='#4a2a18',apron='#5c3420'),
+       'trader':dict(calm=True,skin='#b27a4c',dhoti='#fff1d2',hem='#b3261c',sash='#6a2a8a',head='turban',must=True,upper='#8a3aa8',bulk=1.1),
+       'healer':dict(calm=True,skin='#a8693f',sari='#2f8a5c',hem='#f0c23c',sash='#f0c23c',blouse='#e0701f',head='bun',must=False,upper='#2f8a5c',bulk=.84,jewel=True),
+       'cowherd':dict(calm=True,skin='#8a5230',dhoti='#f0b83c',hem='#c5571f',sash='#2f6fa8',head='long',jewel=False,must=False,bulk=.95),
+       'priest':dict(calm=True,skin='#b98256',hair='#e9e2d2',dhoti='#fff6e6',hem='#e0701f',sash='#ffb52a',head='jata',beard=.16,jewel=False,upper='#ffb52a',bulk=.92,face_paint='#d1331f'),
+       'potter':dict(calm=True,skin='#94572f',sari='#c9562a',hem='#f6dfae',sash='#f6dfae',blouse='#5c2a6a',head='bun',must=False,upper='#c9562a',bulk=.86,jewel=False),
+       'boatman':dict(calm=True,skin='#6d3d24',dhoti='#3d6f8a',hem='#d8e0d0',sash='#d8c39a',head='band',jewel=False,must=True,bulk=1.06),
+       'headman':dict(calm=True,skin='#a56a42',hair='#efe9dc',dhoti='#fff4da',hem='#c4261a',sash='#c4261a',head='turban',beard=.1,must=True,upper='#f0ad2c',bulk=1.04),
+       'guard':dict(calm=True,skin='#8f5634',dhoti='#a83a24',hem='#f0ad2c',sash='#f0ad2c',head='helm',armor='#8a5a2c',jewel=False,must=True,bracer=BRONZE,bulk=1.06),
+       'mother':dict(calm=True,skin='#9c5f39',sari='#c8285a',hem='#ffd467',sash='#ffd467',blouse='#7a1f5a',head='veil',must=False,upper='#c8285a',bulk=.86),
+       'child':dict(calm=True,skin='#a8693f',sari='#ffb02e',hem='#d62b5a',sash='#d62b5a',blouse='#d62b5a',head='bare',tuft=True,must=False,bulk=.86,jewel=False,hemy=.3)}
+    only=os.environ.get('ONLY')
+    if only: C={k:v for k,v in C.items() if k in only.split(',')}
     for n,k in C.items():
         m=human(**k); o=build(m,n,ao=.6,ground=False,arm=arm,angle=55,aodist=.35,rays=24); print('CHAR',n,sum(len(f)-2 for f in m.f))
     export(out,export_skins=True)

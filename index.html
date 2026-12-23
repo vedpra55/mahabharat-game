@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kurukshetra</title>
-<meta name="claude:search" content="A 3D action role-playing game set in the age of the Mahabharata, seen from above like Diablo or Hades. You train with a guru by the Ganga, learn sword, mace, spear and bow, then hold the yard against five raids through dawn, day, sunset, night, rain, mist and dust. Played with keyboard and mouse.">
+<meta name="claude:search" content="A 3D role-playing game set in the age of the Mahabharata, seen from above like Diablo or Hades. Live in a village by the Ganga in the last year of the Pandavas' exile: talk with twelve villagers who keep their own hours, trade in the bazaar, take jobs, buy better weapons and armour, and guard the cattle from raiders, through day, night, rain, mist and dust. Keyboard and mouse. Saves in the browser.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="./src/ui/style.css">
 </head>
@@ -11,17 +11,21 @@
 <canvas id="view" aria-label="Game view"></canvas><canvas id="over" aria-hidden="true"></canvas>
 <div id="hud" hidden>
   <section id="goal"><h2 id="goalT"></h2><p id="goalP"></p><div id="pips"></div></section>
-  <section id="clock"><canvas id="dial" width="240" height="132"></canvas><b id="phase"></b><span id="wx"></span></section>
-  <section id="me"><div class="bar hp"><i id="hpL"></i><i id="hp"></i><span id="hpN"></span></div><div class="bar st"><i id="st"></i></div></section>
+  <section id="clock"><canvas id="dial" width="240" height="132"></canvas><b id="day"></b><span id="phase"></span><span id="wx"></span><strong id="warn"></strong></section>
+  <div id="toasts" aria-live="polite"></div>
+  <section id="me"><div id="purse"><span id="coins"></span><span id="food"></span></div><div class="bar hp"><i id="hpL"></i><i id="hp"></i><span id="hpN"></span></div><div class="bar st"><i id="st"></i></div></section>
   <section id="arms"></section>
+  <div id="hint"><span><kbd>B</kbd> Bag</span><span><kbd>M</kbd> Map</span><span><kbd>J</kbd> Jobs</span></div>
   <div id="prompt" hidden></div>
 </div>
+<section id="talk" hidden><header><h2 id="talkN"></h2><span id="talkR"></span></header><p id="talkT" aria-live="polite"></p><div id="talkO"></div></section>
+<div id="fade" aria-hidden="true"></div>
 <div id="banner" aria-live="polite"><h2></h2><p></p></div>
 <main id="title">
-  <div><h1>Kurukshetra</h1><p class="sub">War is one year away. A guru by the Ganga will teach you to hold a weapon, and raiders are already on the road.</p>
+  <div><h1>Kurukshetra</h1><p class="sub">The Pandavas are in the last year of their exile, and every king is counting his horses. In a village by the Ganga, someone has to guard the cattle.</p>
   <nav id="menu"></nav><p id="load"><span><i></i></span><em>Preparing the yard</em></p><p id="touch" hidden>This game needs a keyboard and mouse.</p></div>
 </main>
-<div id="sheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetT"><h2 id="sheetT"></h2><div id="sheetB"></div></div></div>
+<div id="sheet" hidden><div class="panel" id="panel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sheetT"><h2 id="sheetT"></h2><div id="sheetB"></div></div></div>
 <script type="module" src="./src/main.ts"></script>
 </body>
 </html>

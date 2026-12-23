@@ -226,14 +226,15 @@ def well():
     m.f+= []; m.box((0,.12,0),(1.2,.04,1.2),'#1f4a5a',bev=.01)
     for s in(-1,1): m.tube([(s*.9,.5,0),(s*.8,2.1,0)],.06,8,WOOD)
     m.tube([(-.95,2.05,0),(.95,2.05,0)],.05,8,DWOOD); m.ring((0,1.98,0),.14,.035,WOOD,MATTE,axis='x',n=12); m.tube([(0,1.85,.1),(0,1.0,.1)],.012,5,'#d8b071'); m.loft([(0,.8,.1,.1,.1),(0,1.0,.1,.15,.15)],10,BRONZE,METAL); return m
-def cow():
+def cow_(legs=True):
     m=M(); C=lin('#efe6d6'); D=lin('#cdbca4'); f=smooth(lambda p:mix(D,C,min(1,max(0,(p[1]-.6)*2))))
     m.tube([(0,1.0,-.85),(0,1.05,-.7),(0,1.05,-.3),(0,1.02,.2),(0,1.08,.6),(0,1.15,.78)],[.14,.3,.36,.37,.32,.17],12,'#efe6d6',colf=f); m.ball((0,1.42,.48),(.16,.19,.22),'#e2d6c2',n=10,m=7)
     m.tube([(0,1.12,.68),(0,1.32,.98),(0,1.42,1.12)],[.23,.17,.14],10,'#efe6d6',colf=f); m.tube([(0,1.44,1.05),(0,1.4,1.28),(0,1.26,1.5)],[.15,.135,.09],10,'#efe6d6',colf=f); m.ball((0,1.245,1.52),(.08,.06,.05),'#4a3028',n=8,m=5)
     for s in(-1,1):
         m.tube([(s*.09,1.54,1.08),(s*.2,1.7,1.05),(s*.17,1.92,1.1)],[.035,.026,.006],7,'#c8553a'); m.ball((s*.23,1.45,1.02),(.13,.045,.055),'#d6c2a8',n=8,m=5); m.ball((s*.115,1.44,1.24),.024,'#1a0f0a',n=6,m=5)
-        for z in(-.62,.52): m.loft([(s*.19,.95,z,.12,.15),(s*.19,.55,z,.07,.08),(s*.19,.12,z+.02,.052,.056),(s*.19,.0,z+.02,.07,.075)],9,'#e2d6c2',colf=lambda p:lin('#3a281e') if p[1]<.1 else C)
+        for z in(-.62,.52) if legs else(): m.loft([(s*.19,.95,z,.12,.15),(s*.19,.55,z,.07,.08),(s*.19,.12,z+.02,.052,.056),(s*.19,.0,z+.02,.07,.075)],9,'#e2d6c2',colf=lambda p:lin('#3a281e') if p[1]<.1 else C)
     m.tube([(0,1.18,-.88),(0,.95,-1.02),(0,.55,-1.0)],[.035,.024,.02],6,'#d6c2a8'); m.ball((0,.48,-1.0),(.05,.12,.05),'#33231a',n=7,m=5); m.ring((0,1.22,.84),.215,.025,'#f08c1e',MATTE,axis='z',n=14); return m
+def cow(): return cow_()
 def lotus():
     m=M()
     for x,z,r in((0,0,.55),(.8,.3,.42),(-.5,.7,.48),(.25,-.75,.38)):
@@ -314,6 +315,208 @@ reg('palm0',palm(1),angle=60,ao=.3,rays=12); reg('palm1',palm(2.4),angle=60,ao=.
 def bush(seed,dark,light):
     m=M(); r=random.Random(seed); B=[(0,.42,0,.62,.5),(.5,.32,.15,.42,.36),(-.42,.32,.22,.45,.36),(.05,.32,-.42,.42,.36)]; leaves(m,B,240,.26,dark,light,seed); return m
 reg('bush0',bush(1,'#2a5a22','#9cc244'),angle=60,ao=.3,rays=10); reg('bush1',bush(2,'#3a5a22','#d9c24a'),angle=60,ao=.3,rays=10)
+# ---------- Stage 2: tiered weapons ----------
+def tier(f,k,s,a):
+    """Same weapon, richer metal: k scales it, s replaces the steel, a adds ornament."""
+    global STEEL,BRONZE,GOLD
+    o=(STEEL,BRONZE,GOLD); STEEL,BRONZE=s,s; m=f(); STEEL,BRONZE,GOLD=o; q=M(); q.join(m,sc=k); a(q); return q
+def g_sword(q):
+    q.ball((0,.115,.03),(.026,.03,.016),'#e01b2a',n=8,m=5)
+    for y in(.36,.46,.56): q.box((0,y,0),(.05,.014,.03),GOLD,METAL,bev=.003)
+def g_mace(q):
+    for i in range(8): a=i*math.pi/4+.39; q.ball((math.sin(a)*.17,.74,math.cos(a)*.17),(.035,.05,.035),GOLD,METAL,n=7,m=5)
+    q.ball((0,.98,0),(.035,.06,.035),'#e01b2a',n=8,m=5)
+def g_spear(q):
+    for s in(-1,1): q.box((s*.075,1.16,0),(.09,.03,.018),GOLD,METAL,bev=.004,rz=s*.7)
+    for y in(.1,.4,.7): q.ring((0,y,0),.022,.008,GOLD,n=9)
+def g_bow(q):
+    for t in(-.86,-.45,.45,.86): q.ring((0,t*.76,.02-.24*t*t),.026,.011,GOLD,n=10,m=5)
+    for s in(-1,1): q.loft([(0,s*.78,-.2,.018,.018),(0,s*.86,-.15,.004,.004)],8,GOLD,METAL)
+for n,f,g in(('sword',sword,g_sword),('mace',mace,g_mace),('spear',spear,g_spear),('bow',bow,g_bow)):
+    reg(n+'2',tier(f,1.05,'#dfe7ee',lambda q:None),ao=.3,ground=False,aodist=.15,angle=35); reg(n+'3',tier(f,1.1,'#f2dca0' if n!='bow' else STEEL,g),ao=.3,ground=False,aodist=.15,angle=35)
+# ---------- tools people carry ----------
+def hoe():
+    m=M(); m.loft([(0,-.35,0,.02,.02),(0,.75,0,.018,.018)],7,WOOD); m.box((0,.74,.12),(.17,.03,.26),STEEL,METAL,bev=.008,rx=.35); return m
+def hammer():
+    m=M(); m.loft([(0,-.1,0,.02,.02),(0,.36,0,.018,.018)],7,WOOD); m.box((0,.38,0),(.09,.09,.22),'#5a5f66',METAL,bev=.015); return m
+def broom():
+    m=M(); m.loft([(0,-.2,0,.016,.016),(0,.6,0,.016,.016)],6,WOOD); m.loft([(0,.55,0,.04,.04),(0,.75,0,.07,.05),(0,1.05,0,.13,.07)],9,THATCH,fold=.08); return m
+def pot1():
+    m=M(); m.loft([(0,0,0,.09,.09),(0,.1,0,.18,.18),(0,.22,0,.175,.175),(0,.31,0,.08,.08),(0,.35,0,.115,.115),(0,.355,0,.07,.07)],14,'#c96a38'); m.ring((0,.19,0),.178,.01,WHITE,MATTE,n=14); return m
+def basket():
+    m=M(); m.loft([(0,0,0,.15,.15),(0,.17,0,.23,.23),(0,.19,0,.2,.2)],12,'#c99a45',fold=.05); m.ball((0,.17,0),(.18,.09,.18),'#ffab2e',n=9,m=5,bump=.5); return m
+def lamp():
+    m=M(); m.tube([(0,-.25,0),(0,.02,0)],.012,5,DWOOD); m.loft([(0,-.42,0,.05,.05),(0,-.36,0,.09,.09),(0,-.28,0,.07,.07),(0,-.25,0,.02,.02)],9,BRONZE,METAL); m.ball((0,-.33,0),(.075,.055,.075),'#ffb347',GLOW,n=8,m=5); return m
+def ladle():
+    m=M(); m.loft([(0,-.1,0,.014,.014),(0,.5,0,.013,.013)],6,WOOD); m.ball((0,.52,0),(.05,.05,.03),WOOD,n=8,m=5); return m
+for n,f in dict(hoe=hoe,hammer=hammer,broom=broom,pot1=pot1,basket=basket,lamp=lamp,ladle=ladle).items(): reg(n,f(),ao=.35,ground=False,aodist=.2,angle=38)
+# ---------- houses you can walk into (door faces +z) ----------
+HW,HD,HH,TW=6.6,5.2,2.25,.3
+def house():
+    m=M(); hx,hz=HW/2,HD/2; m.box((0,.02,0),(HW+.9,.05,HD+1.5),'#b98050',bev=.01); m.box((0,.035,0),(HW-.5,.05,HD-.5),'#c99762',bev=.01)
+    for i in range(6): a=i*math.pi/3; m.box((math.sin(a)*.62,.062,.35+math.cos(a)*.62),(.13,.006,.42),WHITE,bev=.002,ry=a)
+    m.ring((0,.058,.35),1.02,.02,WHITE,MATTE,n=26,sy=.3); m.ball((0,.055,.35),(.17,.015,.17),RED,n=12,m=4)
+    W=lambda p:lin('#b5442a') if p[1]<.6 else mix(lin('#cf9157'),lin('#e8b87c'),min(1,p[1]/2))
+    def wall(cx,cz,w,d):
+        m.box((cx,HH/2,cz),(w,HH,d),MUD,bev=.05,colf=W); m.box((cx,.63,cz),(w+.03,.055,d+.03),WHITE,bev=.01); m.box((cx,HH-.04,cz),(w+.04,.1,d+.04),WOOD,bev=.02)
+    wall(0,-hz+TW/2,HW,TW); wall(-hx+TW/2,0,TW,HD-.1); wall(hx-TW/2,0,TW,HD-.1); D=.9; L=hx-D
+    for s in(-1,1):
+        wall(s*(D+L/2),hz-TW/2,L,TW); m.box((s*(D+.02),1.0,hz-TW/2),(.12,2.0,TW+.12),DWOOD,bev=.02); x=s*(D+L/2+.1)
+        m.box((x,1.4,hz-.02),(.8,.7,.1),DWOOD,bev=.03); m.box((x,1.4,hz+.015),(.6,.5,.06),'#ff9d38',GLOW,bev=.01)
+        for i in(-1,0,1): m.box((x+i*.17,1.4,hz+.06),(.035,.56,.03),WOOD,bev=.005)
+        alpana(m,s*(hx+.02),1.4,.9,s*math.pi/2,1.2); alpana(m,s*(hx+.02),1.4,-1.1,s*math.pi/2,1.2)
+        m.tube([(s*(hx+.2),.03,hz+.62),(s*(hx+.2),2.2,hz+.62)],[.1,.08],8,WOOD); m.ring((s*(hx+.2),1.95,hz+.62),.1,.03,GOLD,MATTE,n=10); m.ring((s*(hx+.2),.5,hz+.62),.105,.03,RED,MATTE,n=10)
+    m.box((0,2.08,hz-TW/2),(2*D+.3,.26,TW+.1),DWOOD,bev=.03)
+    for i in range(9): m.box((-.72+i*.18,1.9,hz+.05),(.12,.19,.015),'#e8a02a' if i%2 else '#5d8a2c',bev=.003,rz=.78)
+    # inside wall shelf with pots and a niche lamp
+    m.box((0,1.45,-hz+TW+.16),(2.6,.06,.32),WOOD,bev=.01)
+    for i,(x,c) in enumerate(((-1.0,'#b5532c'),(-.5,'#d07b45'),(.05,BRONZE),(.55,'#a3441f'),(1.0,'#c96a38'))): m.loft([(x,1.48,-hz+.46,.07,.07),(x,1.56,-hz+.46,.13,.13),(x,1.66,-hz+.46,.12,.12),(x,1.72,-hz+.46,.06,.06),(x,1.75,-hz+.46,.08,.08)],10,c,METAL if c==BRONZE else MATTE)
+    for s in(-1,1): m.box((s*(hx-TW-.02),1.35,-.6),(.05,.42,.34),'#7a3a20',bev=.02); m.ball((s*(hx-TW-.06),1.25,-.6),(.05,.06,.05),'#ffb347',GLOW,n=7,m=5)
+    return m
+def houseroof():
+    m=M(); hx,hz=HW/2,HD/2; m.box((0,HH+.06,hz+.62),(HW+.9,.13,.16),WOOD,bev=.02)
+    for x in(-2.2,0,2.2): m.box((x,HH+.03,0),(.14,.12,HD+1.1),DWOOD,bev=.02)
+    thatch(m,hx+.05,hz+.3,HH-.02,4.45,.7,HW*.24); return m
+def bed():
+    m=M(); 
+    for x in(-.5,.5):
+        for z in(-1.0,1.0): m.loft([(x,0,z,.05,.05),(x,.5,z,.06,.06),(x,.55,z,.03,.03)],8,DWOOD)
+        m.tube([(x,.4,-1.0),(x,.4,1.0)],.045,7,WOOD)
+    for z in(-1,1): m.tube([(-.5,.4,z),(.5,.4,z)],.045,7,WOOD)
+    m.box((0,.42,0),(.94,.05,1.94),'#e2c48c',bev=.02); m.box((0,.48,.25),(.98,.09,1.4),'#b3321f',bev=.04); m.box((0,.53,-.3),(.99,.03,.12),GOLD,bev=.01); m.box((0,.53,.86),(.99,.03,.08),GOLD,bev=.01); m.box((0,.52,-.76),(.62,.13,.3),WHITE,bev=.06); return m
+def chest():
+    m=M(); m.box((0,.26,0),(.95,.5,.55),'#8c4a24',bev=.03); m.box((0,.56,0),(1.0,.14,.6),'#a85a2c',bev=.05)
+    for x in(-.32,.32): m.box((x,.32,0),(.08,.62,.63),BRONZE,METAL,bev=.01)
+    m.box((0,.42,.29),(.14,.16,.05),GOLD,METAL,bev=.02); return m
+def hearth():
+    m=M(); m.loft([(0,0,0,.42,.42),(0,.26,0,.36,.36)],12,'#8f4a2c',cap=False); m.loft([(0,.02,0,.33,.33),(0,.05,0,.3,.3)],10,'#2a1510'); m.ball((0,.12,0),(.22,.12,.22),'#ff7a1e',GLOW,n=8,m=5)
+    m.loft([(0,.28,0,.16,.16),(0,.38,0,.3,.3),(0,.55,0,.28,.28),(0,.64,0,.17,.17),(0,.7,0,.22,.22)],14,'#3a2018'); m.ball((.55,.13,.2),(.16,.13,.16),'#c96a38',n=10,m=6); m.box((-.6,.08,.1),(.5,.16,.16),WOOD,bev=.04,ry=.5); return m
+def goods():
+    m=M()
+    for x,z,s,c in((0,0,1,'#d8b878'),(.62,.1,.9,'#c9a05c'),(.28,-.5,.95,'#e2c890')): m.loft([(x,0,z,.27*s,.25*s),(x,.2*s,z,.34*s,.31*s),(x,.5*s,z,.27*s,.25*s),(x,.6*s,z,.09*s,.09*s),(x,.7*s,z,.15*s,.14*s)],10,c,fold=.03); m.ring((x,.61*s,z),.1*s,.02,RED,MATTE,n=10)
+    m.box((-.65,.22,-.25),(.55,.44,.5),'#9c6a38',bev=.03); m.box((-.65,.45,-.25),(.6,.05,.55),WOOD,bev=.01); return m
+# ---------- bazaar ----------
+def stall(cloth,trim,kind):
+    m=M()
+    for x in(-1.35,1.35):
+        for z,h in((-.8,2.5),(.85,2.1)): m.tube([(x,0,z),(x,h,z)],[.065,.05],7,WOOD)
+    m.box((0,.72,.35),(2.8,.1,1.0),'#9c6a38',bev=.02); m.box((0,.36,.82),(2.7,.62,.06),cloth,bev=.01,colf=lambda p:lin(trim) if abs((p[0]*2)%1-.5)<.16 else lin(cloth)); 
+    for x in(-1.25,1.25): m.box((x,.36,.35),(.08,.7,.9),WOOD,bev=.01)
+    n=12; vs=[];fs=[]
+    for j in range(5):
+        t=j/4
+        for i in range(n+1): vs.append((-1.62+3.24*i/n,2.62-.55*t-.12*math.sin(math.pi*t)+(-.09 if j==4 and i%2 else 0),-1.0+2.2*t))
+    for j in range(4):
+        for i in range(n): a=j*(n+1)+i; fs+=[(a,a+n+1,a+n+2,a+1),(a+1,a+n+2,a+n+1,a)]
+    m.add(vs,fs,cloth,colf=lambda p:lin(cloth) if int((p[0]+1.62)/.54)%2 else lin(trim)); r=random.Random(4)
+    def heap(x,z,c,rad=.075,k=11):
+        m.loft([(x,.77,z,.2,.2),(x,.86,z,.27,.27),(x,.87,z,.24,.24)],10,'#b98a3c',fold=.04)
+        for i in range(k): a=i*2.4; q=.03+.17*math.sqrt(i/k); m.ball((x+math.sin(a)*q,.98-q*.5+r.uniform(0,.03),z+math.cos(a)*q),rad,c,n=6,m=5)
+    if kind=='fruit': heap(-.95,.4,'#ffa51f'); heap(-.32,.4,'#d8341f',.065,13); heap(.32,.4,'#8fbf2f',.07); heap(.95,.4,'#ffd02e',.06,14)
+    if kind=='cloth':
+        for i,c in enumerate(('#d62b5a','#2f6fa8','#ffb02e','#2f8a5c','#8a3aa8','#e0701f')): x=-1.1+i*.44; m.tube([(x,.86,-.05),(x,.86,.75)],.1,9,c); m.tube([(x,.86,-.06),(x,.86,.76)],.035,6,WHITE)
+        for i,c in enumerate(('#c4261a','#f0ad2c','#2f6fa8')): m.box((-.9+i*.9,1.75,-.82),(.62,1.1,.03),c,bev=.005,colf=lambda p,c=c:lin(GOLD) if p[1]<1.32 else lin(c))
+    if kind=='grain':
+        for i,c in enumerate(('#e8c86a','#f3ead2','#c98a3a','#7a4a26')): x=-.98+i*.65; m.loft([(x,.77,.4,.22,.22),(x,.98,.4,.28,.28),(x,1.0,.4,.24,.24)],10,'#cbb07a',fold=.03); m.loft([(x,.98,.4,.24,.24),(x,1.14,.4,.02,.02)],10,c)
+    if kind=='pot':
+        for i in range(5): x=-1.05+i*.52; k=.8+.3*(i%2); m.loft([(x,.77,.4,.09*k,.09*k),(x,.87,.4,.19*k,.19*k),(x,1.0,.4,.18*k,.18*k),(x,1.08,.4,.08*k,.08*k),(x,1.12,.4,.12*k,.12*k)],12,('#b5532c','#d07b45','#8f3a1c')[i%3]); m.ring((x,.97,.4),.185*k,.01,WHITE,MATTE,n=12)
+    m.box((1.0,1.62,.9),(.03,.3,.03),WOOD); m.ball((1.0,1.42,.9),(.09,.11,.09),'#ffb347',GLOW,n=8,m=6); return m
+# ---------- smithy ----------
+def smithy():
+    m=M(); m.box((0,.03,0),(7.2,.06,5.4),'#8f6a4a',bev=.01)
+    m.box((0,1.0,-2.45),(7.0,2.0,.3),MUD,bev=.05,colf=lambda p:lin('#7a3a24') if p[1]<.6 else lin('#c08a58')); m.box((-3.35,1.0,-.6),(.3,2.0,3.6),MUD,bev=.05,colf=lambda p:lin('#7a3a24') if p[1]<.6 else lin('#c08a58'))
+    for x in(-3.3,3.3):
+        for z in(-2.4,2.4): m.box((x,1.25,z),(.24,2.5,.24),DWOOD,bev=.03); m.box((x,.2,z),(.4,.4,.4),STONE,bev=.05)
+    m.box((-1.7,.45,-1.6),(1.7,.9,1.2),'#7d5a48',bev=.06); m.box((-1.7,.92,-1.6),(1.25,.08,.8),'#1f1210',bev=.02); m.ball((-1.7,.95,-1.6),(.5,.12,.32),'#ff6a14',GLOW,n=10,m=5); m.loft([(-1.7,1.5,-1.9,.75,.5),(-1.7,2.1,-2.0,.3,.25),(-1.7,3.4,-2.05,.24,.2)],10,'#6b4a3a')
+    m.tube([(-3.0,.6,-1.5),(-2.75,.62,-1.5),(-2.5,.65,-1.55)],[.32,.24,.05],10,'#5a3018')     # bellows
+    m.loft([(.4,0,-.2,.3,.3),(.4,.55,-.2,.26,.26)],10,WOOD); m.box((.4,.68,-.2),(.72,.2,.3),'#4c5259',METAL,bev=.03); m.loft([(.76,.72,-.2,.02,.02),(.7,.72,-.2,.09,.1)],8,'#4c5259',METAL)  # anvil
+    m.loft([(1.9,0,-1.2,.36,.36),(1.9,.6,-1.2,.42,.42)],12,WOOD,cap=False); m.ball((1.9,.5,-1.2),(.38,.04,.38),'#1f4a5a',n=12,m=4); 
+    for y in(1.0,1.6): m.box((1.1,y,-2.26),(3.4,.07,.08),WOOD,bev=.01)
+    m.join(sword(),(0,1.55,-2.18),rz=math.pi); m.join(sword(),(.45,1.55,-2.18),rz=math.pi); m.join(mace(),(1.0,1.0,-2.15)); m.join(spear(),(1.6,1.2,-2.18)); m.join(shield(),(2.25,1.3,-2.2)); 
+    for i in range(5): m.box((2.6,.08+i*.09,.9+.03*(i%2)),(.7,.08,.16),'#6d737b',METAL,bev=.01); 
+    return m
+def smithyroof():
+    m=M(); thatch(m,3.5,2.7,2.45,4.3,.55,1.7); return m
+def kiln():
+    m=M(); m.loft([(0,0,0,1.0,1.0),(0,.6,0,.98,.98),(0,1.1,0,.75,.75),(0,1.45,0,.32,.32),(0,1.75,0,.3,.3)],16,'#b5623a',colf=lambda p:mix(lin('#8a3f22'),lin('#d08a58'),min(1,p[1]/1.4))); m.box((0,.35,.93),(.6,.62,.16),'#2a120c',bev=.06); m.ball((0,.22,.95),(.22,.15,.1),'#ff7a1e',GLOW,n=8,m=5)
+    m.loft([(1.6,0,.6,.1,.1),(1.6,.35,.6,.1,.1)],8,WOOD); m.loft([(1.6,.35,.6,.42,.42),(1.6,.43,.6,.42,.42)],18,'#7a5236'); m.loft([(1.6,.43,.6,.12,.12),(1.6,.55,.6,.2,.2),(1.6,.72,.6,.12,.12),(1.6,.76,.6,.16,.16)],12,'#a8583a'); return m
+def fence():   # 2 m run along x
+    m=M(); 
+    for x in(-1,0): m.loft([(x,0,0,.075,.075),(x,1.05,0,.06,.06),(x,1.12,0,.02,.02)],7,DWOOD)
+    for y,k in((.42,.03),(.82,-.02)): m.tube([(-1.1,y+k,.05),(0,y-k,.06),(1.05,y+k,.05)],.045,6,WOOD)
+    return m
+def trough():
+    m=M(); m.box((0,.25,0),(1.9,.5,.7),'#8f7350',bev=.05); m.box((0,.48,0),(1.6,.06,.44),'#3f8a94',bev=.01); return m
+def shrine():
+    m=M(); m.box((0,.12,0),(2.4,.24,2.4),'#a98457',bev=.04); m.box((0,.33,0),(1.9,.22,1.9),'#cfab78',bev=.04)
+    m.box((0,1.0,-.1),(1.2,1.2,1.1),'#d6b382',bev=.05); m.box((0,.95,.44),(.62,.9,.12),'#4a1a12',bev=.04); m.ball((0,.75,.42),(.17,.25,.12),'#e0701f',n=10,m=7); m.ball((0,.98,.44),(.1,.12,.08),GOLD,METAL,n=8,m=6)
+    for i in range(5): s=1.35-i*.24; m.box((0,1.7+i*.2,-.1),(s,.21,s*.95),mix(lin('#c4552c'),lin('#f0b85a'),i/4),bev=.04)
+    m.loft([(0,2.65,-.1,.2,.2),(0,2.78,-.1,.28,.28),(0,2.9,-.1,.1,.1),(0,3.1,-.1,.01,.01)],12,GOLD,METAL)
+    for s in(-1,1): m.loft([(s*.75,.44,.75,.05,.05),(s*.75,.7,.75,.03,.03),(s*.75,.74,.75,.1,.1)],8,BRONZE,METAL); m.ball((s*.75,.8,.75),(.05,.08,.05),'#ffb347',GLOW,n=7,m=5)
+    for i in range(9): t=i/8*2-1; m.ball((t*.58,1.48-.1*(1-t*t),.52),.05,'#ff9a1f' if i%2 else '#ffd02e',n=6,m=4)
+    return m
+# ---------- farm, camp, cart ----------
+def crop(seed,a,b):
+    m=M(); r=random.Random(seed)
+    for i in range(9):
+        x,z=r.uniform(-.28,.28),r.uniform(-.28,.28); h=r.uniform(.6,.85); lx,lz=r.uniform(-.12,.12),r.uniform(-.12,.12); d=Vector((r.uniform(-1,1),0,r.uniform(-1,1))).normalized()*.022
+        i0=m.add([(x-d.x,0,z-d.z),(x+d.x,0,z+d.z),(x+lx,h,z+lz)],[(0,1,2)],a); i1=m.add([(x+lx*.85-d.x*2.2,h*.72,z+lz*.85-d.z*2.2),(x+lx*.85+d.x*2.2,h*.72,z+lz*.85+d.z*2.2),(x+lx*1.25,h*1.14,z+lz*1.25)],[(0,1,2)],b)
+        for k in(i0,i1):
+            for j in range(3): m.n[k+j]=Vector((lx,1,lz)).normalized()
+    return m
+def herb():
+    m=M(); r=random.Random(3)
+    for i in range(9):
+        a=i*.7; L=.34+.1*(i%3); d=Vector((math.sin(a),0,math.cos(a))); s=d.cross(Vector((0,1,0))); p=[Vector((0,.02,0)),d*L*.5+Vector((0,.2,0))+s*.08,d*L+Vector((0,.16,0)),d*L*.5+Vector((0,.2,0))-s*.08]; i0=m.add(p,[(0,1,2,3)],mix(lin('#1f8a5a'),lin('#a6e06a'),r.random()))
+        for k in range(4): m.n[i0+k]=(Vector((0,1,0))+d*.4).normalized()
+    for x,z,h in((0,0,.55),(.1,.07,.44),(-.09,.06,.48)): m.tube([(x*.3,0,z*.3),(x,h,z)],.012,5,'#4a8a3a'); m.ball((x,h+.03,z),(.06,.075,.06),'#e86ad8',GLOW,n=7,m=5)
+    return m
+def tent(c):
+    m=M(); w,l,h=1.5,1.9,2.0; n=8; vs=[];fs=[]
+    for j in range(n+1):
+        z=-l+2*l*j/n
+        for x,y in((-w,0),(-w*.52,h*.44),(0,h),(w*.52,h*.44),(w,0)): vs.append((x,y-(.08 if j%2 and x else 0),z))
+    for j in range(n):
+        for i in range(4): a=j*5+i; fs+=[(a,a+1,a+6,a+5),(a+5,a+6,a+1,a)]
+    m.add(vs,fs,c,colf=lambda p:lin(c) if int((p[2]+l)/.95)%2 else mix(lin(c),lin('#2a1a12'),.35)); m.add([(-w*.95,0,-l+.05),(0,h*.96,-l+.05),(w*.95,0,-l+.05)],[(0,1,2),(2,1,0)],mix(lin(c),lin('#1a0f0a'),.5)); 
+    for z in(-l-.1,l+.1): m.tube([(0,0,z),(0,h+.35,z)],.05,6,DWOOD)
+    m.tube([(0,h+.02,-l-.25),(0,h+.02,l+.25)],.045,6,WOOD); m.box((0,.05,.2),(1.7,.08,2.4),'#7a4a2c',bev=.02); return m
+def campfire():
+    m=M()
+    for i in range(9): a=i*.7; m.ball((math.sin(a)*.62,.1,math.cos(a)*.62),(.17,.14,.17),'#8f8074',n=7,m=5,bump=.6,seed=i)
+    for i in range(5): a=i*1.25; m.tube([(math.sin(a)*.5,.05,math.cos(a)*.5),(-math.sin(a)*.06,.5,-math.cos(a)*.06)],.055,6,'#3a1d10')
+    m.ball((0,.12,0),(.34,.08,.34),'#ff7a1e',GLOW,n=8,m=4); return m
+def cart():
+    m=M(); m.box((0,.95,-.2),(1.5,.1,2.5),WOOD,bev=.02); wheel(m,(.98,.74,-.2),.72); wheel(m,(-.98,.74,-.2),.72); m.tube([(-1.05,.74,-.2),(1.05,.74,-.2)],.06,8,DWOOD)
+    for s in(-1,1):
+        m.box((s*.74,1.2,-.2),(.06,.45,2.4),'#9c6a38',bev=.01)
+        for i in range(5): m.tube([(s*.74,.95,-1.3+i*.55),(s*.78,1.5,-1.3+i*.55)],.03,6,DWOOD)
+    m.tube([(0,.92,1.0),(0,.95,2.0),(0,1.2,3.1)],[.06,.055,.05],8,WOOD); m.tube([(-1.0,1.22,3.0),(0,1.27,3.0),(1.0,1.22,3.0)],.05,8,DWOOD)
+    for x,z,c in((-.32,-.9,'#d8b878'),(.32,-.85,'#c9a05c'),(0,-.3,'#e2c890'),(-.35,.3,'#c9a05c'),(.36,.25,'#d8b878')): m.loft([(x,1.0,z,.27,.25),(x,1.2,z,.33,.31),(x,1.48,z,.26,.24),(x,1.56,z,.09,.09),(x,1.64,z,.14,.14)],10,c,fold=.03); m.ring((x,1.57,z),.1,.02,RED,MATTE,n=9)
+    m.box((0,1.7,-.7),(1.0,.18,.6),RED,bev=.05,colf=lambda p:lin(GOLD) if abs(p[0])>.4 else lin(RED)); m.tube([(.72,1.4,1.0),(.72,2.0,1.0)],.03,6,DWOOD); m.ball((.72,1.85,1.12),(.1,.13,.1),'#ffb347',GLOW,n=8,m=6); return m
+def watch():
+    m=M()
+    for x in(-1,1):
+        for z in(-1,1): m.tube([(x*1.25,0,z*1.25),(x*.95,4.3,z*.95)],[.12,.09],7,DWOOD)
+    for y,k in((1.3,1.17),(2.6,1.07)):
+        for s in(-1,1): m.tube([(-k,y,s*k),(k,y,s*k)],.05,6,WOOD); m.tube([(s*k,y,-k),(s*k,y,k)],.05,6,WOOD)
+    m.box((0,3.0,0),(2.5,.14,2.5),WOOD,bev=.03)
+    for s in(-1,1): m.box((s*1.15,3.45,0),(.07,.75,2.3),'#9c6a38',bev=.01); m.box((0,3.45,s*1.15),(2.3,.75,.07),'#9c6a38',bev=.01)
+    thatch(m,1.0,1.0,4.2,5.4,.5,.25); 
+    for i in range(9): m.box((0,.3+i*.32,1.42-.04*i),(.55,.05,.05),WOOD,bev=.01)
+    for s in(-1,1): m.tube([(s*.28,0,1.47),(s*.28,3.1,1.1)],.04,6,DWOOD)
+    return m
+def scarecrow():
+    m=M(); m.tube([(0,0,0),(0,1.9,0)],.05,7,DWOOD); m.tube([(-.75,1.4,0),(.75,1.4,0)],.045,7,DWOOD); m.loft([(0,.75,0,.32,.2),(0,1.1,0,.24,.17),(0,1.45,0,.28,.18),(0,1.55,0,.1,.1)],10,'#d6732a',fold=.06); m.ball((0,1.75,0),(.17,.19,.17),'#3a2018',n=10,m=7)
+    for s in(-1,1): m.ball((s*.065,1.78,.15),(.035,.045,.03),WHITE,n=6,m=5); m.tube([(s*.3,1.4,0),(s*.7,1.38,0)],[.1,.12],7,'#d6732a')
+    m.ring((0,1.86,0),.17,.05,'#b3261c',MATTE,n=12); return m
+def cowparts():
+    b=cow_(False); l=M(); l.loft([(0,0,0,.12,.15),(0,-.4,0,.07,.08),(0,-.83,.02,.052,.056),(0,-.95,.02,.07,.075)],9,'#e2d6c2',colf=lambda p:lin('#3a281e') if p[1]<-.85 else lin('#efe6d6')); return b,l
+B_,L_=cowparts(); reg('cowbody',B_,aodist=.7); reg('cowleg',L_,ao=.2,ground=False,aodist=.3)
+reg('house',house(),aodist=1.5); reg('houseroof',houseroof(),aodist=1.2,ground=False); reg('smithy',smithy(),aodist=1.2); reg('smithyroof',smithyroof(),aodist=1.2,ground=False)
+for n,a in dict(stallfruit=('#e0701f','#fff0d0','fruit'),stallcloth=('#8a3aa8','#ffd467','cloth'),stallgrain=('#2f8a5c','#fff0d0','grain'),stallpot=('#2f6fa8','#fff0d0','pot')).items(): reg(n,stall(*a),aodist=.9)
+for n,f in dict(bed=bed,chest=chest,hearth=hearth,goods=goods,kiln=kiln,fence=fence,trough=trough,shrine=shrine,campfire=campfire,cart=cart,watch=watch,scarecrow=scarecrow).items(): reg(n,f(),aodist=.8)
+reg('tent',tent('#8a4a34'),aodist=.9); reg('crop',crop(1,'#7fae3a','#f0c84a'),angle=60,ao=0); reg('herb',herb(),angle=60,ao=.2,rays=10)
 if __name__=='__main__':
     out=sys.argv[-1]; reset(); tot=0
     for n,(m,k) in OUT.items():

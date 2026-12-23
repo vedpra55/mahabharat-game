@@ -15,7 +15,7 @@ const KEYS: Key[] = [
   k(15.5, '#ffdf9e', 4.7, '#6fa6e6', '#ffe2ad', '#86602f', 1.1, '#fff0c8', 0.75, 0.96, 1.13, 1.1, '#20285c', '#fff2d2'),
   k(17.2, '#ffb75e', 4.7, '#6f8ede', '#ffc07a', '#6e4a30', 1.05, '#ffd08a', 1.1, 1.0, 1.17, 1.11, '#2a1f5e', '#ffe6b8'),
   k(18.3, '#ffc088', 4.3, '#5f6cd6', '#f7b08a', '#3a3a68', 1.25, '#ffb080', 1.3, 1.1, 1.08, 1.1, '#2a1660', '#ffd3b0'),
-  k(19.1, '#a9a0ff', 1.8, '#3a48aa', '#8a62a8', '#2a2650', 1.2, '#c79aff', 1.1, 1.14, 1.12, 1.09, '#1a1458', '#ecd8ff'),
+  k(19.1, '#a9a0ff', 2.1, '#3a48aa', '#8a62a8', '#2a2650', 1.2, '#c79aff', 1.1, 1.14, 1.12, 1.09, '#1a1458', '#ecd8ff'),
   k(20.2, '#9dbcff', 1.6, '#1f3482', '#34489a', '#1e2244', 1.05, '#8fb4ff', 1.1, 1.18, 1.1, 1.1, '#0e1a4c', '#dfe9ff'),
   k(24, '#9dbcff', 1.7, '#1a2f78', '#2c4690', '#1c2140', 1.0, '#8fb4ff', 1.1, 1.18, 1.1, 1.1, '#0c1a4a', '#dfe9ff'),
 ];
@@ -35,17 +35,17 @@ export class Sky {
     const h = env.hour, w = env.sky; let i = 0; while (KEYS[i + 1].h < h) i++; const a = KEYS[i], b = KEYS[i + 1], t = smooth(0, 1, (h - a.h) / (b.h - a.h)), L = (q: 'si' | 'amb' | 'ri' | 'exp' | 'sat' | 'con') => lerp(a[q], b[q], t);
     const isSun = h > 5.05 && h < 18.95; this.night = 1 - smooth(4.6, 6, h) + smooth(18.4, 19.8, h);
     if (isSun) { const d = (h - 5.05) / 13.9, az = lerp(-1.25, 1.25, d), el = 0.42 + 0.62 * Math.sin(d * Math.PI); this.dir.set(-Math.sin(az) * Math.cos(el), Math.sin(el), -0.52 * Math.cos(el)).normalize(); } else this.dir.set(-0.5, 0.78, -0.46).normalize();
-    const swap = isSun ? Math.min(smooth(5.05, 5.35, h), 1 - smooth(18.65, 18.95, h)) : h > 12 ? smooth(18.95, 19.3, h) : 1 - smooth(4.7, 5.05, h); // sun and moon hand over at zero strength
+    const swap = isSun ? Math.min(smooth(5.05, 5.35, h), 1 - smooth(18.65, 18.95, h)) : h > 12 ? smooth(18.95, 19.15, h) : 1 - smooth(4.7, 5.05, h); // sun and moon hand over at zero strength
     const thick = smooth(0.45, 1, w.cloud), key = L('si') * lerp(1, 0.42, thick) * (1 - 0.35 * w.dust) * (0.12 + 0.88 * swap), flash = env.flash > 0 ? Math.pow(env.flash, 1.5) * (0.6 + 0.4 * Math.sin(env.flash * 40)) : 0;
     mixc(this.sun.color, a.sun, b.sun, t).lerp(GREY.set('#c4d2ea'), thick * 0.45); if (w.dust) this.sun.color.lerp(DUST, w.dust * 0.5); this.sun.intensity = key + flash * 5; if (flash) this.sun.color.lerp(GREY.set('#dfe6ff'), flash);
     mixc(G.uSky.value, a.top, b.top, t); mixc(G.uHor.value, a.hor, b.hor, t); mixc(G.uGround.value, a.gnd, b.gnd, t);
     const storm = GREY.set('#54688a').multiplyScalar(lerp(1, 0.32, this.night)); G.uSky.value.lerp(storm, thick * 0.6); G.uHor.value.lerp(storm, thick * 0.55); if (w.dust) { G.uHor.value.lerp(A.copy(DUST).multiplyScalar(lerp(1, 0.25, this.night)), w.dust * 0.6); G.uSky.value.lerp(A.set('#b98a5a').multiplyScalar(lerp(1, 0.25, this.night)), w.dust * 0.5); }
-    this.hemi.color.copy(G.uSky.value).lerp(G.uHor.value, 0.3); this.hemi.groundColor.copy(G.uGround.value); this.hemi.intensity = L('amb') * lerp(1.75, 2.15, thick) + flash * 1.6;
+    this.hemi.color.copy(G.uSky.value).lerp(G.uHor.value, 0.3); this.hemi.groundColor.copy(G.uGround.value); this.hemi.intensity = L('amb') * lerp(1.75, 2.15, thick) * (1 + 0.8 * (1 - swap) + 0.12 * this.night) + flash * 1.6;
     mixc(G.uRim.value, a.rim, b.rim, t).multiplyScalar(L('ri') * lerp(1, 0.75, thick)); G.uSun.value.copy(this.sun.color).multiplyScalar(this.sun.intensity * 0.32); G.uSunDir.value.copy(this.dir);
     G.uFogC.value.copy(G.uHor.value).lerp(G.uSky.value, 0.45).multiplyScalar(lerp(0.82, 0.62, this.night)); if (w.fog > 0.4) G.uFogC.value.lerp(A.set('#dfe4ea').multiplyScalar(lerp(0.95, 0.3, this.night)), (w.fog - 0.4) * 0.7);
     G.uFog.value.set(0.007 + 0.012 * this.night + 0.018 * w.fog + 0.012 * w.rain + 0.014 * w.dust, w.fog, w.dust);
     G.uTime.value = time; G.uWet.value = env.wet; G.uWind.value = w.wind; G.uCloud.value = w.cloud; G.uNight.value = this.night; G.uRain.value = w.rain; G.uGlow.value = lerp(0.5, 1.35, Math.max(this.night, thick * 0.4));
-    const g = this.grade; g.exp = L('exp') * lerp(1, 1.12 + 0.12 * smooth(17, 19, h) + 0.1 * this.night, thick); g.sat = L('sat') * lerp(1, 0.97, thick); g.con = L('con') + 0.03 * thick; mixc(g.lo, a.lo, b.lo, t); mixc(g.hi, a.hi, b.hi, t); g.bloom = lerp(0.42, 0.75, this.night) + 0.1 * w.fog;
+    const g = this.grade; g.exp = L('exp') * (1 + 0.3 * (1 - swap) + 0.16 * smooth(18.4, 18.9, h) * (1 - smooth(19.4, 20.4, h)) + 0.12 * smooth(4, 4.8, h) * (1 - smooth(5.3, 5.8, h))) * lerp(1, 1.12 + 0.12 * smooth(17, 19, h) + 0.1 * this.night, thick); g.sat = L('sat') * lerp(1, 0.97, thick); g.con = L('con') + 0.03 * thick; mixc(g.lo, a.lo, b.lo, t); mixc(g.hi, a.hi, b.hi, t); g.bloom = lerp(0.42, 0.75, this.night) + 0.1 * w.fog;
     const tx = 50 / this.sun.shadow.mapSize.x; const f = focus; // snap to shadow texels so edges do not crawl
     this.sun.target.position.set(Math.round(f.x / tx) * tx, 0, Math.round(f.z / tx) * tx); this.sun.position.copy(this.sun.target.position).addScaledVector(this.dir, 55); this.dome.position.set(f.x, 0, f.z); return clamp(flash, 0, 1);
   }

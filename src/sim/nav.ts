@@ -19,7 +19,7 @@ export function resolve(p: { x: number; z: number }, r: number) {
   p.x = Math.max(-HALF + 1, Math.min(HALF - 1, p.x)); p.z = Math.max(-HALF + 1, Math.min(shore(p.x) - r, p.z));
 }
 const shore = (x: number) => (Math.abs(x) < GHAT ? bank(0) + 0.4 : bank(x) - 0.9);
-const CELL = 8, buckets = new Map<number, Prop[]>(), key = (x: number, z: number) => Math.floor((x + 80) / CELL) * 100 + Math.floor((z + 80) / CELL);
+const CELL = 8, buckets = new Map<number, Prop[]>(), key = (x: number, z: number) => Math.floor((x + 100) / CELL) * 100 + Math.floor((z + 100) / CELL);
 for (const o of solid) { const R = (o.r ?? Math.hypot(...o.box!)) + 1; const seen = new Set<number>(); for (let x = o.x - R; ; x += CELL / 2) { for (let z = o.z - R; ; z += CELL / 2) { seen.add(key(Math.min(x, o.x + R), Math.min(z, o.z + R))); if (z >= o.z + R) break; } if (x >= o.x + R) break; } for (const k of seen) (buckets.get(k) ?? buckets.set(k, []).get(k)!).push(o); }
 const none: Prop[] = []; const near = (x: number, z: number) => buckets.get(key(x, z)) ?? none;
 /** Does a point hit something tall enough to stop an arrow? */
@@ -47,7 +47,7 @@ export function route(ax: number, az: number, bx: number, bz: number): [number, 
   const push = (c: number, p: number) => { let i = heap.length; heap.push(c); pri.push(p); while (i) { const q = (i - 1) >> 1; if (pri[q] <= p) break; heap[i] = heap[q]; pri[i] = pri[q]; i = q; } heap[i] = c; pri[i] = p; };
   const pop = () => { const top = heap[0], c = heap.pop()!, p = pri.pop()!, n = heap.length; if (n) { let i = 0; for (;;) { let k = 2 * i + 1; if (k >= n) break; if (k + 1 < n && pri[k + 1] < pri[k]) k++; if (pri[k] >= p) break; heap[i] = heap[k]; pri[i] = pri[k]; i = k; } heap[i] = c; pri[i] = p; } return top; };
   mark[s] = stamp; g[s] = 0; from[s] = -1; push(s, h(s)); let found = false;
-  for (let it = 0; heap.length && it < 14000; it++) {
+  for (let it = 0; heap.length && it < 23000; it++) {
     const c = pop(); if (c === e) { found = true; break; } const x = c % N, y = (c / N) | 0;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { if (!i && !j) continue; const a = x + i, b = y + j; if (a < 0 || b < 0 || a >= N || b >= N) continue; const n = b * N + a; if (blocked[n] || (i && j && (blocked[y * N + a] || blocked[b * N + x]))) continue; const v = g[c] + (i && j ? 1.414 : 1); if (mark[n] !== stamp || v < g[n] - 1e-4) { mark[n] = stamp; g[n] = v; from[n] = c; push(n, v + h(n)); } }
   }
