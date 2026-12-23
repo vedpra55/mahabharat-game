@@ -1,0 +1,162 @@
+import sys,os; sys.path.insert(0,os.path.dirname(__file__))
+from lib import *
+BONES={ # name:(parent,(x,y,z))
+'root':(None,(0,0,0)),'hips':('root',(0,.94,0)),'spine':('hips',(0,1.08,0)),'chest':('spine',(0,1.26,0)),'neck':('chest',(0,1.5,0)),'head':('neck',(0,1.58,.01)),
+'armL':('chest',(.235,1.43,0)),'foreL':('armL',(.255,1.15,0)),'handL':('foreL',(.265,.89,0)),
+'armR':('chest',(-.235,1.43,0)),'foreR':('armR',(-.255,1.15,0)),'handR':('foreR',(-.265,.89,0)),
+'thighL':('hips',(.105,.9,0)),'shinL':('thighL',(.115,.5,0)),'footL':('shinL',(.115,.1,-.01)),
+'thighR':('hips',(-.105,.9,0)),'shinR':('thighR',(-.115,.5,0)),'footR':('shinR',(-.115,.1,-.01)),
+'sash':('chest',(.1,1.42,-.13))}
+def armature():
+    a=bpy.data.armatures.new('rig'); o=bpy.data.objects.new('rig',a); bpy.context.collection.objects.link(o)
+    bpy.context.view_layer.objects.active=o; bpy.ops.object.mode_set(mode='EDIT')
+    for n,(p,(x,y,z)) in BONES.items():
+        b=a.edit_bones.new(n); b.head=(x,-z,y); b.tail=(x,-z,y+.1); b.roll=0
+        if p: b.parent=a.edit_bones[p]
+    bpy.ops.object.mode_set(mode='OBJECT'); return o
+def ss(a,b,x): t=max(0,min(1,(x-a)/(b-a))); return t*t*(3-2*t)
+def wtorso(p):
+    y=p[1]; a=ss(1.0,1.12,y); b=ss(1.18,1.32,y); return {'hips':1-a,'spine':a*(1-b),'chest':b}
+def warm(s):
+    def f(p):
+        y=p[1]; e=ss(1.2,1.1,y) if False else ss(1.09,1.21,y); h=ss(.94,.86,y) if False else 1-ss(.86,.92,y)
+        return {'arm'+s:e,'fore'+s:(1-e)*(1-h),'hand'+s:(1-e)*h}
+    return f
+def wleg(s,hip=False):
+    def f(p):
+        y=p[1]; k=ss(.42,.58,y); a=1-ss(.09,.15,y); h=ss(.84,1.0,y) if hip else 0
+        return {'hips':h,'thigh'+s:k*(1-h),'shin'+s:(1-k)*(1-a),'foot'+s:(1-k)*a}
+    return f
+GOLD='#f0ad2c'; BRONZE='#b8772e'; STEEL='#b9c2cc'
+def human(skin='#a8693f',hair='#1c1412',dhoti='#efe3c8',hem='#c5321f',sash='#d8481f',head='bare',beard=None,must=True,armor=None,jewel=True,upper=None,quiver=False,bracer=None,bulk=1.0,old=False,face_paint=None):
+    m=M(); sk=lin(skin); dk=mix(sk,lin('#3a1a10'),.42); lt=mix(sk,lin('#ffd9a8'),.16); B=bulk
+    # torso with a lighter front/upper plane so it reads from above
+    @smooth
+    def tc(p): return mix(sk,lt,ss(1.12,1.42,p[1]))
+    m.loft([(0,.9,0,.165,.125),(0,.98,0,.16,.12),(0,1.08,.004,.148*B,.108*B),(0,1.18,.012,.168*B,.122*B),(0,1.29,.02,.208*B,.146*B),(0,1.37,.014,.222*B,.142*B),(0,1.44,0,.196*B,.112),(0,1.485,-.005,.12,.085),(0,1.52,0,.066,.066)],16,skin,w=wtorso,colf=tc)
+    for s in(-1,1): # pecs + shoulder blades
+        m.ball((s*.092*B,1.325,.088*B),(.108,.072,.066),lt,w={'chest':1},n=14,m=9,colf=tc)
+        m.ball((s*.225*B,1.415,0),(.092*B,.088,.088),lt,w={'arm'+('L' if s>0 else 'R'):.75,'chest':.25},n=12,m=8,colf=tc)
+    m.loft([(0,1.48,0,.062,.062),(0,1.6,.012,.056,.058)],10,dk,w={'neck':1})
+    for s,x in(('L',1),('R',-1)):
+        w=warm(s)
+        m.loft([(x*.235,1.45,0,.05,.055),(x*.24,1.38,0,.072*B,.074*B),(x*.245,1.29,.008,.07*B,.074*B),(x*.25,1.19,0,.055,.056),(x*.255,1.14,0,.05,.052),(x*.258,1.06,.004,.057,.058),(x*.262,.96,0,.042,.044),(x*.265,.9,0,.034,.038)],10,skin,w=w,colf=tc)
+        m.ball((x*.267,.845,.004),(.044,.066,.052),dk,w={'hand'+s:1},n=8,m=6)
+        m.ball((x*.25,.86,.034),(.018,.036,.018),dk,w={'hand'+s:1},n=6,m=4)
+        if jewel:
+            m.ring((x*.246,1.27,.006),.074*B,.013,GOLD,w={'arm'+s:1},sy=1.5); m.ring((x*.263,.945,0),.047,.012,GOLD,w={'fore'+s:1},sy=1.6)
+        if bracer:
+            m.loft([(x*.262,.93,0,.05,.052),(x*.259,1.06,.004,.066,.067)],10,bracer,METAL if armor else MATTE,w={'fore'+s:1})
+        # calf + foot
+        wl=wleg(s)
+        m.loft([(x*.108,.62,0,.078,.08),(x*.114,.5,.006,.062,.064),(x*.115,.38,-.012,.064,.068),(x*.115,.2,-.008,.042,.046),(x*.115,.08,-.004,.044,.052)],10,skin,w=wl)
+        m.ball((x*.118,.045,.055),(.055,.045,.125),dk,w={'foot'+s:1},n=10,m=6)
+        m.box((x*.118,.012,.055),(.115,.024,.26),'#4a2a18',w={'foot'+s:1},bev=.01); m.ring((x*.118,.07,.05),.05,.011,'#6b3c1e',MATTE,{'foot'+s:1},n=10,m=4,axis='z')
+        if jewel: m.ring((x*.115,.13,-.006),.054,.01,GOLD,w={'shin'+s:1})
+        # draped dhoti leg
+        cl=lin(dhoti); hm=lin(hem); sh=mix(cl,lin('#7a5a3a'),.35)
+        def dc(p,cl=cl,hm=hm,sh=sh): return hm if p[1]<.405 else mix(sh,cl,ss(.4,.9,p[1]))
+        m.loft([(x*.075,1.02,0,.1,.128,.2),(x*.092,.92,.002,.118,.148,.5),(x*.108,.78,.006,.128,.15,1),(x*.118,.62,.006,.124,.138,1),(x*.122,.5,.004,.118,.128,1),(x*.124,.412,.002,.122,.13,1.1),(x*.124,.36,.002,.124,.132,1.2)],18,dhoti,w=wleg(s,True),colf=dc,fold=.055,cap=False)
+        m.loft([(x*.124,.36,.002,.118,.126),(x*.122,.5,.004,.11,.12)],18,sh,w=wleg(s,True),cap=False)
+    def wfan(p): h=ss(.62,.98,p[1]); return {'hips':h,'thighL':(1-h)*.5,'thighR':(1-h)*.5}
+    # front pleat fan
+    vs=[];fs=[];n=9
+    for j,(y,wd,z) in enumerate(((1.0,.05,.128),(.85,.075,.158),(.65,.1,.166),(.46,.12,.16))):
+        for i in range(n): vs.append(((i/(n-1)-.5)*2*wd,y,z+(.013 if i%2 else -.013)*(1+j*.35)))
+    for j in range(3):
+        for i in range(n-1): a=j*n+i; fs+=[(a,a+n,a+n+1,a+1),(a+1,a+n+1,a+n,a)]
+    m.add(vs,fs,dhoti,w=wfan,colf=lambda p:lin(hem) if p[1]<.52 else lin(dhoti))
+    # waist sash with knot and tails
+    m.loft([(0,.965,0,.176,.142),(0,1.0,0,.182,.148),(0,1.045,0,.17,.134),(0,1.06,0,.155,.12)],18,sash,w={'hips':.7,'spine':.3},fold=.02)
+    m.ball((-.09,1.0,.135),(.04,.035,.025),sash,w={'hips':1},n=8,m=5)
+    for dx,l in((-.105,.4),(-.07,.32)): m.box((dx,1.0-l/2,.155),(.045,l,.012),sash,w=lambda p:{'hips':ss(.6,.95,p[1]),'thighR':1-ss(.6,.95,p[1])},bev=.004)
+    if jewel: m.ring((0,1.0,0),.182,.013,GOLD,w={'hips':.7,'spine':.3},n=20,sq=.8)
+    # head
+    hw={'head':1}; k=1.12
+    def H(x,y,z): return (x*k,1.58+(y-1.58)*k,z*k)
+    m.ball(H(0,1.7,.012),(.096*k,.128*k,.108*k),skin,w=hw,n=14,m=10,colf=smooth(lambda p:mix(sk,lt,ss(1.6,1.8,p[1]))))
+    m.ball(H(0,1.632,.038),(.07*k,.06*k,.07*k),skin,w=hw,n=10,m=6)
+    m.ball(H(0,1.685,.12),(.016*k,.032*k,.024*k),lt,w=hw,n=6,m=5)
+    for s in(-1,1):
+        m.ball(H(s*.096,1.69,0),(.014*k,.032*k,.02*k),dk,w=hw,n=6,m=5)
+        m.ball(H(s*.037,1.712,.104),(.019*k,.012*k,.012*k),'#fff6e6',w=hw,n=8,m=5); m.ball(H(s*.037,1.712,.113),(.009*k,.011*k,.007*k),'#140a08',w=hw,n=6,m=4)
+        m.box(H(s*.038,1.738,.108),(.045*k,.01*k,.016*k),hair,w=hw,bev=.003,rz=s*.24)
+        if jewel: m.ring(H(s*.102,1.645,.004),.017*k,.006*k,GOLD,w=hw,n=10,m=5,axis='x')
+    m.box(H(0,1.638,.107),(.045*k,.009*k,.014*k),'#7c2f24',w=hw,bev=.003)
+    if must:
+        for s in(-1,1): m.tube([H(s*.004,1.655,.122),H(s*.03,1.65,.118),H(s*.055,1.662,.1)],[.01*k,.009*k,.003*k],5,hair,w=hw)
+    if face_paint: m.box(H(0,1.757,.112),(.012*k,.036*k,.01*k),face_paint,w=hw,bev=.003)
+    if beard:
+        L=beard; m.loft([(0,1.655*1,.062,.075,.07),(0,1.6,.075,.07,.062),(0,1.6-L*.5,.085,.05,.045),(0,1.6-L,.08,.012,.014)],10,hair,w=lambda p:{'head':1})
+        for s in(-1,1): m.ball(H(s*.075,1.66,.045),(.026*k,.05*k,.045*k),hair,w=hw,n=6,m=5)
+    # hair shell
+    if head!='helm':
+        m.ball(H(0,1.735,-.022),(.106*k,.108*k,.112*k),hair,w=hw,n=14,m=8,bump=.12)
+        m.ball(H(0,1.64,-.075),(.085*k,.085*k,.05*k),hair,w={'head':.7,'neck':.3},n=10,m=6)
+    if head=='long':
+        m.loft([(0,1.72,-.07,.1,.05),(0,1.58,-.105,.11,.045),(0,1.42,-.135,.095,.032),(0,1.32,-.14,.04,.015)],10,hair,w=lambda p:{'head':ss(1.45,1.7,p[1]),'chest':1-ss(1.45,1.7,p[1])},fold=.05)
+        m.ring(H(0,1.762,0),.107*k,.012*k,sash,MATTE,hw,n=16,sq=1.06,sy=1.4)
+    if head=='crown':
+        m.loft([(0,1.58+.19*k,.002,.112*k,.12*k),(0,1.58+.235*k,.002,.116*k,.123*k),(0,1.58+.25*k,.0,.1*k,.106*k),(0,1.58+.31*k,-.01,.075*k,.08*k),(0,1.58+.37*k,-.012,.04*k,.042*k),(0,1.58+.4*k,-.012,.012,.012)],16,GOLD,METAL,hw)
+        m.ball((0,1.58+.415*k,-.012),.022,GOLD,METAL,hw,n=8,m=5); m.ball(H(0,1.792,.128),(.02,.028,.012),'#e01b2a',w=hw,n=8,m=5)
+        m.box(H(0,1.85,.112),(.05,.11,.014),GOLD,METAL,hw,bev=.006,rx=-.25,taper=.35)
+        m.loft([(0,1.72,-.07,.1,.05),(0,1.58,-.105,.112,.045),(0,1.44,-.13,.09,.03)],10,hair,w=lambda p:{'head':ss(1.45,1.7,p[1]),'chest':1-ss(1.45,1.7,p[1])},fold=.05)
+    if head=='turban':
+        for i,(y,r,t) in enumerate(((1.765,.1,.036),(1.8,.098,.038),(1.835,.075,.036))):
+            m.ring(H(0,y,-.005+i*.004),r*k,t*k,mix(lin(sash),lin('#1a0a06'),.1*i),MATTE,hw,n=14,m=7,sq=1.06)
+        m.ball(H(0,1.85,0),(.06*k,.03*k,.06*k),sash,w=hw,n=8,m=5)
+        m.tube([H(.06,1.76,-.1),H(.08,1.66,-.13),H(.07,1.56,-.12)],[.02,.028,.014],6,sash,w={'head':1},flat=.4)
+    if head=='band':
+        m.ring(H(0,1.762,0),.109*k,.014*k,sash,MATTE,hw,n=16,sq=1.06,sy=1.6)
+        m.ball(H(0,1.86,-.06),(.045*k,.05*k,.045*k),hair,w=hw,n=8,m=6)
+        m.tube([H(-.05,1.76,-.11),H(-.08,1.69,-.15),H(-.07,1.6,-.17)],[.012,.018,.008],5,sash,w=hw,flat=.4)
+    if head=='jata':
+        m.ball(H(0,1.86,-.02),(.055*k,.06*k,.055*k),hair,w=hw,n=10,m=6); m.ring(H(0,1.83,-.02),.045*k,.012*k,'#c9772a',MATTE,hw,n=12)
+        m.loft([(0,1.7,-.07,.1,.05),(0,1.55,-.11,.12,.045),(0,1.38,-.14,.1,.03),(0,1.25,-.14,.03,.012)],10,hair,w=lambda p:{'head':ss(1.45,1.7,p[1]),'chest':1-ss(1.45,1.7,p[1])},fold=.06)
+    if head=='helm':
+        m.ball(H(0,1.745,-.004),(.118*k,.115*k,.126*k),BRONZE,METAL,hw,n=16,m=9); m.ring(H(0,1.748,0),.118*k,.012*k,GOLD,METAL,hw,n=18,sq=1.06)
+        m.loft([(0,1.58+.265*k,0,.03,.03),(0,1.58+.3*k,0,.018,.018),(0,1.58+.36*k,0,.006,.006)],8,GOLD,METAL,hw)
+        for s in(-1,1): m.box(H(s*.105,1.665,.02),(.018,.12,.09),BRONZE,METAL,hw,bev=.008)
+        m.box(H(0,1.63,-.105),(.19,.13,.018),BRONZE,METAL,{'head':1},bev=.006,rx=.25)
+    if jewel:
+        for r,y,z,t in((.082,1.485,.012,.012),(.115,1.445,.03,.011)): m.ring((0,y,z),r,t,GOLD,w={'chest':1},n=18,sq=.92)
+        m.ball((0,1.4,.158),(.022,.026,.012),'#d11f2e',w={'chest':1},n=8,m=5)
+    if armor:
+        a=lin(armor)
+        m.loft([(0,1.05,.004,.172*B,.134*B),(0,1.18,.014,.192*B,.148*B),(0,1.3,.022,.232*B,.172*B),(0,1.39,.014,.236*B,.164*B),(0,1.45,.0,.2*B,.13)],18,armor,METAL,wtorso)
+        for y in(1.1,1.2,1.3): m.ring((0,y,.014),(.182 if y<1.15 else .2 if y<1.25 else .234)*B,.009,GOLD,w=wtorso,n=20,sq=.75)
+        m.ring((0,1.3,.19*B),.045,.012,GOLD,w={'chest':1},n=14,axis='z'); m.ball((0,1.3,.188*B),(.03,.03,.015),'#e8c35a',METAL,{'chest':1},n=8,m=5)
+        for s,x in(('L',1),('R',-1)):
+            for i in range(3): m.ball((x*(.24+.012*i)*B,1.44-.045*i,0),((.105-.006*i),.045,.105-.006*i),armor,METAL,{'arm'+s:.8,'chest':.2},n=12,m=6)
+        for i in range(7): # leather tassets
+            an=(i-3)*.42; m.box((math.sin(an)*.186,.88,math.cos(an)*.158),(.062,.2,.018),'#6d3318',w={'hips':1},bev=.006,ry=an)
+    if upper: # angavastra: shoulder cloth crossing the chest, tail on the sash bone
+        P=[(.19,1.475,-.05),(.15,1.475,.07),(.05,1.36,.182),(-.06,1.2,.165),(-.15,1.08,.1),(-.17,1.03,0),(-.1,1.1,-.12),(.03,1.28,-.16),(.13,1.42,-.125),(.19,1.475,-.05)]
+        m.tube(P,[.05,.055,.06,.055,.05,.05,.05,.055,.055,.05],8,upper,w=wtorso,flat=.3,cap=False)
+        vs=[];fs=[]
+        for j in range(7):
+            t=j/6
+            for i in range(6): vs.append((.17+(i/5-.5)*(.13+.09*t),1.46-t*.62,-.135-.05*math.sin(t*2.5)-(.012 if i%2 else -.012)))
+        for j in range(6):
+            for i in range(5): a=j*6+i; fs+=[(a,a+1,a+7,a+6),(a+6,a+7,a+1,a)]
+        m.add(vs,fs,upper,w={'sash':1},colf=lambda p:lin(GOLD) if p[1]<.92 else lin(upper))
+    if quiver:
+        q=M(); q.loft([(0,-.28,0,.05,.05),(0,.2,0,.066,.066)],10,'#6b2d17'); q.ring((0,.19,0),.068,.012,GOLD); q.ring((0,-.2,0),.056,.01,GOLD)
+        for i in range(6):
+            a=i*1.05; x,z=math.sin(a)*.036,math.cos(a)*.036; q.tube([(x,.1,z),(x*1.4,.34,z*1.4)],.006,5,'#d8b071')
+            for r in range(3): q.box((x*1.4,.33,z*1.4),(.034,.075,.004),'#f3efe2' if i%2 else '#d13b22',bev=.001,ry=r*1.05)
+        n0=len(m.v); m.join(q,(-.06,1.3,-.2),rz=.42,rx=.1)
+        for i in range(n0,len(m.v)): m.w[i]={'chest':1}
+        m.tube([(-.19,1.46,-.04),(-.13,1.42,.12),(.02,1.28,.18),(.16,1.12,.11),(.17,1.08,-.02),(.08,1.18,-.14)],.018,6,'#6b2d17',w=wtorso,flat=.5)
+    return m
+if __name__=='__main__':
+    out=sys.argv[-1]; reset(); arm=armature()
+    C={'hero':dict(skin='#b06f42',dhoti='#f6ead0',hem='#d9a02a',sash='#e2571c',head='crown',upper='#d62b1f',bracer=GOLD,must=True,face_paint='#f3c23a'),
+       'bandit':dict(skin='#8a5230',dhoti='#5c4a3a',hem='#3a2a22',sash='#2f6a5c',head='turban',beard=.05,jewel=False,bracer='#4a2a18'),
+       'shield':dict(skin='#9c5f39',dhoti='#8c2a22',hem='#d9a02a',sash='#3a2430',head='helm',armor='#a8692f',jewel=False,bracer=BRONZE,bulk=1.1,beard=.04),
+       'archer':dict(skin='#96593a',dhoti='#3f5a34',hem='#c9a545',sash='#c9a02c',head='band',jewel=False,bracer='#5c3018',quiver=True,bulk=.93),
+       'student':dict(skin='#b5774a',dhoti='#efb24a',hem='#c5571f',sash='#f3e3bd',head='long',jewel=False,must=False),
+       'guru':dict(skin='#b27a50',hair='#efe9dc',dhoti='#f7f1e2',hem='#e58a1f',sash='#e8932a',head='jata',beard=.24,jewel=False,upper='#ef8f24',bulk=.94,face_paint='#d1331f')}
+    for n,k in C.items():
+        m=human(**k); o=build(m,n,ao=.6,ground=False,arm=arm,angle=55,aodist=.35,rays=24); print('CHAR',n,sum(len(f)-2 for f in m.f))
+    export(out,export_skins=True)

@@ -1,0 +1,2 @@
+import { play } from './bot';
+for (const w of [0, 1, 2, 3]) for (const sk of [0.35, 0.65, 0.9]) { const r = [1, 2, 3, 4, 5, 6].map((k) => play(k, sk, w)); console.log('weapon', w, 'skill', sk, 'won', r.filter((x) => x.s.mode === 'won').length + '/6', 'raid', r.map((x) => x.s.raid + 1).join(','), 'secs', r.map((x) => Math.round(x.s.stats.time)).join(','), 'modes', [...new Set(r.map((x) => x.s.mode))].join()); }
