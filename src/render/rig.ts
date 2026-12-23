@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Fighter } from '../sim/sim';
 import { clamp, smooth, wrap } from '../sim/rng';
 import { material } from './shared';
+import type { Gesture } from '../sim/scene';
 /** Procedural pose animation. Poses are joint angles in degrees [x, y, z]; the simulation's own timers drive them, so what you see is exactly when a blow lands. */
 type Pose = Partial<Record<Bone, [number, number, number]>>;
 const BONES = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'sash'] as const; type Bone = (typeof BONES)[number];
@@ -32,41 +33,64 @@ const M: Record<string, Move> = {
   spearH: { w: { spine: [10, 0, 0], chest: [8, -58, 0], armR: [56, 10, -8], foreR: [-92, 0, 0], handR: [36, 0, 0], thighL: [-50, 0, 8], shinL: [74, 0, 0], thighR: [10, 0, -8], shinR: [58, 0, 0] }, s: { spine: [14, 0, 0], chest: [18, 34, 0], armR: [-78, 4, 0], foreR: [-4, 0, 0], handR: [80, 0, 0], thighL: [-66, 0, 4], shinL: [44, 0, 0], thighR: [44, 0, -4], shinR: [10, 0, 0], footR: [30, 0, 0] }, dip: [-0.2, -0.24] },
 };
 M.spear2 = { ...M.spear1, s: { ...M.spear1.s, chest: [16, 22, 0], armR: [-58, 10, 0] } }; M.slash = M.sword1; M.double = M.sword3; M.thrust = { w: { ...M.spear1.w, armL: GUARD.shield.armL!, foreL: GUARD.shield.foreL! }, s: { ...M.spear1.s, armL: [-20, 20, 30], foreL: [-70, 0, 0] } };
+M.smash = M.mace1;
 M.bash = { w: { chest: [0, 40, 0], armL: [-20, 30, 20], foreL: [-90, 0, 0], ...legsIn }, s: { chest: [14, -34, 0], armL: [-80, -10, 0], foreL: [-46, 0, 0], ...legsOut } };
 const D = Math.PI / 180, E = new THREE.Euler(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), m0 = new THREE.Matrix4(), ID = new THREE.Quaternion();
 const cache = new WeakMap<[number, number, number], THREE.Quaternion>(); const quat = (a: [number, number, number]) => cache.get(a) ?? cache.set(a, new THREE.Quaternion().setFromEuler(E.set(a[0] * D, a[1] * D, a[2] * D, 'YXZ'))).get(a)!;
 const eo = (t: number) => 1 - Math.pow(1 - clamp(t, 0, 1), 3), ei = (t: number) => t * t;
 const stick = (rad: number, len: number, col: number, off = 0) => { const g = new THREE.CylinderGeometry(rad, rad, len, 6); g.translate(0, off, 0); const c = new THREE.Color(col), a = new Float32Array(g.attributes.position.count * 4); for (let i = 0; i < a.length; i += 4) a.set([c.r, c.g, c.b, 1], i); g.setAttribute('color', new THREE.BufferAttribute(a, 4)); return g; };
 export interface Models { chars: Map<string, THREE.SkinnedMesh>; props: Map<string, THREE.BufferGeometry> }
-const HOLD: Record<string, [string, string | null]> = { player: ['sword', null], bandit: ['sword', null], shield: ['spear', 'shield'], archer: ['', 'bow'], student: ['staff', null], guru: ['staff', null] };
+/** Hands free: the weapon hangs at the hip or across the back. */
+const FREE: Pose = { chest: [2, 0, 0], armR: [2, 0, -10], foreR: [-16, 0, 0], armL: [2, 0, 10], foreL: [-16, 0, 0] };
+/** How people speak with their hands. */
+const SAY: Record<Exclude<Gesture, ''>, (t: number) => Pose> = {
+  point: () => ({ chest: [4, -10, 0], armR: [-78, 8, -6], foreR: [-10, 0, 0], handR: [6, 0, 0], armL: [4, 0, 12] }),
+  refuse: (t) => ({ head: [4, 16 * Math.sin(t * 7) * Math.exp(-t * 0.9), 0], armR: [-52, 24, -8], foreR: [-58, 0, 0], handR: [-46, 0, 0] }),
+  namaste: () => ({ spine: [12, 0, 0], head: [16, 0, 0] }),
+  fear: (t) => ({ spine: [-8, 0, 0], chest: [6, 0, 0], head: [-4, 10 * Math.sin(t * 2.3), 0], armL: [-46, -20, 8], foreL: [-96, 0, 0], armR: [-46, 20, -8], foreR: [-96, 0, 0] }),
+  laugh: (t) => ({ spine: [-10 + 3 * Math.sin(t * 13), 0, 0], chest: [-6, 0, 0], head: [-14 + 3 * Math.sin(t * 13), 0, 0], armL: [-18, -18, 4], foreL: [-78, 0, 0] }),
+  think: () => ({ head: [8, -12, 4], chest: [4, 0, 0], armR: [-44, 26, 0], foreR: [-126, 0, 0], armL: [-22, -34, 0], foreL: [-84, 0, 0] }),
+  angry: (t) => ({ spine: [10, 0, 0], chest: [10, -8, 0], head: [2, 6 * Math.sin(t * 5), 0], armR: [-46 - 14 * Math.sin(t * 6), 0, -12], foreR: [-66, 0, 0], armL: [16, 0, 20], foreL: [-34, 0, 0] }),
+  sad: () => ({ spine: [12, 0, 0], chest: [8, 0, 0], neck: [12, 0, 0], head: [20, 0, 0], armL: [-4, 0, 6], armR: [-4, 0, -6] }),
+  give: () => ({ spine: [8, 0, 0], armR: [-54, 6, -4], foreR: [-32, 0, 0], handR: [-14, 0, 0], armL: [-54, -6, 4], foreL: [-32, 0, 0] }),
+  hush: () => ({ spine: [14, 0, 0], head: [6, 0, 0], armR: [-56, 30, 0], foreR: [-122, 0, 0], armL: [-12, 0, 10] }),
+  proud: () => ({ spine: [-6, 0, 0], chest: [-10, 0, 0], head: [-6, 0, 0], armL: [16, 0, 34], foreL: [-84, 0, 0], armR: [16, 0, -34], foreR: [-84, 0, 0] }),
+};
+const HOLD: Record<string, [string, string | null]> = { player: ['sword', null], bandit: ['sword', null], shield: ['spear', 'shield'], archer: ['', 'bow'], student: ['staff', null], guru: ['staff', null], nayak: ['sword', null], guard: ['spear', null], sainik: ['sword', null], cowherd: ['staff', null], smith: ['hammer', null], farmer: ['hoe', null], boatman: ['staff', null] };
+const GRIP: Record<string, string> = { archer: 'bow', shield: 'shield', student: 'spear', guard: 'spear', cowherd: 'spear', boatman: 'spear', smith: 'mace', farmer: 'mace' }, SIZE: Record<string, number> = { shield: 1.2, child: 0.74, nayak: 1.26 };
 const HERO = ['hero', 'hero2', 'hero3', 'hero4'], TIERED = ['sword', 'mace', 'spear', 'bow'];
 export class Rig {
-  group = new THREE.Group(); mesh: THREE.SkinnedMesh; bones: THREE.Bone[] = []; right = new Map<string, THREE.Mesh>(); left = new Map<string, THREE.Mesh>(); target = BONES.map(() => new THREE.Quaternion()); phase = 0; lean = 0; y = 0; spin = 0; tip = new THREE.Vector3(); base = new THREE.Vector3(); sway = 0; swayV = 0; lastF = 0; string: THREE.Line; nock: THREE.Mesh; hold = ''; mat: THREE.Material; look = 0; seed: number;
-  constructor(public kind: string, private m: Models, seed = 0) {
-    this.seed = seed; const src = m.chars.get(kind === 'player' ? 'hero' : kind)!; const map = new Map<THREE.Object3D, THREE.Bone>(); this.mat = material({ rim: 0.75, skin: true, flash: true, rough: 0.72 });
+  group = new THREE.Group(); mesh: THREE.SkinnedMesh; bones: THREE.Bone[] = []; right = new Map<string, THREE.Mesh>(); left = new Map<string, THREE.Mesh>(); target = BONES.map(() => new THREE.Quaternion()); phase = 0; lean = 0; y = 0; spin = 0; tip = new THREE.Vector3(); base = new THREE.Vector3(); sway = 0; swayV = 0; lastF = 0; string: THREE.Line; nock: THREE.Mesh; hold = ''; mat: THREE.Material; look = 0; seed: number; hung = new Map<string, THREE.Mesh>(); worn = ''; /** what the hands are saying, and for how long */ gest: Gesture = ''; gestT = 0; carry: string;
+  constructor(public kind: string, private m: Models, seed = 0, body = kind) {
+    this.carry = kind === 'player' ? 'sword' : (GRIP[kind] ?? 'sword');
+    this.seed = seed; const src = (m.chars.get(kind === 'player' ? 'hero' : body) ?? m.chars.get('bandit'))!; const map = new Map<THREE.Object3D, THREE.Bone>(); this.mat = material({ rim: 0.75, skin: true, flash: true, rough: 0.72 });
     for (const b of src.skeleton.bones) { const c = new THREE.Bone(); c.name = b.name; c.position.copy(b.position); c.quaternion.identity(); map.set(b, c); } for (const b of src.skeleton.bones) { const p = map.get(b.parent!); if (p) p.add(map.get(b)!); else this.group.add(map.get(b)!); }
     this.mesh = new THREE.SkinnedMesh(src.geometry, this.mat); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.group.add(this.mesh); this.bones = BONES.map((n) => [...map.values()].find((b) => b.name === n)!); this.group.updateMatrixWorld(true);
-    this.mesh.bind(new THREE.Skeleton(src.skeleton.bones.map((b) => map.get(b)!)), new THREE.Matrix4()); this.group.scale.setScalar(kind === 'shield' ? 1.2 : kind === 'child' ? 0.74 : 1.12);
+    this.mesh.bind(new THREE.Skeleton(src.skeleton.bones.map((b) => map.get(b)!)), new THREE.Matrix4()); this.group.scale.setScalar(SIZE[kind] ?? 1.12);
     const put = (name: string, hand: Bone, set: Map<string, THREE.Mesh>, rx: number, off = 0) => { const k = new THREE.Mesh(m.props.get(name)!, this.mat); k.castShadow = true; k.rotation.x = rx; k.position.set(0, -0.06, off); this.bones[ix[hand]].add(k); k.visible = false; set.set(name, k); };
-    if (kind === 'player') { for (const n of ['sword', 'mace', 'spear']) put(n, 'handR', this.right, Math.PI / 2); put('bow', 'handL', this.left, Math.PI / 2); } else { const [r, l] = HOLD[kind] ?? ['', null]; if (r) put(r, 'handR', this.right, Math.PI / 2); if (l) put(l, 'handL', this.left, l === 'shield' ? 1.92 : Math.PI / 2, l === 'shield' ? 0.05 : 0); }
+    if (kind === 'player') { for (const n of ['sword', 'mace', 'spear']) put(n, 'handR', this.right, Math.PI / 2); put('bow', 'handL', this.left, Math.PI / 2); const wear = (n: string, b: Bone, p: [number, number, number], r: [number, number, number]) => { const k = new THREE.Mesh(m.props.get(n)!, this.mat); k.castShadow = true; k.position.set(...p); k.rotation.set(...r); k.visible = false; this.bones[ix[b]].add(k); this.hung.set(n, k); }; wear('sword', 'hips', [0.2, 0.06, 0.1], [Math.PI + 0.62, 0, 0.1]); wear('mace', 'chest', [0.2, -0.12, -0.2], [0, 0, 0.6]); wear('spear', 'chest', [0.12, 0.02, -0.2], [0, 0, 0.42]); wear('bow', 'chest', [0.02, 0.12, -0.21], [0, 0, 0.7]); } else { const [r, l] = HOLD[kind] ?? ['', null]; if (r) put(r, 'handR', this.right, Math.PI / 2); if (l) put(l, 'handL', this.left, l === 'shield' ? 1.92 : Math.PI / 2, l === 'shield' ? 0.05 : 0); }
     this.string = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), new THREE.LineBasicMaterial({ color: 0xfff0cc })); this.string.frustumCulled = false; this.nock = new THREE.Mesh(m.props.get('arrow')!, this.mat); this.nock.rotation.x = Math.PI / 2; this.nock.visible = false; const bow = this.left.get('bow'); if (bow) bow.add(this.string, this.nock);
     for (const s of [this.right, this.left]) for (const k of s.values()) k.visible = kind !== 'player'; this.show(kind === 'player' ? 'sword' : '');
   }
   /** Swaps in better weapons and armour as the player buys them. */
-  gear(tier: number[], armour: number) { const b = this.m.chars.get(HERO[armour])!.geometry; if (this.mesh.geometry !== b) this.mesh.geometry = b; TIERED.forEach((n, i) => { const k = (this.right.get(n) ?? this.left.get(n))!, g = this.m.props.get(tier[i] > 1 ? n + tier[i] : n)!; if (k.geometry !== g) k.geometry = g; }); }
+  gear(tier: number[], armour: number) { const b = this.m.chars.get(HERO[armour])!.geometry; if (this.mesh.geometry !== b) this.mesh.geometry = b; TIERED.forEach((n, i) => { const k = (this.right.get(n) ?? this.left.get(n))!, g = this.m.props.get(tier[i] > 1 ? n + tier[i] : n)!; if (k.geometry !== g) k.geometry = g; const u = this.hung.get(n); if (u && u.geometry !== g) u.geometry = g; }); }
+  private wear(w: string) { if (w === this.worn) return; this.worn = w; for (const [n, k] of this.hung) k.visible = n === w; }
+  /** Adds what the hands say to a pose; returns where folded hands meet, if they do. */
+  private speak(dt: number): [number, number, number] | null { if (!this.gest) { this.gestT = 0; return null; } this.gestT += dt; const t = this.gestT, w = smooth(0, 0.3, t) * (1 - smooth(2.6, 3.3, t) * (['sad', 'fear', 'proud', 'think'].includes(this.gest) ? 0.45 : 1)); this.put(SAY[this.gest](t), w); return this.gest === 'namaste' && w > 0.35 ? [0.02, 1.3, 0.28] : null; }
+  private fold(c: [number, number, number]) { v0.set(...c); this.group.localToWorld(v0); this.reach('L', v0, 1); v0.set(-c[0], c[1], c[2]); this.group.localToWorld(v0); this.reach('R', v0, 1); }
   show(w: string) { if (this.kind !== 'player' || w === this.hold) return; this.hold = w; for (const s of [this.right, this.left]) for (const [n, k] of s) k.visible = n === w; }
   private put(p: Pose, w: number) { if (w > 0) for (const b in p) this.target[ix[b as Bone]].slerp(quat(p[b as Bone]!), w); }
   private rot(b: Bone, x: number, y = 0, z = 0) { this.target[ix[b]].multiply(q0.setFromEuler(E.set(x, y, z, 'YXZ'))); }
   /** f: live fighter. x/z/face: interpolated placement. */
-  update(f: Fighter, x: number, y: number, z: number, face: number, dt: number, time: number, ease = 0, away = false) {
-    const w = this.kind === 'player' ? ['sword', 'mace', 'spear', 'bow'][f.weapon] : this.kind === 'archer' ? 'bow' : this.kind === 'shield' ? 'shield' : this.kind === 'student' ? 'spear' : 'sword'; if (this.kind !== 'player') this.show(''); for (const t of this.target) t.identity(); let dip = 0, hop = 0, spin = 0, rate = 22;
+  update(f: Fighter, x: number, y: number, z: number, face: number, dt: number, time: number, ease = 0, away = false, hang = false) {
+    const w = this.kind === 'player' ? ['sword', 'mace', 'spear', 'bow'][f.weapon] : this.carry; if (this.kind !== 'player') this.show(''); for (const t of this.target) t.identity(); let dip = 0, hop = 0, spin = 0, rate = 22;
     const sp = Math.hypot(f.vx, f.vz), run = clamp(sp / 5, 0, 1.1), rel = sp > 0.15 ? wrap(Math.atan2(f.vx, f.vz) - face) : 0, back = Math.abs(rel) > 1.9, yaw = clamp(back ? wrap(rel + Math.PI) : rel, -1.05, 1.05), act = f.st !== 'move'; const calm = f.ai ? !f.ai.alert : f.comboT <= 0 && f.st === 'move';
     this.phase += dt * (back ? -1 : 1) * (sp < 0.15 ? 0 : 4.2 + sp * 1.45); const s = Math.sin(this.phase), c = Math.cos(this.phase), t = time + this.seed;
-    this.put(GUARD[w], calm && run > 0.5 ? 0.55 : calm ? 0.62 : 1); // relaxed carry between fights
-    if (ease > 0 && f.st === 'move') this.put(EASE[w], ease); if (this.kind === 'player') this.show(away ? '' : w);
+    const free = away && this.kind === 'player' && f.st === 'move'; if (free) this.put(FREE, 1); else this.put(GUARD[w], calm && run > 0.5 ? 0.55 : calm ? 0.62 : 1); // relaxed carry between fights
+    if (ease > 0 && f.st === 'move' && !free) this.put(EASE[w], ease); if (this.kind === 'player') { this.show(away ? '' : w); this.wear(away && hang ? w : ''); }
     if (run > 0.03) { const A = 0.92 * run; this.rot('hips', 0.05 * run, yaw, 0); this.rot('spine', 0.16 * run * (back ? -0.4 : 1), -yaw * 0.5, 0); this.rot('chest', 0, -yaw * 0.5 - s * 0.16 * run, 0); this.rot('head', -0.12 * run, s * 0.1 * run, 0); this.rot('thighL', -s * A - 0.12 * run, 0, 0); this.rot('thighR', s * A - 0.12 * run, 0, 0); this.rot('shinL', (0.16 + 1.15 * Math.max(0, c)) * run, 0, 0); this.rot('shinR', (0.16 + 1.15 * Math.max(0, -c)) * run, 0, 0); this.rot('footL', 0.25 * Math.max(0, -s) * run, 0, 0); this.rot('footR', 0.25 * Math.max(0, s) * run, 0, 0); if (calm || w === 'bow') { this.rot('armR', s * -0.5 * run, 0, 0); this.rot('armL', s * 0.55 * run, 0, 0); } else { this.rot('armR', s * -0.12 * run, 0, 0); } dip = -0.05 * run + 0.055 * run * Math.abs(c); }
     else { const b = Math.sin(t * 2.1); this.rot('spine', 0.02 * b, 0, 0); this.rot('chest', 0.02 * b, 0, 0); this.rot('armL', 0, 0, 0.03 * b); this.rot('armR', 0, 0, -0.03 * b); this.rot('head', -0.02 * b, Math.sin(t * 0.63) * (calm ? 0.28 : 0.06), 0); this.rot('thighL', calm ? -0.03 : -0.24, 0.12, 0.09); this.rot('thighR', calm ? 0.05 : 0.18, -0.14, -0.1); this.rot('shinL', calm ? 0.04 : 0.34, 0, 0); this.rot('shinR', calm ? 0.02 : 0.24, 0, 0); this.rot('footR', calm ? 0 : -0.2, 0, 0); dip = (calm ? 0 : -0.055) + 0.008 * b; }
-    let ik = 0, draw = -1;
+    let ik = 0, draw = -1; const pal = f.st === 'move' && run < 0.03 ? this.speak(dt) : null;
     if (f.atk && M[f.atk.id] && (f.st === 'wind' || f.st === 'hold' || f.st === 'strike' || f.st === 'recover')) {
       const m = M[f.st === 'hold' ? w + 'H' : f.atk.id] ?? M[f.atk.id], k = clamp(f.t / f.dur, 0, 1); rate = 60;
       if (f.st === 'wind') { const e = eo(k); this.put(m.w, e); dip += (m.dip?.[0] ?? 0) * e; if (f.team === 1 && k > 0.8) this.rot('chest', 0, -0.12, 0); }
@@ -87,7 +111,8 @@ export class Rig {
     const k = 1 - Math.exp(-dt * rate); this.bones.forEach((b, i) => b.quaternion.slerp(this.target[i], k)); this.y += (dip - this.y) * k; const hips = this.bones[ix.hips]; hips.position.y = 0.94 + this.y; 
     const sink = f.st === 'dead' && f.team === 1 ? smooth(3, 5, f.gone) * 0.9 : 0; this.group.position.set(x, y + hop - sink + 0.12 * fall, z); this.group.rotation.set(-Math.PI / 2 * 0.97 * fall, face + spin, 0, 'YXZ'); this.group.updateMatrixWorld(true);
     // left hand finds the shaft
-    const two = (w === 'mace' || w === 'spear') && f.st !== 'dead' && f.st !== 'stagger' && f.st !== 'dodge' && !(calm && f.st === 'move'), W = this.right.get(w); ik = two && W && this.kind !== 'student' ? 1 : 0;
+    const two = (w === 'mace' || w === 'spear') && f.st !== 'dead' && f.st !== 'stagger' && f.st !== 'dodge' && !(calm && f.st === 'move'), W = this.right.get(this.kind === 'player' ? w : (HOLD[this.kind]?.[0] ?? '')); ik = two && !free && this.kind !== 'smith' && W && this.kind !== 'student' ? 1 : 0;
+    if (pal) this.fold(pal);
     if (ik) { v0.set(0, w === 'mace' ? 0.26 : 0.52, 0); W!.localToWorld(v0); this.reach('L', v0, 1); }
     if (draw >= 0) { const bow = this.left.get('bow')!; v0.set(0, 0, -0.2 - 0.42 * draw); bow.localToWorld(v0); this.reach('R', v0, 1); }
     if (w === 'bow') { const p = this.string.geometry.attributes.position as THREE.BufferAttribute; p.setXYZ(0, 0, 0.72, -0.2); p.setXYZ(1, 0, 0, -0.2 - 0.42 * Math.max(0, draw)); p.setXYZ(2, 0, -0.72, -0.2); p.needsUpdate = true; this.nock.visible = draw >= 0; this.nock.position.set(0.02, 0, 0.2 - 0.42 * Math.max(0, draw)); }
@@ -98,7 +123,7 @@ export class Rig {
   /** A hand tool, made the first time it is needed. */
   private tool(n: string, hand: Bone, rx = Math.PI / 2, y = -0.06, z = 0) { let k = this.tools[n]; if (!k) { const g = n === 'rod' ? stick(0.012, 2.1, 0x7a4a22, 0.75) : n === 'flute' ? stick(0.016, 0.42, 0xd8a24a) : this.m.props.get(n)!; k = this.tools[n] = new THREE.Mesh(g, this.mat); k.castShadow = true; k.rotation.x = rx; k.position.set(0, y, z); this.bones[ix[hand]].add(k); } k.visible = true; return k; }
   /** Village life: the same skeleton, posed for work, rest and talk. `beat` is 1 on the tick a tool lands. */
-  folk(act: string, sp: number, x: number, y: number, z: number, face: number, dt: number, time: number, o: { hurry: boolean; talk: boolean; pot: boolean }) {
+  folk(act: string, sp: number, x: number, y: number, z: number, face: number, dt: number, time: number, o: { bed?: boolean; hurry: boolean; talk: boolean; pot: boolean }) {
     for (const k in this.tools) this.tools[k].visible = false; for (const t of this.target) t.identity(); const t = time * 1 + this.seed * 7.3, b = Math.sin(t * 2); let dip = 0.006 * b, rate = 12, hop = 0, spin = 0, lie = false, two: THREE.Mesh | null = null, twoAt = 0.4, clasp: [number, number, number] | null = null; this.beat = 0;
     const sit = (): Pose => ({ spine: [6, 0, 0], thighL: [-84, 46, 0], shinL: [104, 0, 0], footL: [20, 0, 0], thighR: [-84, -46, 0], shinR: [104, 0, 0], footR: [20, 0, 0] });
     if (act === 'walk') {
@@ -122,13 +147,15 @@ export class Rig {
         case 'pick': { const e = smooth(-0.2, 0.5, Math.sin(t * 0.8)); this.tool('basket', 'handL', 0, -0.1, 0.06); this.put({ spine: [20 + 34 * e, 0, 0], chest: [10 * e, 0, 0], armR: [-30 - 40 * e, 0, 0], foreR: [-20, 0, 0], armL: [-24, 0, 14], foreL: [-62, 0, 0], handL: [84, 0, 0], thighL: [-50 * e, 0, 6], shinL: [74 * e, 0, 0], thighR: [-30 * e, 0, -6], shinR: [80 * e, 0, 0] }, 1); dip -= 0.2 * e; break; }
         case 'play': { const u = cyc(0.62), s = Math.sin(t * 1.3); hop = 0.2 * Math.sin(Math.PI * u) * (s > -0.4 ? 1 : 0); this.put(s > -0.4 ? { armL: [-120, 0, 40], armR: [-120 + 40 * s, 0, -40], thighL: [-30, 0, 6], shinL: [40, 0, 0], thighR: [10, 0, -6], shinR: [30, 0, 0] } : { spine: [44, 0, 0], armL: [-40, 0, 0], armR: [-60, 20, 0], thighL: [-80, 0, 10], shinL: [110, 0, 0], thighR: [-80, 0, -10], shinR: [110, 0, 0] }, 1); if (s <= -0.4) dip -= 0.42; else spin = Math.sin(t * 0.7) * 0.9; rate = 18; break; }
         case 'cower': this.put({ ...sit(), spine: [40, 0, 0], chest: [20, 0, 0], head: [30, 0, 0], armL: [-130, 30, 0], foreL: [-110, 0, 0], armR: [-130, -30, 0], foreR: [-110, 0, 0] }, 1); dip -= 0.72; this.rot('chest', Math.sin(t * 30) * 0.012, 0, 0); break;
-        case 'sleep': this.put({ armL: [-20, 0, 6], foreL: [-60, -40, 0], armR: [0, 0, -8], head: [0, 24, 0], thighL: [-8, 0, 3], shinL: [14, 0, 0] }, 1); lie = true; break;
-        case 'sell': case 'chat': case 'herd': case 'idle': { const g = o.talk || act === 'chat' || act === 'sell' ? smooth(0.1, 0.8, Math.sin(t * 0.9)) : 0, h = o.talk ? smooth(0.2, 0.9, Math.sin(t * 0.7 + 2)) : 0; this.put({ armR: [-24 * g, 0, -12], foreR: [-16 - 66 * g + 10 * g * Math.sin(t * 5), 0, 0], armL: [-24 * h, 0, 12], foreL: [-16 - 66 * h, 0, 0] }, 1); if (o.talk) this.rot('head', 0.06 * Math.sin(t * 4.2), 0, 0); break; }
+        case 'kneel': this.put({ spine: [12, 0, 0], chest: [6, 0, 0], head: [18, 0, 0], armL: [-14, -6, 10], foreL: [-44, 0, 0], armR: [-14, 6, -10], foreR: [-44, 0, 0], thighL: [-6, 0, 6], shinL: [94, 0, 0], footL: [34, 0, 0], thighR: [-6, 0, -6], shinR: [94, 0, 0], footR: [34, 0, 0] }, 1); dip -= 0.45; break;
+        case 'lie': case 'sleep': this.put({ armL: [-20, 0, 6], foreL: [-60, -40, 0], armR: [0, 0, -8], head: [0, 24, 0], thighL: [-8, 0, 3], shinL: [14, 0, 0] }, 1); lie = true; break;
+        case 'sell': case 'chat': case 'herd': case 'stand': case 'carry': case 'drum': case 'idle': { const g = o.talk || act === 'chat' || act === 'sell' ? smooth(0.1, 0.8, Math.sin(t * 0.9)) : 0, h = o.talk ? smooth(0.2, 0.9, Math.sin(t * 0.7 + 2)) : 0; this.put({ armR: [-24 * g, 0, -12], foreR: [-16 - 66 * g + 10 * g * Math.sin(t * 5), 0, 0], armL: [-24 * h, 0, 12], foreL: [-16 - 66 * h, 0, 0] }, 1); if (o.talk) this.rot('head', 0.06 * Math.sin(t * 4.2), 0, 0); break; }
       }
     }
+    if (!lie && act !== 'walk') { const c = this.speak(dt); if (c && !['sit', 'kneel', 'stir', 'fish', 'wheel'].includes(act)) clasp = c; }
     if (o.pot) { if (!this.headUp) { this.headUp = new THREE.Mesh(this.m.props.get('pot1')!, this.mat); this.headUp.castShadow = true; this.headUp.position.y = 0.3; this.bones[ix.head].add(this.headUp); } this.put({ armR: [-168, 0, -24], foreR: [-34, 0, 0], head: [0, 0, 0] }, 1); } if (this.headUp) this.headUp.visible = o.pot;
     const k = 1 - Math.exp(-dt * rate); this.bones.forEach((q, i) => q.quaternion.slerp(this.target[i], k)); this.y += (dip - this.y) * (1 - Math.exp(-dt * Math.min(rate, 12))); this.bones[ix.hips].position.y = 0.94 + this.y; const G = this.group.scale.x; if (this.kind === 'child') this.bones[ix.head].scale.setScalar(1.24);
-    this.group.position.set(x, y + hop + (lie ? 0.62 : 0), z + (lie ? 0.86 * (G / 1.12) : 0)); this.group.rotation.set(lie ? -Math.PI / 2 : 0, lie ? 0 : face + spin, 0, 'YXZ'); this.group.updateMatrixWorld(true);
+    this.group.position.set(x, y + hop + (lie ? (o.bed === false ? 0.2 : 0.62) : 0), z + (lie ? 0.86 * (G / 1.12) : 0)); this.group.rotation.set(lie ? -Math.PI / 2 : 0, lie ? 0 : face + spin, 0, 'YXZ'); this.group.updateMatrixWorld(true);
     if (two) { v0.set(0, twoAt, 0); (two as THREE.Mesh).localToWorld(v0); this.reach('L', v0, 1); } if (clasp) { v0.set(clasp[0], clasp[1], clasp[2]); this.group.localToWorld(v0); this.reach('L', v0, 1); v0.set(-clasp[0], clasp[1], clasp[2]); this.group.localToWorld(v0); this.reach('R', v0, 1); }
   }
   lastU = 0;

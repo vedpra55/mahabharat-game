@@ -200,6 +200,9 @@ if __name__=='__main__':
        'headman':dict(calm=True,skin='#a56a42',hair='#efe9dc',dhoti='#fff4da',hem='#c4261a',sash='#c4261a',head='turban',beard=.1,must=True,upper='#f0ad2c',bulk=1.04),
        'guard':dict(calm=True,skin='#8f5634',dhoti='#a83a24',hem='#f0ad2c',sash='#f0ad2c',head='helm',armor='#8a5a2c',jewel=False,must=True,bracer=BRONZE,bulk=1.06),
        'mother':dict(calm=True,skin='#9c5f39',sari='#c8285a',hem='#ffd467',sash='#ffd467',blouse='#7a1f5a',head='veil',must=False,upper='#c8285a',bulk=.86),
+       'yatri':dict(calm=True,skin='#b27a50',sari='#8f9bb8',hem='#5a2030',sash='#d9d2c0',blouse='#4a3a5e',head='bun',must=False,upper='#8f9bb8',bulk=.84,jewel=False),
+       'vanik':dict(calm=True,skin='#a86d44',dhoti='#fff1d2',hem='#1f7a78',sash='#d99a1c',head='turban',must=True,upper='#1f7a78',bulk=1.02,beard=.05),
+       'nayak':dict(skin='#8a5432',dhoti='#2e2436',hem='#c9a545',sash='#b3261c',head='helm',armor='#5a6472',jewel=True,must=True,beard=.09,bracer='#5a6472',bulk=1.16),
        'child':dict(calm=True,skin='#a8693f',sari='#ffb02e',hem='#d62b5a',sash='#d62b5a',blouse='#d62b5a',head='bare',tuft=True,must=False,bulk=.86,jewel=False,hemy=.3)}
     only=os.environ.get('ONLY')
     if only: C={k:v for k,v in C.items() if k in only.split(',')}

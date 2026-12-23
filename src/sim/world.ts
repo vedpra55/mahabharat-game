@@ -16,7 +16,7 @@ export const LANES: [number, P2[]][] = [
 /** Houses with an inside. The door is in the south wall, always on a half metre so paths run straight through it. */
 export const HOUSE = { w: 3.3, d: 2.6 };
 export const HOUSES: { id: string; name: string; x: number; z: number }[] = [
-  { id: 'home', name: 'Your hut', x: -18.5, z: -12.6 }, { id: 'healer', name: "Rohini's house of healing", x: -31.5, z: -16 }, { id: 'trader', name: "Vasuman's store", x: 14.5, z: -41.4 }, { id: 'headman', name: "Dhruvasen's house", x: 31.5, z: -35.6 },
+  { id: 'home', name: 'Tumhari kutiya', x: -18.5, z: -12.6 }, { id: 'healer', name: 'Rohini ka aushadhalaya', x: -31.5, z: -16 }, { id: 'trader', name: 'Vasuman ka ghar', x: 14.5, z: -41.4 }, { id: 'headman', name: 'Mukhiya ka ghar', x: 31.5, z: -35.6 },
 ];
 export const SMITHY: P2 = [-12.5, -41.5];
 /** Closed huts: owner, place and the way the door faces. */

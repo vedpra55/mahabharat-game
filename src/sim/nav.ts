@@ -31,7 +31,8 @@ const blocked = new Uint8Array(N * N);
 for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const p = { x: i - HALF + 0.5, z: j - HALF + 0.5 }, q = { ...p }; resolve(q, 0.55); if (Math.hypot(p.x - q.x, p.z - q.z) > 0.12) blocked[j * N + i] = 1; }
 const ci = (v: number) => Math.max(0, Math.min(N - 1, Math.floor(v + HALF)));
 export const isBlocked = (x: number, z: number) => blocked[ci(z) * N + ci(x)] === 1;
-export function clear(ax: number, az: number, bx: number, bz: number) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.45); for (let i = 1; i < n; i++) if (isBlocked(ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n)) return false; return true; }
+/** Whether a body can walk straight there, with room for the shoulders. */
+export function clear(ax: number, az: number, bx: number, bz: number) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.45), ox = d ? (-(bz - az) / d) * 0.3 : 0, oz = d ? ((bx - ax) / d) * 0.3 : 0; for (let i = 1; i < n; i++) { const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n; if (isBlocked(x + ox, z + oz) || isBlocked(x - ox, z - oz)) return false; } return true; }
 export function seeLine(ax: number, az: number, bx: number, bz: number) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.4); for (let i = 1; i < n; i++) if (hitsTall(ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n)) return false; return true; }
 const g = new Float32Array(N * N), from = new Int32Array(N * N), mark = new Int32Array(N * N); let stamp = 0;
 function open(c: number) { // nearest free cell

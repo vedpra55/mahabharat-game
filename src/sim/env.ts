@@ -2,12 +2,12 @@ import { Rng, clamp } from './rng';
 export type Weather = 'clear' | 'cloudy' | 'rain' | 'storm' | 'mist' | 'dust';
 export interface Sky { cloud: number; rain: number; fog: number; wind: number; dust: number }
 export const WEATHERS: Record<Weather, Sky & { name: string }> = {
-  clear: { name: 'Clear sky', cloud: 0.1, rain: 0, fog: 0, wind: 0.25, dust: 0 },
-  cloudy: { name: 'Clouds', cloud: 0.7, rain: 0, fog: 0.05, wind: 0.45, dust: 0 },
-  rain: { name: 'Rain', cloud: 0.85, rain: 0.55, fog: 0.15, wind: 0.5, dust: 0 },
-  storm: { name: 'Monsoon storm', cloud: 1, rain: 1, fog: 0.22, wind: 1, dust: 0 },
-  mist: { name: 'River mist', cloud: 0.3, rain: 0, fog: 0.85, wind: 0.1, dust: 0 },
-  dust: { name: 'Dust wind', cloud: 0.4, rain: 0, fog: 0.3, wind: 0.95, dust: 1 },
+  clear: { name: 'Swachchh aakash', cloud: 0.1, rain: 0, fog: 0, wind: 0.25, dust: 0 },
+  cloudy: { name: 'Megh', cloud: 0.7, rain: 0, fog: 0.05, wind: 0.45, dust: 0 },
+  rain: { name: 'Varsha', cloud: 0.85, rain: 0.55, fog: 0.15, wind: 0.5, dust: 0 },
+  storm: { name: 'Ghor varsha', cloud: 1, rain: 1, fog: 0.22, wind: 1, dust: 0 },
+  mist: { name: 'Kohra', cloud: 0.3, rain: 0, fog: 0.85, wind: 0.1, dust: 0 },
+  dust: { name: 'Dhool bhari vaayu', cloud: 0.4, rain: 0, fog: 0.3, wind: 0.95, dust: 1 },
 };
 const NEXT: Record<Weather, Weather[]> = {
   clear: ['cloudy', 'cloudy', 'dust', 'clear'], cloudy: ['rain', 'rain', 'clear', 'storm'], rain: ['storm', 'cloudy', 'clear'],
@@ -18,14 +18,16 @@ export function phaseOf(h: number) {
   if (h < 4.5 || h >= 20) return 'Night'; if (h < 6.5) return 'Dawn'; if (h < 11) return 'Morning'; if (h < 15.5) return 'Day';
   if (h < 17.75) return 'Evening'; return 'Dusk';
 }
+/** What the villagers call it. */
+export const PRAHAR: Record<string, string> = { Night: 'Raat', Dawn: 'Bhor', Morning: 'Praatah', Day: 'Dopahar', Evening: 'Saanjh', Dusk: 'Godhuli' };
 /** World clock and weather. Pure numbers; the renderer and the enemies both read from here. */
 export class Env {
   hour = 6.4; day = 1; weather: Weather = 'clear'; sky: Sky = { cloud: 0.1, rain: 0, fog: 0, wind: 0.25, dust: 0 }; wet = 0;
-  auto = true; dayLength = 600; left = 75; bolt = 9; flash = 0;
+  auto = true; dayLength = 600; left = 75; bolt = 9; flash = 0; /** the clock waits while people talk */ still = false;
   constructor(private rng: Rng) {}
   /** Returns true on the tick a lightning bolt strikes. */
   step(dt: number) {
-    if (this.dayLength > 0) {
+    if (this.dayLength > 0 && !this.still) {
       const night = this.hour > 20 || this.hour < 4.5;
       this.hour += (24 / this.dayLength) * dt * (night ? 1.5 : 1);
       if (this.hour >= 24) { this.hour -= 24; this.day++; }
