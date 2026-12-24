@@ -2,7 +2,7 @@
 export type Lang = 'en' | 'hi';
 const T = {
   // ---- names
-  me: ['You', 'तुम'], aruna: ['Aruna', 'अरुण'], maa: ['Maa', 'माँ'], durjaya: ['Durjaya', 'दुर्जय'], ugrajit: ['Ugrajit', 'उग्रजीत'], guru: ['Guru', 'गुरुजी'], smith: ['Blacksmith', 'लोहार'], healer: ['Healer', 'वैद्य'], cowherd: ['Cowherd', 'ग्वाला'],
+  me: ['You', 'तुम'], aruna: ['Aruna', 'अरुण'], maa: ['Maa', 'माँ'], durjaya: ['Durjaya', 'दुर्जय'], ugrajit: ['Ugrajit', 'उग्रजीत'], guru: ['Guru', 'गुरुजी'], smith: ['Blacksmith', 'लोहार'], healer: ['Healer', 'वैद्य'], cowherd: ['Cowherd', 'ग्वाला'], child: ['Child', 'बच्चा'], old: ['Old man', 'बूढ़े बाबा'],
   // ---- spoken lines
   race1: ['Brother! Race me to the big banyan tree?', 'भैया! बड़े बरगद तक दौड़ लगाओगे?'],
   race2: ['The loser picks up the cow dung!', 'जो हारा, वो गोबर उठाएगा!'],
@@ -29,7 +29,9 @@ const T = {
   g_race: ['Reach the banyan tree before Aruna', 'अरुण से पहले बरगद तक पहुँचो'], r_race: ['Run with {W A S D}. Jump over logs with {Space}.', '{W A S D} से दौड़ो। {Space} से लकड़ी के ऊपर कूदो।'],
   g_stick: ['Pick up the stick', 'लाठी उठाओ'], r_stick: ['Walk to the light.', 'चमकती रोशनी तक जाओ।'],
   g_fight: ['Beat the two raiders', 'दोनों लुटेरों को हराओ'], r_fight: ['{Left click} hit. {Right click} block. {Space} dodge.', '{Left click} मारो। {Right click} रोको। {Space} बचो।'],
-  g_save: ['Save the people in the burning houses', 'जलते घरों से लोगों को बचाओ'], r_save: ['Break the door. Carry them to the well.', 'दरवाज़ा तोड़ो। उन्हें कुएँ तक लाओ।'],
+  g_save: ['Save 5 people before time runs out', 'समय ख़त्म होने से पहले 5 लोगों को बचाओ'], r_all: ['Follow the marks. Bring everyone to the well.', 'निशान की ओर जाओ। सबको कुएँ तक लाओ।'],
+  r_save: ['Someone is inside. Break the door with {Left click}.', 'अंदर कोई है। {Left click} से दरवाज़ा तोड़ो।'], r_in: ['Go in. Press {E} to lift them.', 'अंदर जाओ। {E} दबाकर उठाओ।'],
+  r_child: ['A child is under the cart! Press {E} again and again.', 'गाड़ी के नीचे बच्चा है! बार-बार {E} दबाओ।'], r_child2: ['Press {E} to lift the child.', '{E} दबाकर बच्चे को उठाओ।'], r_old: ['Baba cannot walk. Press {E} to lift him.', 'बाबा चल नहीं सकते। {E} दबाकर उठाओ।'],
   r_carry: ['Carry them to the well.', 'इन्हें कुएँ तक ले जाओ।'], r_water: ['Fire blocks the door. Bring a water pot from the well.', 'दरवाज़े पर आग है। कुएँ से पानी का घड़ा लाओ।'], r_pour: ['Take the water to the fire.', 'पानी आग तक ले जाओ।'],
   g_go: ['Go to the village square', 'गाँव के चौक पर जाओ'], r_go: ['Durjaya is waiting there.', 'दुर्जय वहाँ इंतज़ार कर रहा है।'],
   g_square: ['Clear the raiders from the square', 'चौक से सभी लुटेरों को भगाओ'], r_square: ['Shield in front? Hit from the side, or hold {Left click}.', 'सामने ढाल है? बगल से मारो, या {Left click} दबाकर रखो।'],
@@ -37,12 +39,13 @@ const T = {
   g_cart: ['Bring the wounded to the Guru', 'घायलों को गुरुजी तक पहुँचाओ'], r_cart: ['{W} go, {S} slow down, {A} {D} turn. Go slow in the turns.', '{W} चलो, {S} धीरे, {A} {D} मोड़ो। मोड़ पर धीरे चलो।'],
   r_stones: ['Go around the stones. Go slow downhill.', 'पत्थरों से बचो। ढलान पर धीरे चलो।'], r_stream: ['The water pushes the cart. Steer against it.', 'पानी गाड़ी को धकेलता है। उलटी ओर मोड़ो।'], r_riders: ['Turn INTO the rider before he pushes you.', 'घुड़सवार धक्का दे, उससे पहले गाड़ी उसी की ओर मोड़ो।'],
   // ---- small words in play
-  go: ['Go!', 'भागो!'], jump: ['Jump!', 'कूदो!'], pick: ['Pick up', 'उठाओ'], lift: ['Lift', 'उठाओ'], pot: ['Take water', 'पानी लो'], locked: ['Hit the door!', 'दरवाज़ा तोड़ो!'], pour: ['Fire is out', 'आग बुझ गई'], roof: ['The roof is falling!', 'छत गिर रही है!'],
-  saved: ['Saved!', 'बचा लिया!'], hurtN: ['Badly hurt, but alive', 'बहुत घायल, पर ज़िंदा'], steps: ['Hit|Block|Dodge', 'मारो|रोको|बचो'], tilt: ['Balance', 'संतुलन'], leftT: ['Turn left!', 'बाएँ मोड़ो!'], rightT: ['Turn right!', 'दाएँ मोड़ो!'], bend: ['Slow down!', 'धीरे!'],
+  go: ['Go!', 'भागो!'], jump: ['Jump!', 'कूदो!'], pick: ['Pick up', 'उठाओ'], lift: ['Lift', 'उठाओ'], pot: ['Take water', 'पानी लो'], locked: ['Hit the door!', 'दरवाज़ा तोड़ो!'], pour: ['Fire is out', 'आग बुझ गई'], roof: ['The roof is falling!', 'छत गिर रही है!'], heave: ['Push the cart up', 'गाड़ी उठाओ'], stopped: ['You saved your home!', 'तुमने अपना घर बचा लिया!'],
+  b_save: ['Save 5 people!', '5 लोगों को बचाओ!'], b_time: ['Hurry, before the time runs out', 'जल्दी, समय कम है'], b_late: ['Time is up!', 'समय ख़त्म!'], b_again: ['Try again', 'फिर से कोशिश करो'], time: ['Time', 'समय'],
+  saved: ['Saved!', 'बचा लिया!'], steps: ['Hit|Block|Dodge', 'मारो|रोको|बचो'], tilt: ['Balance', 'संतुलन'], leftT: ['Turn left!', 'बाएँ मोड़ो!'], rightT: ['Turn right!', 'दाएँ मोड़ो!'], bend: ['Slow down!', 'धीरे!'],
   fell: ['You fell', 'तुम गिर गए'], tipped: ['The cart fell over', 'गाड़ी पलट गई'], again: ['Try again', 'फिर से कोशिश करो'], open: ['Open', 'मौका'], parry: ['Perfect block', 'बढ़िया रोका'], broken: ['Shield broken', 'ढाल टूटी'], evaded: ['Dodged', 'बच गए'], tired: ['Out of breath', 'साँस फूल गई'], back: ['From behind', 'पीछे से'],
   found: ['You found new clothes', 'नए कपड़े मिले'], wear: ['Press {C} to change clothes', 'कपड़े बदलने के लिए {C} दबाओ'], steps_m: ['{n} m', '{n} मी.'],
   win: ['You won the race!', 'तुम दौड़ जीत गए!'], lose: ['Aruna won the race', 'अरुण दौड़ जीत गया'],
-  gift_smith: ['Blacksmith gives: iron stick, hits harder', 'लोहार ने दी: लोहे की लाठी, ज़्यादा चोट'], gift_healer: ['Healer gives: 2 medicines', 'वैद्य ने दीं: 2 दवाइयाँ'], gift_cowherd: ['Cowherd gives: 20 coins', 'ग्वाले ने दिए: 20 सिक्के'], gift_none: ['{who} is too hurt to help you now', '{who} अभी बहुत घायल है, मदद नहीं कर सकता'],
+  gift_smith: ['Blacksmith gives: iron stick, hits harder', 'लोहार ने दी: लोहे की लाठी, ज़्यादा चोट'], gift_healer: ['Healer gives: 2 medicines', 'वैद्य ने दीं: 2 दवाइयाँ'], gift_cowherd: ['Cowherd gives: 20 coins', 'ग्वाले ने दिए: 20 सिक्के'],
   // ---- titles
   game: ['Kurukshetra', 'कुरुक्षेत्र'], sub: ['Raiders burn your village and take your little brother. Go and bring him home.', 'लुटेरे तुम्हारा गाँव जला देते हैं और छोटे भाई को उठा ले जाते हैं। जाओ, उसे घर लाओ।'],
   c1a: ['Chapter 1', 'अध्याय 1'], c1b: ['Fire', 'अग्नि'], c2a: ['Chapter 2', 'अध्याय 2'], c2b: ['The Search', 'खोज'], soon: ['This chapter is not built yet. Thank you for playing Chapter 1.', 'यह अध्याय अभी बना नहीं है। अध्याय 1 खेलने के लिए धन्यवाद।'],
@@ -52,7 +55,7 @@ const T = {
   sure: ['Start a new game? Your saved game will be replaced.', 'नया खेल शुरू करें? पुराना खेल मिट जाएगा।'], yes: ['Yes, start new', 'हाँ, नया शुरू करो'], no: ['No, go back', 'नहीं, वापस'],
   lang: ['Language', 'भाषा'], quality: ['Picture', 'चित्र'], sfx: ['Sounds', 'आवाज़ें'], music: ['Music', 'संगीत'], shake: ['Screen shake', 'स्क्रीन हिलना'], hard: ['Difficulty', 'कठिनाई'], easy: ['Easy', 'आसान'], normal: ['Normal', 'सामान्य'], on: ['On', 'चालू'], off: ['Off', 'बंद'], auto: ['Auto', 'अपने-आप'], low: ['Low', 'कम'], medium: ['Medium', 'मध्यम'], high: ['High', 'अच्छा'],
   keys: ['Keys', 'बटन'], k_move: ['Walk and run', 'चलना और दौड़ना'], k_hit: ['Hit. Hold for a strong hit', 'मारना। दबाकर रखो तो ज़ोर से'], k_block: ['Block', 'रोकना'], k_space: ['Dodge in a fight, jump on a run', 'लड़ाई में बचना, दौड़ में कूदना'], k_use: ['Lift, pick up', 'उठाना'], k_med: ['Take medicine', 'दवा लेना'], k_wear: ['Clothes', 'कपड़े'], k_esc: ['Pause', 'रोकना'],
-  next: ['Next', 'आगे'], loading: ['Loading the village', 'गाँव तैयार हो रहा है'], touch: ['This game needs a keyboard and mouse.', 'इस खेल के लिए कीबोर्ड और माउस चाहिए।'], failgl: ['Your browser could not start 3D graphics. Turn on hardware acceleration, or try Chrome, Edge or Firefox.', '3D चित्र शुरू नहीं हो सके। Chrome, Edge या Firefox में खोलकर देखो।'], failload: ['The game could not load. Check your connection and reload the page.', 'खेल लोड नहीं हुआ। इंटरनेट देखो और पेज फिर खोलो।'], lostgl: ['The picture stopped. Reload the page. Your game is saved.', 'चित्र रुक गया। पेज फिर खोलो। तुम्हारा खेल सुरक्षित है।'],
+  next: ['{Space} Next', '{Space} दबाओ, आगे बढ़ो'], loading: ['Loading the village', 'गाँव तैयार हो रहा है'], touch: ['This game needs a keyboard and mouse.', 'इस खेल के लिए कीबोर्ड और माउस चाहिए।'], failgl: ['Your browser could not start 3D graphics. Turn on hardware acceleration, or try Chrome, Edge or Firefox.', '3D चित्र शुरू नहीं हो सके। Chrome, Edge या Firefox में खोलकर देखो।'], failload: ['The game could not load. Check your connection and reload the page.', 'खेल लोड नहीं हुआ। इंटरनेट देखो और पेज फिर खोलो।'], lostgl: ['The picture stopped. Reload the page. Your game is saved.', 'चित्र रुक गया। पेज फिर खोलो। तुम्हारा खेल सुरक्षित है।'],
   // ---- making the hero, clothes
   make: ['Who are you?', 'तुम कौन हो?'], ready: ['Ready-made hero', 'बना-बनाया नायक'], begin: ['Start', 'शुरू करो'], face: ['Face', 'चेहरा'], skin: ['Skin', 'रंग'], hair: ['Hair', 'बाल'], hairc: ['Hair colour', 'बालों का रंग'], beard: ['Beard', 'दाढ़ी'], tilak: ['Tilak', 'तिलक'], none: ['None', 'नहीं'], turnm: ['Drag to turn', 'घुमाने के लिए खींचो'],
   clothes: ['Clothes', 'कपड़े'], dye: ['Colour', 'रंग'], s_head: ['Head', 'सिर'], s_upper: ['Shoulder cloth', 'ऊपर का कपड़ा'], s_armour: ['Armour', 'कवच'], s_dhoti: ['Dhoti', 'धोती'], s_arms: ['Arms', 'हाथ'], s_feet: ['Feet', 'पैर'], empty: ['Nothing yet', 'अभी कुछ नहीं'], newc: ['New', 'नया'],
@@ -67,5 +70,5 @@ export const t = (k: Key, v: Record<string, string | number> = {}) => TEXT[k][cu
 /** Same text with {keys} drawn as key caps. */
 const HK: Record<string, string> = { 'Left click': 'बायाँ क्लिक', 'Right click': 'दायाँ क्लिक' };
 export const th = (k: Key, v = {}) => t(k, v).replace(/\{([^}]+)\}/g, (_, q: string) => (/^W A/.test(q) ? q.split(' ').map((c) => `<kbd>${c}</kbd>`).join('') : `<kbd>${cur === 'hi' ? HK[q] ?? q : q}</kbd>`));
-/** Seconds a spoken line stays up before the next one. The same in both languages, so the game runs the same. */
-export const hold = (k: Key) => 1.25 + 0.052 * TEXT[k][0].length;
+/** Seconds a spoken line stays on screen if the player does not press Space. */
+export const HOLD = 60;

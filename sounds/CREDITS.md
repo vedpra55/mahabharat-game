@@ -1,0 +1,13 @@
+# Sound recordings
+
+Every other sound in the game is made by code. These short clips are recordings of real people, animals and fires. All are released under Creative Commons Zero (CC0, no conditions). They were trimmed, made mono and set to one loudness.
+
+| Files | What | Made by | From |
+| --- | --- | --- | --- |
+| woman1 | Scream | Nocturnal_Vanguard / AuraVoice | opengameart.org, "Female Scream 1" |
+| woman2 | Scream | Ferk, performed by Mariel Carmona Varo | opengameart.org, "Girly Scream" |
+| woman3–5 | Screams | WuxiaScrub | opengameart.org, "Female high pitched screams" |
+| woman6 | Yell | Nocturnal_Vanguard | opengameart.org, "Female exasperated yell" |
+| man1–7 | Short shouts | qubodup | opengameart.org, "Slight screams" |
+| crowd1 | Crowd shouting | StarNinjas | opengameart.org, "Crowd shouting" |
+| kid1–5, baby1–3, cough1–4, cow1–4, fire1, crack1–2 | Children at play, a hungry baby, coughs, cows, fire, twigs | Joseph Sardin | bigsoundbank.com, sounds 1661, 1662, 1664, 1677, 1680, 0876, 0654, 1657, 2182, 2382–2385, 0987, 1299 |
