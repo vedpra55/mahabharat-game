@@ -3,7 +3,7 @@ import { Agni, PARTS2, still, type Goal, type Part, type Who } from './agni';
 import { Ride, RIDE_MARKS, Runner, place } from './road';
 import { gain } from './look';
 import { DT, type Ev, type Fighter, type Input } from './sim';
-import { seeLine, useNav } from './nav';
+import { route, seeLine, useNav } from './nav';
 import { clamp, turn, wrap } from './rng';
 import { CAGE, DERA, VAN, zone, type Zone, type ZoneId } from './zones';
 /** Chapter 2, "The Search": the tracks, the hunter girl, the camp, the prisoners, the ride, the hill. Built on Chapter 1's rules for talk, cuts, saving and trying again. */
@@ -25,8 +25,8 @@ const cageLock = (c: { x: number; z: number; ry: number }): [number, number] => 
 const FOLK = ['mother', 'farmer', 'potter', 'yatri', 'old', 'cowherd', 'vanik', 'mother', 'farmer', 'potter', 'yatri', 'cowherd'];
 const chapter2 = (p: string): p is (typeof PARTS2)[number] => (PARTS2 as readonly string[]).includes(p);
 export class Khoj extends Agni {
-  /** the forest or the camp, when the hero is there */ zone: Zone | null = null; ride: Ride | null = null; signs: Sign[] = []; guards: Guard[] = []; lamps: Lamp[] = []; cages: Cage[] = []; /** checkpoint inside the part */ cp = 0; /** what covers the hero in the camp */ veil: '' | 'grass' | 'dark' | 'light' = ''; bow2 = false; failT = -1; /** seconds the hero has gone without a sign */ stuck = 0; /** hoof marks on the ground */ hooves: { x: number; z: number; face: number }[] = []; legs: Partial<Record<Who, [number, number][]>> = {}; freed = 0; private ang = 0; private leg = 0; private rest = 0; private spawnT = 0; private bellT = 0; private shotT = 2; private lit = 0; private helped = false;
-  protected clear() { super.clear(); this.chapter = 1; useNav(null); this.zone = null; this.ride = null; this.signs = []; this.guards = []; this.lamps = []; this.cages = []; this.veil = ''; this.bow2 = false; this.failT = -1; this.stuck = 0; this.hooves = []; this.legs = {}; this.freed = 0; this.helped = false; this.cp = 0; this.houses = []; this.sim.tokens = 1; this.sim.gear.armour = this.look.wear.armour === 'leather' ? 1 : 0; }
+  /** the forest or the camp, when the hero is there */ zone: Zone | null = null; ride: Ride | null = null; signs: Sign[] = []; guards: Guard[] = []; lamps: Lamp[] = []; cages: Cage[] = []; /** checkpoint inside the part */ cp = 0; /** what covers the hero in the camp */ veil: '' | 'grass' | 'dark' | 'light' = ''; bow2 = false; failT = -1; /** the way to the next gate, drawn for someone who is lost */ way: [number, number][] = []; private wayTo: [number, number] = [0, 0]; private wayT = 0; private nearest = 1e9; private lost = 0; /** seconds the hero has gone without a sign */ stuck = 0; /** hoof marks on the ground */ hooves: { x: number; z: number; face: number }[] = []; legs: Partial<Record<Who, [number, number][]>> = {}; freed = 0; private ang = 0; private leg = 0; private rest = 0; private spawnT = 0; private bellT = 0; private shotT = 2; private lit = 0; private helped = false;
+  protected clear() { super.clear(); this.chapter = 1; useNav(null); this.zone = null; this.ride = null; this.signs = []; this.guards = []; this.lamps = []; this.cages = []; this.veil = ''; this.bow2 = false; this.failT = -1; this.way = []; this.lost = 0; this.nearest = 1e9; this.wayTo = [0, 0]; this.stuck = 0; this.hooves = []; this.legs = {}; this.freed = 0; this.helped = false; this.cp = 0; this.houses = []; this.sim.tokens = 1; this.sim.gear.armour = this.look.wear.armour === 'leather' ? 1 : 0; }
   data() { const d = super.data(); if (this.part !== 'over' && chapter2(this.part)) d.stage = this.cp; return d; }
   get me() { return this.ride ? { x: this.ride.x, z: this.ride.z, face: this.ride.face } : super.me; }
   /** True when the hero wears the raider's cloak. */
@@ -103,8 +103,16 @@ export class Khoj extends Agni {
   protected hear(x: number, z: number, r: number) { let n = 0; for (const g of [...this.guards].sort((a, b) => this.dist(a, x, z) - this.dist(b, x, z))) if (!g.look && !g.sit && this.dist(g, x, z) < r && n++ < 2) g.look = { x, z, t: 3.4 }; }
   private dist(g: Guard, x: number, z: number) { const f = this.sim.byId(g.id); return f ? Math.hypot(f.x - x, f.z - z) : 1e9; }
   protected alarm(by: Fighter) { if (this.failT >= 0) return; for (const g of this.guards) { const f = this.sim.byId(g.id); if (f && Math.hypot(f.x - by.x, f.z - by.z) < 30) { f.ai!.alert = true; f.ai!.cool = 1.2; } } this.sound('horn', by.x, by.z); this.fail('b_seen'); }
+  /** The next way through, seen from the yard the hero stands in. */
+  private door(): [number, number] { const z = this.sim.player.z; return z > DERA.walls[0] ? [22, 43.4] : z > DERA.walls[1] ? [-14.5, 17] : z > DERA.walls[2] ? [16.5, -9] : [DERA.tent[0], DERA.tent[1] + 3.2]; }
+  /** Someone who gets no nearer for a while is shown the way on the ground, until the next gate. */
+  private lead(live: boolean) {
+    if (!live || this.stage !== 1) { this.way = []; this.lost = 0; this.nearest = 1e9; return; } this.lost += DT; if ((this.wayT -= DT) > 0) return; this.wayT = 0.5;
+    const p = this.sim.player, to = this.door(), w = route(p.x, p.z, ...to, (x, z) => (this.cover(x, z) === 'light' ? 5 : 0)); let d = 0, x = p.x, z = p.z; for (const q of w) { d += Math.hypot(q[0] - x, q[1] - z); [x, z] = q; }
+    if (to[0] !== this.wayTo[0]) { this.wayTo = to; this.nearest = d; this.lost = 0; } if (d < this.nearest - 2.5) { this.nearest = d; if (this.lost < 14) this.lost = 0; } this.way = this.lost > 14 ? w : [];
+  }
   protected camp(live: boolean) {
-    const p = this.sim.player, [tx, tz] = DERA.tent, dz = tz + 3.2; if (!live) return; const y = p.z < DERA.walls[2] - 1 ? 2 : p.z < DERA.walls[1] - 1 ? 1 : 0; if (y > this.cp) { this.cp = y; p.hp = Math.max(p.hp, 80); this.events.push({ k: 'save' }); this.sound('step_done'); }
+    const p = this.sim.player, [tx, tz] = DERA.tent, dz = tz + 3.2; this.lead(live); if (!live) return; const y = p.z < DERA.walls[2] - 1 ? 2 : p.z < DERA.walls[1] - 1 ? 1 : 0; if (y > this.cp) { this.cp = y; p.hp = Math.max(p.hp, 80); this.events.push({ k: 'save' }); this.sound('step_done'); }
     const [cx, cz] = DERA.clothes; if (!this.look.own.includes('cloak') && Math.hypot(p.x - cx, p.z - cz) < 1.9) this.near = { k: 'take', do: () => { gain(this.look, 'cloak', true); this.events.push({ k: 'found', p: 'cloak' }, { k: 'gift', t: 'gift_cloak' }, { k: 'save' }); } };
     if (Math.hypot(p.x - tx, p.z - dz) < 2) this.near = { k: 'look', do: () => { this.stage = 2; this.guards = []; for (const f of this.sim.foes()) f.gone = 9; this.eye = { x: tx, z: tz + 2 }; this.say([{ by: 'me', k: 'camp2', g: 'sad' }], () => this.cut(() => this.start('cages'))); } };
   }
@@ -172,7 +180,7 @@ export class Khoj extends Agni {
     switch (this.part) {
       case 'tracks': { if (this.stage !== 1) return null; const n = this.signs.filter((q) => q.got).length, s = this.signs[n], f = this.guards[0] && this.sim.byId(this.guards[0].id), close = f && Math.hypot(f.x - p.x, f.z - p.z) < 13 && f.st !== 'dead'; return s ? g('g_tracks', close ? (f.ai!.alert ? 'r_fight' : 'r_scout') : 'r_tracks', this.stuck > 14 ? [[s.x, s.z]] : [], n, 5) : null; }
       case 'hunter': if (this.stage === 0) return g('g_hunter', 'r_hunter', Math.hypot(p.x - VAN.glade[0], p.z - VAN.glade[1]) > 11 ? [VAN.glade] : [], this.sim.fighters.length ? 2 - Math.min(2, Math.max(0, this.sim.foes().length - 1)) : 0, 2); if (this.stage === 3) { const f = this.sim.fighters.find((q) => q.tag === 'last' && q.st !== 'dead'); return g('g_shoot', 'r_shoot', f ? [[f.x, f.z]] : []); } return null;
-      case 'camp': if (this.stage !== 1) return null; { const at = ([[-14.5, 17], [16.5, -9], [DERA.tent[0], DERA.tent[1] + 3.2]] as [number, number][])[this.cp]; return g('g_camp', this.cp === 2 && Math.hypot(p.x - at[0], p.z - at[1]) < 12 ? 'r_tent' : (`r_camp${this.cp}` as Key), [at], this.cp, 3); }
+      case 'camp': if (this.stage !== 1) return null; { const at = this.door(), last = p.z < DERA.walls[2]; return { ...g('g_camp', this.way.length ? 'r_way' : last && Math.hypot(p.x - at[0], p.z - at[1]) < 12 ? 'r_tent' : (`r_camp${this.cp}` as Key), [at], this.cp, 3), w: last ? 'w_tent' : 'w_gate' }; }
       case 'cages': if (this.stage === 1) return g('g_cages', 'r_cages', this.cages.filter((c) => c.hp > 0).map(cageLock), this.cages.filter((c) => c.open).length, 3); return this.stage === 4 ? g('g_chief', 'r_chief') : null;
       case 'ride': { const r = this.ride!; if (this.stage !== 1) return null; const side = r.riders.some((q) => q.st === 'along' || q.st === 'warn'); return g('g_ride', r.c.ravine && r.d > r.c.ravine[0] - 85 ? 'r_gap' : side ? 'r_strike' : r.tired ? 'r_tired' : 'r_ride'); }
       case 'hill': return this.stage === 1 ? g('g_hill', 'r_hill') : null;

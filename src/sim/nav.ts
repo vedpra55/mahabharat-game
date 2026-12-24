@@ -47,7 +47,7 @@ function open(px: number, pz: number) { // the free cell nearest to where someon
   return best;
 }
 /** A* over one-metre cells, straightened afterwards. Empty means no route. */
-export function route(ax: number, az: number, bx: number, bz: number): [number, number][] {
+export function route(ax: number, az: number, bx: number, bz: number, /** how much a place is worth walking round; the way is then left cell by cell */ dear?: (x: number, z: number) => number): [number, number][] {
   const blocked = cur.blocked, s = open(ax, az), e = open(bx, bz); if (s === e) return [[bx, bz]];
   stamp++; const heap: number[] = [], pri: number[] = [], ex = e % N, ey = (e / N) | 0;
   const h = (c: number) => { const dx = Math.abs((c % N) - ex), dy = Math.abs(((c / N) | 0) - ey); return Math.max(dx, dy) + 0.414 * Math.min(dx, dy); };
@@ -56,10 +56,10 @@ export function route(ax: number, az: number, bx: number, bz: number): [number, 
   mark[s] = stamp; g[s] = 0; from[s] = -1; push(s, h(s)); let found = false;
   for (let it = 0; heap.length && it < 23000; it++) {
     const c = pop(); if (c === e) { found = true; break; } const x = c % N, y = (c / N) | 0;
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { if (!i && !j) continue; const a = x + i, b = y + j; if (a < 0 || b < 0 || a >= N || b >= N) continue; const n = b * N + a; if (blocked[n] || (i && j && (blocked[y * N + a] || blocked[b * N + x]))) continue; const v = g[c] + (i && j ? 1.414 : 1); if (mark[n] !== stamp || v < g[n] - 1e-4) { mark[n] = stamp; g[n] = v; from[n] = c; push(n, v + h(n)); } }
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { if (!i && !j) continue; const a = x + i, b = y + j; if (a < 0 || b < 0 || a >= N || b >= N) continue; const n = b * N + a; if (blocked[n] || (i && j && (blocked[y * N + a] || blocked[b * N + x]))) continue; const v = g[c] + (i && j ? 1.414 : 1) + (dear ? dear(a - HALF + 0.5, b - HALF + 0.5) : 0); if (mark[n] !== stamp || v < g[n] - 1e-4) { mark[n] = stamp; g[n] = v; from[n] = c; push(n, v + h(n)); } }
   }
   if (!found) return [];
-  const path: [number, number][] = []; for (let c = e; c !== -1; c = from[c]) path.push([(c % N) - HALF + 0.5, ((c / N) | 0) - HALF + 0.5]); path.reverse(); if (!isBlocked(bx, bz)) path[path.length - 1] = [bx, bz];
+  const path: [number, number][] = []; for (let c = e; c !== -1; c = from[c]) path.push([(c % N) - HALF + 0.5, ((c / N) | 0) - HALF + 0.5]); path.reverse(); if (!isBlocked(bx, bz)) path[path.length - 1] = [bx, bz]; if (dear) return path.slice(1);
   const out: [number, number][] = []; let i = 0; while (i < path.length - 1) { let k = path.length - 1; while (k > i + 1 && !clear(path[i][0], path[i][1], path[k][0], path[k][1])) k--; out.push(path[k]); i = k; }
   return out;
 }

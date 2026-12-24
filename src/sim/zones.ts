@@ -29,11 +29,11 @@ export const DERA = {
   tent: [-8, -27.5] as P2, clothes: [27.5, 8.2] as P2, fire: [0, 5] as P2, cages: [[-20, -50, 0.35], [0, -57, 0], [20, -50, -0.35]] as [number, number, number][], bell: [8, -38.6] as P2, gate: [0, -66] as P2, burn: [[-28, -41], [28, -41], [-29, -60], [29, -60]] as P2[],
 };
 export const CAGE = { w: 1.9, d: 1.4 };
-const GAPS: Record<number, P2[]> = { 44: [[19.5, 25]], 18: [[-17, -12], [29, 33]], [-8]: [[14, 19], [-33, -29.5]], [-34]: [[-3, 3]], [-66]: [[-4.5, 4.5]] };
+/** Ways through each wall, from west to east: a wall is built up to one gap and goes on after it. */ export const GAPS: Record<number, P2[]> = { 44: [[19.5, 25]], 18: [[-17, -12], [29, 33]], [-8]: [[-33, -29.5], [14, 19]], [-34]: [[-3, 3]], [-66]: [[-4.5, 4.5]] };
 function dera(): Zone {
   const r = new Rng(31), P: Prop[] = [], add = (m: string, x: number, z: number, ry = 0, s = 1, e: Partial<Prop> = {}) => P.push({ m, x, z, ry, s, ...e }), S = DERA.side;
   const row = (a: P2, b: P2) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 3)), k = L / n / 3, ry = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; add('stakes', a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, ry, 1, { box: [1.5 * k + 0.05, 0.2] }); } };
-  for (const z of DERA.walls) { let x = -S; for (const [a, b] of GAPS[z]) { row([x, z], [a, z]); x = b; } if (S - x > 1) row([x, z], [S, z]); } for (const s of [-S, S]) row([s, 44], [s, -66]);
+  for (const z of DERA.walls) { let x = -S; for (const [a, b] of GAPS[z]) { row([x, z], [a, z]); x = b; } if (S - x > 1) row([x, z], [S, z]); } for (const s of [-S, S]) { row([s, 44], [s, -66]); row([s, 44], [s * 2.14, 44]); /* the front wall runs on into the trees, so nobody walks round the camp */ }
   const tent = (x: number, z: number, ry: number, s = 1) => add('tent', x, z, ry, s, { box: [1.5 * s, 1.7 * s] }), pile = (m: string, x: number, z: number, q: number, s = 1, ry = 0) => add(m, x, z, ry, s, { r: q * s, low: true });
   // yard 1: horses and carts
   for (const [x, z, a] of [[9, 38.5, 2.9], [-3, 23, 0.4], [26, 34, -1.9], [20, 21.6, 0.2]] as const) tent(x, z, a); pile('hay', -30, 40, 1.1); pile('hay', -30.5, 27, 1.1); pile('trough', -23, 38.6, 0.7); add('cart', 1, 34, 0.5, 1, { r: 1.7, low: true }); pile('goods', 14, 24, 0.9); pile('pots', -9, 38, 0.8); add('rack', -7.5, 20.4, 0, 1, { box: [1.1, 0.35], low: true });

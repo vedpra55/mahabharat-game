@@ -17,7 +17,7 @@ export interface Horse { x: number; z: number; face: number; v: number; col: 'bl
 /** One person to save: in a burning house, under a broken cart, or lying on the road. `heavy` is how many more pushes the cart needs. */
 export interface House { who: 'healer' | 'smith' | 'cowherd' | 'child' | 'old'; kind: 'house' | 'cart' | 'road'; x: number; z: number; door: number; /** fire blocks the doorway */ fire: boolean; heavy: number; st: 'in' | 'held' | 'safe'; px: number; pz: number; roof: number }
 export interface Line { by: Named; k: Key; g?: Gesture }
-export interface Goal { g: Key; r: Key; n: number; of: number; at: [number, number][]; chips?: boolean[] }
+export interface Goal { g: Key; r: Key; /** a word over the mark: gate, tent */ w?: Key; n: number; of: number; at: [number, number][]; chips?: boolean[] }
 export type ChEv = { k: 'banner'; a: Key; b?: Key } | { k: 'cut' } | { k: 'line'; by: Named } | { k: 'wardrobe' } | { k: 'save' } | { k: 'over' } | { k: 'pop'; x: number; z: number; t: Key; good: boolean } | { k: 'gift'; t: Key } | { k: 'tick'; left: number } | { k: 'drop'; x: number; z: number } | { k: 'found'; p: Piece } | { k: 'sound'; s: string; x: number; z: number } | { k: 'door'; x: number; z: number; broke: boolean } | { k: 'pour' | 'roof' | 'gallop' | 'sign' | 'lamp' | 'free' | 'bell'; x: number; z: number } | RoadEv;
 export interface SaveData { v: 2; part: Part; stage: number; look: Look; coins: number; med: number; iron: boolean; found: Piece[]; gifts: boolean }
 const HOUSE_AT: [House['who'], House['kind'], number, number, boolean][] = [['healer', 'house', -31.5, -16, false], ['cowherd', 'house', 31.5, -35.6, false], ['smith', 'house', 14.5, -41.4, true], ['child', 'cart', 3, -16.6, false], ['old', 'road', -24.5, 1.4, false]];
