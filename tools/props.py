@@ -655,10 +655,10 @@ reg('lathi',lathi(),ao=.3,ground=False,aodist=.15); reg('door',door(),aodist=.4)
 reg('wain',wain(),aodist=.5,ground=False); reg('wheel1',wheel1(),aodist=.3,ground=False,ao=.3); reg('span',span(),aodist=.3,ground=False,ao=.35); reg('beam',beam(),aodist=.4); reg('log',log(),aodist=.6)
 reg('stakes',stakes(),aodist=.6); reg('cage',cage(),aodist=.5); reg('cagedoor',cage(True),ground=False,aodist=.3,ao=.4); reg('gong',gong(),aodist=.4); reg('reed0',reed(3,'#7d9a3c','#e0c56a'),angle=60,ao=0); reg('reed1',reed(5,'#6d8f36','#c9bd5a'),angle=60,ao=0); reg('cloth',cloth(),ground=False,ao=.2,aodist=.3); reg('branch',branch(),aodist=.6); reg('banner',banner(),ao=.2,aodist=.4); reg('camp0',farmtent('#e2c79a',1),ao=0); reg('camp1',farmtent('#a8492c',.85),ao=0); reg('camp2',farmtent('#8f7a5c',.75),ao=0); reg('city',city(),aodist=3,ao=.5,rays=14)
 _b,_c,_u,_l=horseparts(); reg('horsebody',_b,ground=False,aodist=.5); reg('horsegear',_c,ground=False,ao=.4,aodist=.3); reg('horseleg',_u,ground=False,ao=.2,aodist=.3); reg('horseshin',_l,ground=False,ao=.2,aodist=.3)
-if __name__=='__main__':
+def main():
     only=os.environ.get('ONLY')
-    if only: OUT={k:v for k,v in OUT.items() if k in only.split(',')}
+    todo={k:v for k,v in OUT.items() if not only or k in only.split(',')}
     out=sys.argv[-1]; reset(); tot=0
-    for n,(m,k) in OUT.items():
+    for n,(m,k) in todo.items():
         build(m,n,**k); t=sum(len(f)-2 for f in m.f); tot+=t; print('PROP',n,t)
     print('PROP total',tot); export(out)

@@ -1,8 +1,8 @@
 import { makeNav, type Nav } from './nav';
 import { Rng, clamp, smooth } from './rng';
 import type { Prop } from './world';
-/** The two maps of Chapter 2: the forest where Aruna left his signs, and the raiders' camp. Same rule as the village: the simulation collides with this list and the renderer draws it. */
-export type ZoneId = 'van' | 'dera'; type P2 = [number, number];
+/** Viratnagar for Chapter 3, and the two maps of Chapter 2: the forest where Aruna left his signs, and the raiders' camp. Same rule as the village: the simulation collides with this list and the renderer draws it. */
+export type ZoneId = 'van' | 'dera' | 'nagar'; type P2 = [number, number];
 export interface Zone { id: ZoneId; props: Prop[]; nav: Nav; /** height of the ground */ h: (x: number, z: number) => number; /** 1 on bare earth */ mask: (x: number, z: number) => number; /** tall grass to hide in: middle and radius */ reeds: [number, number, number][]; lamps: P2[]; /** camp fires on the ground */ hearths: P2[]; /** horses tied up: x, z and which way they look */ horses: [number, number, number][]; /** men asleep by the tents */ asleep: [number, number, number][]; flags: P2[]; /** the part people can walk in, drawn with a little margin */ box: [number, number, number, number] }
 const seg = (x: number, z: number, a: P2, b: P2) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
 const near = (x: number, z: number, L: readonly P2[]) => { let d = 1e9; for (let i = 1; i < L.length; i++) d = Math.min(d, seg(x, z, L[i - 1], L[i])); return d; };
@@ -53,4 +53,41 @@ function dera(): Zone {
   const mask = (x: number, z: number) => { let g = smooth(-3, 1, inside(x, z)) * (0.72 + 0.28 * Math.sin(x * 0.31) * Math.sin(z * 0.27 + 1)); g = Math.max(g, 1 - smooth(2, 5, seg(x, z, [22, 56], [22, 44])), 1 - smooth(3, 7, seg(x, z, [0, -60], [0, -76]))); for (const [a, b, q] of reeds) g *= smooth(q * 0.6, q * 1.25, Math.hypot(x - a, z - b)); return g; };
   return { id: 'dera', props: P, nav: makeNav(P), h, mask, reeds, lamps, hearths, horses, asleep, flags: [[-18.5, 19], [-10.5, 19], [12.5, -7], [20.5, -7], [-4.5, -33], [4.5, -33], [-6, -65], [6, -65], [-11.6, -24.4], [-4.4, -24.4]], box: [-60, 60, -74, 64] };
 }
-const made: Partial<Record<ZoneId, Zone>> = {}; export const zone = (id: ZoneId): Zone => (made[id] ??= id === 'van' ? van() : dera());
+// ---------- the city ----------
+/** Viratnagar: the south gate, the market street, the square, the stables to the west, the elephant yard to the east, the palace to the north. */
+export const NAGAR = {
+  start: [0, 63] as P2, gate: [0, 50] as P2, guards: [[-2.6, 52.4], [2.6, 52.4]] as P2[], square: [0, -5] as P2, /** the stable yard: middle and half size */ stable: { x: -46, z: 2, w: 15, d: 15 }, /** its three doors */ doors: [[-31, 2], [-46, 17], [-46, -13]] as P2[], ring: [-44, 2] as P2, clerk: [-34.4, -1.6] as P2,
+  range: { x: 38, z: 27, w: 15, d: 12.5 }, bettor: [27, 37] as P2, stand: [38, 36.6] as P2, kitchen: [-15.5, 30] as P2, palace: [0, -46] as P2, door: [9, -36.5] as P2, shop: [6, 23.5] as P2, king: [0, -39.4] as P2,
+  /** the elephant yard */ yard: { x: 48, z: -18, w: 15, d: 16 }, mouth: [33, -16] as P2, posts: [[43, -10], [53, -14], [45, -27], [55, -26]] as P2[], cane: [[8.6, 7.4], [-11.5, -10], [12.5, -17.5]] as P2[],
+};
+/** The streets: half width, then the points they pass through. People walk here. */
+export const STREETS: [number, P2[]][] = [[5.8, [[0, 74], [0, -8]]], [3.6, [[0, 2], [-32, 2]]], [4.6, [[4, -15], [34, -16]]], [3.2, [[0, 34], [25, 36.4]]], [3.2, [[0, 28], [-16, 30]]], [2.7, [[-16, 30], [-17.5, 3]]], [2.8, [[17, 36], [18, -14]]], [3, [[-10, -10], [-22, -24], [-10, -34]]], [6, [[0, -8], [0, -40]]]];
+function nagar(): Zone {
+  const r = new Rng(52), P: Prop[] = [], N = NAGAR, add = (m: string, x: number, z: number, ry = 0, s = 1, e: Partial<Prop> = {}) => P.push({ m, x, z, ry, s, ...e }), pile = (m: string, x: number, z: number, q: number, s = 1, ry = 0) => add(m, x, z, ry, s, { r: q * s, low: true });
+  const yard = (q: { x: number; z: number; w: number; d: number }, x: number, z: number) => Math.max(Math.abs(x - q.x) - q.w, Math.abs(z - q.z) - q.d), open = (x: number, z: number) => Math.min(...STREETS.map(([w, L]) => near(x, z, L) - w), Math.hypot(x, z + 5) - 15, yard({ x: 0, z: -36, w: 19, d: 7 }, x, z), yard(N.stable, x, z), yard(N.range, x, z), yard(N.yard, x, z));
+  // walls: a row of pieces between two points
+  const row = (m: string, a: P2, b: P2, len: number, thick: number) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.3) return; const n = Math.max(1, Math.round(L / len)), k = L / n / len, ry = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; add(m, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, ry, 1, { box: [(len / 2) * k + 0.05, thick] }); } };
+  for (const s of [-1, 1]) { row('kot', [s * 3.6, 50], [s * 66, 50], 6, 0.9); row('kot', [s * 66, 50], [s * 66, -60], 6, 0.9); } row('kot', [-66, -60], [66, -60], 6, 0.9); add('dwar', 0, 50, 0, 1); for (const s of [-1, 1]) add('', s * 4.6, 50, 0, 1, { box: [1.3, 1.5] });
+  const fence = (q: { x: number; z: number; w: number; d: number }, gaps: [('n' | 's' | 'e' | 'w'), number, number][]) => { const { x, z, w, d } = q; for (const k of ['n', 's', 'e', 'w'] as const) { const g = gaps.filter((o) => o[0] === k).sort((a, b) => a[1] - b[1]), hor = k === 'n' || k === 's', lo = hor ? x - w : z - d, hi = hor ? x + w : z + d, at = k === 'n' ? z - d : k === 's' ? z + d : k === 'e' ? x + w : x - w; let p = lo; const put = (a: number, b: number) => (hor ? row('bhit', [a, at], [b, at], 3, 0.22) : row('bhit', [at, a], [at, b], 3, 0.22)); for (const [, a, b] of g) { put(p, a); p = b; } put(p, hi); } };
+  fence(N.stable, [['e', -0.8, 4.8], ['s', -48.6, -43.4], ['n', -48.6, -43.4]]); fence(N.range, [['w', 33.4, 39]]); fence(N.yard, [['w', -20.5, -11.5]]);
+  // the stables: stalls for horses along the west wall
+  add('ashva', -57.4, 2, 0, 1, { box: [2.2, 8.4] }); pile('hay', -53.4, -9.6, 1.2); pile('hay', -53, 13.6, 1.2); pile('hay', -36, 13.2, 1.2); pile('trough', -37.4, -9.6, 0.8); pile('goods', -33.6, 9.8, 0.9);
+  // the range, the kitchen, the elephant yard
+  add('rack', 25.6, 26, 1.57, 1, { box: [1.1, 0.35], low: true }); for (const x of [30, 46]) pile('hay', x, 16.6, 1.1); for (const z of [28.4, 24.4, 20.6]) for (const x of [31.1, 45]) add('frame', x, z); add('stallpot', -17.6, 25.6, 0.3, 1, { box: [1.5, 0.9] }); add('hearth', -19.4, 31, 0, 1, { r: 0.8, low: true }); pile('pots', -12.4, 33.4, 0.8); pile('goods', -18.6, 34, 0.9); for (const [x, z] of N.posts) add('khamb', x, z, 0, 1, { r: 0.75 }); pile('hay', 60, -5, 1.1); pile('trough', 59.4, -31, 0.8);
+  // the palace, with the king's seat in front of it
+  add('mahal', 0, -52.6, 0, 1, { box: [17.5, 5.6] }); add('stand', 0, -41.6, 0, 1, { box: [4.2, 2.4] }); for (const s of [-1, 1]) { add('dwaja', s * 7.2, -38, 0, 1, { r: 0.4 }); add('dwaja', s * 13.6, -30.4, 0, 1, { r: 0.4 }); }
+  // market stalls on both sides of the street
+  const K = ['stallfruit', 'stallgrain', 'stallcloth', 'stallpot']; let n = 0; for (let z = 44; z > 9; z -= 5) for (const s of [-1, 1]) { if ((s > 0 && Math.abs(z - 34) < 4.6) || (s < 0 && Math.abs(z - 28.5) < 4.6)) continue; const shop = s > 0 && z === 24; add(shop ? 'stallcloth' : K[n++ % 4], s * 6.5, z, -s * 1.5708, 1, { box: [1.45, 0.8] }); }
+  for (const [x, z, a] of [[10.6, 7.6, -2.4], [-13.2, -11.4, 1], [13.6, -19.6, -1.2], [-9.8, 6.4, 2.4], [12.4, -2.6, -1.57]] as const) add(x === -9.8 || x === 12.4 ? K[(n++) % 4] : 'ganna', x, z, a, 1, { box: [1.4, 0.8] }); add('pond', 0, -5, 0, 1.25, { r: 1.7, low: true }); for (const [x, z] of [[-9, -17], [-12.4, 0.6]] as const) add('neem', x, z, x, 0.8, { r: 0.4 });
+  // houses fill whatever is left
+  const H = 4; let k = 0; for (let z = 45.4; z > -58; z -= 7.9) for (let x = -61.6; x < 62; x += 8.05) { let ok = true; for (const a of [-1, -0.5, 0, 0.5, 1]) for (const b of [-1, -0.5, 0, 0.5, 1]) if (open(x + a * H, z + b * H) < 0.15) ok = false; if (!ok || Math.abs(x) < 20 && z < -42 || Math.abs(x - 38) < 15 && z > 38) continue; const m = `ghar${k++ % 3}`; add(m, x, z, r.next() < 0.5 ? 0 : Math.PI, 1, { box: [H, H - 0.05] }); }
+  // whatever fits in the corners that are still open
+  for (let i = 0; i < 260; i++) { const x = r.range(-64, 64), z = r.range(-58, 48), o = open(x, z); if (o < 0.9 || o > 6) continue; if (P.some((q) => (q.r || q.box) && Math.abs(q.x - x) < (q.box ? Math.max(...q.box) : q.r!) + 1 && Math.abs(q.z - z) < (q.box ? Math.max(...q.box) : q.r!) + 1)) continue; const m = r.pick(['pots', 'goods', 'bush0', 'hay', 'pots', 'neem']); add(m, x, z, r.range(0, 6.28), m === 'neem' ? 0.75 : 0.9, { r: m === 'neem' ? 0.45 : 0.85, low: m !== 'neem' }); }
+  // outside the gate: trees
+  for (let i = 0; i < 420; i++) { const x = r.range(-74, 74), z = r.range(-74, 74); if (Math.abs(x) < 69 && z > -63 && z < 53) continue; if (Math.abs(x) < 8.5) continue; const big = r.next() < 0.6; if (P.some((q) => Math.hypot(q.x - x, q.z - z) < (big ? 4 : 2.2))) continue; if (z > 53 && Math.abs(x) < 12 && big) continue; add(r.pick(big ? TREES : LOW), x, z, r.range(0, 6.28), r.range(0.85, 1.25), { r: big ? 0.42 : 0.5, low: !big }); }
+  const lamps: P2[] = [[-5, 41.4], [5, 36.8], [-5, 21.4], [5, 26.8], [5, 16.4], [-5, 11.4], [-9.6, 5.6], [10, -0.6], [-8, -14.6], [9, -21], [-5.6, -34], [5.6, -34], [-22, -0.6], [-31.4, 6.4], [-49.6, 2], [24, -11.4]]; for (const [x, z] of lamps) add('torch', x, z, 0, 1, { r: 0.22, low: true });
+  const h = (x: number, z: number) => 6 * smooth(70, 96, Math.max(Math.abs(x), Math.abs(z))) + (0.3 * Math.sin(x * 0.12) * Math.cos(z * 0.13)) * smooth(52, 60, z);
+  const mask = (x: number, z: number) => (z > 52 || z < -62 || Math.abs(x) > 68 ? 1 - smooth(3, 6, Math.abs(x) + Math.sin(z)) : 0.86 + 0.14 * Math.sin(x * 0.6) * Math.sin(z * 0.5));
+  return { id: 'nagar', props: P, nav: makeNav(P), h, mask, reeds: [], lamps, hearths: [], horses: [[-54.4, -3.6, 1.5], [-54.4, 0.2, 1.6], [-54.4, 7.6, 1.5]], asleep: [], flags: [[-4.6, 54.4], [4.6, 54.4], [-14.6, 4], [14.8, -4.6], [-5, -26], [5, -26], [31.6, -21.6], [31.6, -10.4], [-30, -2.4], [-30, 6.4]], box: [-74, 74, -74, 74] };
+}
+const made: Partial<Record<ZoneId, Zone>> = {}; export const zone = (id: ZoneId): Zone => (made[id] ??= id === 'van' ? van() : id === 'dera' ? dera() : nagar());

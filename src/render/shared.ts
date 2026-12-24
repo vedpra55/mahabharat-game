@@ -17,7 +17,7 @@ vec3 airy(vec3 col,vec3 w){float d=length(w.xz-uPlayer.xz);float far=1.-exp(-max
  float roll=fbm(w.xz*.07+vec2(uTime*.05,-uTime*.03));float mist=uFog.y*smoothstep(3.2,-.4,w.y)*smoothstep(.28,.72,roll)*smoothstep(3.,13.,d)*.78;
  float grit=uFog.z*smoothstep(.35,.75,fbm(w.xz*.05+vec2(-uTime*.55,uTime*.12)))*.42*smoothstep(2.,14.,d);
  col=mix(col,uFogC,clamp(max(far,mist),0.,.94));return mix(col,uFogC*vec3(1.05,.86,.62),grit);}`;
-export interface Opts { wind?: number; fade?: boolean; rim?: number; double?: boolean; rough?: number; skin?: boolean; terrain?: boolean; flash?: boolean; hide?: boolean; /** takes a colour: only the near-white parts are dyed, trim keeps its own */ tint?: boolean }
+export interface Opts { wind?: number; fade?: boolean; rim?: number; double?: boolean; rough?: number; skin?: boolean; /** a part of the same light for walls in the shade */ lift?: number; terrain?: boolean; flash?: boolean; hide?: boolean; /** takes a colour: only the near-white parts are dyed, trim keeps its own */ tint?: boolean }
 export function material(o: Opts = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.rough ?? 0.86, metalness: 0, side: o.double ? THREE.DoubleSide : THREE.FrontSide });
   const own = { uFlash: { value: new THREE.Color(0, 0, 0) }, uHide: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) } }; (m as any).own = own;
@@ -55,7 +55,7 @@ export function material(o: Opts = {}) {
         float fres=pow(1.-max(dot(wn,wv),0.),3.);outgoingLight+=uRim*fres*${(o.rim ?? 0.35).toFixed(2)}*(.35+.65*max(wn.y,0.))*(diffuseColor.rgb*.7+.3);
         ${o.wind ? 'float back=max(dot(-wv,uSunDir),0.);outgoingLight+=diffuseColor.rgb*uSun*pow(back,2.)*.35;' : ''}
         ${o.terrain ? 'outgoingLight+=mix(uHor,uSky,.35)*pudd*(.16+.8*fres);' : ''}
-        ${o.skin ? 'outgoingLight+=diffuseColor.rgb*(uHor*.62+uSun*.30+uSky*.18+.05)*(.35+.65*max(dot(wn,wv),0.))*(1.-mtl*.5);' : ''} // a soft key from the camera keeps fighters readable at any hour
+        ${o.lift ? `outgoingLight+=diffuseColor.rgb*(uHor*.62+uSun*.30+uSky*.18)*(.55+.45*max(dot(wn,wv),0.))*${o.lift.toFixed(2)};` : ''}${o.skin ? 'outgoingLight+=diffuseColor.rgb*(uHor*.62+uSun*.30+uSky*.18+.05)*(.35+.65*max(dot(wn,wv),0.))*(1.-mtl*.5);' : ''} // a soft key from the camera keeps fighters readable at any hour
         outgoingLight+=uFlash;
         #include <opaque_fragment>`)
       .replace('#include <fog_fragment>', 'gl_FragColor.rgb=airy(gl_FragColor.rgb,vW);');
@@ -77,3 +77,5 @@ const TERRAIN = /* glsl */ `
   c=mix(c,vec3(.72,.12,.05),(1.-smoothstep(.12,.17,length(vec2(dq.x,r-8.75))))*worn*.8);}
  float low=smoothstep(.40,.33,fbm(vW.xz*.42+17.)+(n3-.5)*.05);float pudd=low*smoothstep(.45,.9,uWet)*(.12+.88*path)*(1.-beach);
  diffuseColor.rgb=c*(1.-.34*uWet)*(1.-.45*pudd);float roughnessFactor=mix(mix(.95,.6,uWet),.12,pudd);`;
+/** A mark painted on the ground or in the air, with its own small shader. */
+export const flat = (frag: string, uniforms: Record<string, THREE.IUniform> = {}, vert = 'gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);', add = true) => new THREE.ShaderMaterial({ uniforms: { ...G, ...uniforms } as any, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, vertexShader: `varying vec2 u;varying vec3 vW;void main(){u=uv;${vert}}`, fragmentShader: `varying vec2 u;varying vec3 vW;${Object.keys(uniforms).map((k) => `uniform float ${k};`).join('')}${COMMON}void main(){${frag}}` });

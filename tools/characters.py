@@ -207,6 +207,12 @@ if __name__=='__main__':
        'father':dict(calm=True,skin='#86512f',hair='#8f857a',dhoti='#8a7a56',hem='#4a3a26',sash='#6b7a3a',head='long',jewel=False,must=True,beard=.1,upper='#6b7a3a',bulk=1.0),
        'sardar':dict(skin='#7a4628',dhoti='#4a1a1c',hem='#d9a02a',sash='#d9a02a',head='long',armor='#7a4a24',jewel=True,must=True,beard=.16,bracer=BRONZE,bulk=1.34,face_paint='#d1331f'),
        'aruna':dict(calm=True,skin='#b06f42',dhoti='#f2c14a',hem='#c5321f',sash='#d8481f',head='boy',must=False,jewel=False,bulk=.84,amulet=True),
+       'king':dict(calm=True,skin='#b9804f',hair='#8f857a',dhoti='#fff1d2',hem='#f0ad2c',sash='#c4261a',head='crown',jewel=True,must=True,beard=.13,upper='#c4261a',bulk=1.1,bracer=GOLD),
+       'granthik':dict(calm=True,skin='#8f5632',dhoti='#4f7a6a',hem='#e0b84a',sash='#e8d8b0',head='long',jewel=False,must=True,upper='#d8c39a',bulk=1.05,bracer='#5c3018'),
+       'ballav':dict(calm=True,skin='#9a5f38',dhoti='#fff1d2',hem='#c4261a',sash='#c4261a',head='band',jewel=False,must=True,beard=.05,bulk=1.34,upper='#f3e3bd'),
+       'chor':dict(skin='#7a4628',dhoti='#4a4438',hem='#2a2420',sash='#7a2a2a',head='band',jewel=False,must=False,bulk=.9,upper='#8a3aa8'),
+       'savar':dict(skin='#7d4a2c',dhoti='#1f1a26',hem='#c4261a',sash='#c4261a',head='turban',armor='#3a2a34',jewel=True,must=True,beard=.07,bulk=1.08,bracer=BRONZE),
+       'seth':dict(calm=True,skin='#8a5432',dhoti='#3a2a5a',hem='#f0ad2c',sash='#f0ad2c',head='turban',jewel=True,must=True,beard=.09,upper='#6a2a4a',bulk=1.14),
        'child':dict(calm=True,skin='#a8693f',sari='#ffb02e',hem='#d62b5a',sash='#d62b5a',blouse='#d62b5a',head='bare',tuft=True,must=False,bulk=.86,jewel=False,hemy=.3)}
     only=os.environ.get('ONLY')
     if only: C={k:v for k,v in C.items() if k in only.split(',')}

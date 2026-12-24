@@ -77,7 +77,14 @@ class M:
                 else: fs.append((a,b,b+n,a+n))
         return s.add(vs,fs,col,flag,w,colf)
     def box(s,c,sz,col,flag=MATTE,w=None,bev=.02,ry=0,rz=0,rx=0,taper=1,colf=None):
-        """Chamfered box."""
+        """Chamfered box; plain when bev is 0."""
+        if not bev:
+            P=[]
+            for sx,sy,q in ((-1,-1,-1),(1,-1,-1),(1,-1,1),(-1,-1,1),(-1,1,-1),(1,1,-1),(1,1,1),(-1,1,1)): t=taper if sy>0 else 1; P.append([sx*sz[0]/2*t,sy*sz[1]/2,q*sz[2]/2*t])
+            for p in P:
+                for an,i,j in ((rx,1,2),(ry,2,0),(rz,0,1)):
+                    if an: ca,sa=math.cos(an),math.sin(an); p[i],p[j]=p[i]*ca-p[j]*sa,p[i]*sa+p[j]*ca
+            return s.add([(p[0]+c[0],p[1]+c[1],p[2]+c[2]) for p in P],[(0,1,2,3),(7,6,5,4),(0,4,5,1),(2,6,7,3),(1,5,6,2),(3,7,4,0)],col,flag,w,colf)
         hx,hy,hz=[k/2 for k in sz]; b=min(bev,hx*.45,hy*.45,hz*.45)
         vs=[];fs=[];idx={}
         for sx in(-1,1):

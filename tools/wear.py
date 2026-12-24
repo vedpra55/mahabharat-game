@@ -183,5 +183,43 @@ def sandals():
         m.box((x*.118,.01,.055),(.122,.03,.275),'#5a3118',w={'foot'+s:1},bev=.012)
         m.tube([(x*.118-.056,.03,.04),(x*.118-.03,.088,.07),(x*.118,.098,.075),(x*.118+.03,.088,.07),(x*.118+.056,.03,.04)],.0115,6,'#8a4c22',w={'foot'+s:1}); m.tube([(x*.118,.096,.075),(x*.118,.07,.13),(x*.118-.01,.03,.165)],.009,6,'#8a4c22',w={'foot'+s:1}); m.ring((x*.115,.115,-.006),.052,.01,'#8a4c22',MATTE,w={'shin'+s:1},n=12,m=5)
     return m
+# ---------- the city's cloth market ----------
+def pagdi():  # a wide city turban with a jewel and a feather
+    m=M()
+    for i,(y,r,t) in enumerate(((1.76,.103,.04),(1.795,.112,.044),(1.835,.1,.044),(1.868,.07,.036))): m.ring(H(0,y,-.01+i*.004),r*K,t*K,W if i%2 else (.86,.84,.8),MATTE,HW,n=18,m=8,sq=1.06)
+    m.ball(H(0,1.885,-.01),(.062*K,.035*K,.062*K),W,w=HW,n=10,m=5); m.tube([H(.05,1.76,-.12),H(.085,1.66,-.15),H(.1,1.52,-.15),H(.09,1.4,-.14)],[.02,.036,.04,.02],7,W,w={'head':1},flat=.35)
+    m.ball(H(0,1.815,.128),(.022*K,.028*K,.012*K),GOLD,METAL,HW,n=10,m=6); m.ball(H(0,1.815,.139),(.011*K,.014*K,.006*K),'#d11f2e',w=HW,n=8,m=5)
+    m.tube([H(0,1.84,.125),H(.004,1.92,.115),H(.012,2.0,.085),H(.02,2.04,.05)],[.004,.016,.013,.002],6,'#fff6e6',w=HW,flat=.3); return m
+def silk():  # a silk cloth over both shoulders, gold at both ends
+    m=M(); g=lin(GOLD)
+    for s in(-1,1):
+        P=[(s*.03,1.5,-.115),(s*.13,1.495,-.05),(s*.165,1.475,.06),(s*.13,1.36,.178),(s*.115,1.2,.17),(s*.112,1.05,.162),(s*.115,.9,.178),(s*.12,.76,.178)]
+        m.tube(P,[.045,.055,.06,.056,.055,.055,.058,.06],8,W,w=lambda p:wtorso(p) if p[1]>1.05 else {'hips':ss(.7,1.05,p[1])*.6+.4,'thigh'+('L' if p[0]>0 else 'R'):.6-ss(.7,1.05,p[1])*.6},flat=.28,colf=lambda p:g if p[1]<.86 or .95<p[1]<.99 else W)
+    m.tube([(-.13,1.49,-.06),(-.06,1.44,-.15),(.06,1.44,-.15),(.13,1.49,-.06)],[.045,.06,.06,.045],8,W,w=wtorso,flat=.3); return m
+def zari():
+    m=dhoti(hem=GOLD,sash=GOLD,gold=True)
+    for i in range(5): m.ball((0,.52+i*.09,.172-.006*i),(.018,.018,.01),GOLD,METAL,lambda p:{'hips':ss(.62,.98,p[1]),'thighL':(1-ss(.62,.98,p[1]))*.5,'thighR':(1-ss(.62,.98,p[1]))*.5},n=7,m=4)
+    return m
+def armlet():
+    m=M()
+    for s,x in(('L',1),('R',-1)):
+        w={'arm'+s:1}; m.ring((x*.246,1.31,.006),.084,.012,GOLD,METAL,w,n=16,sy=1.7); m.ball((x*.262,1.33,.084),(.03,.036,.014),GOLD,METAL,w,n=10,m=5); m.ball((x*.262,1.33,.096),(.013,.016,.008),'#d11f2e',w=w,n=8,m=4)
+        for y in(.955,.99): m.ring((x*.262,y,.002),.053,.0085,GOLD,METAL,{'fore'+s:1},n=14)
+    m.ring((0,1.46,.03),.112,.01,GOLD,METAL,{'chest':1},n=20,sq=.95); m.ball((0,1.36,.168),(.024,.028,.012),'#d11f2e',w={'chest':1},n=9,m=5); return m
+def juti():  # shoes with a turned-up toe
+    m=M()
+    for s,x in(('L',1),('R',-1)):
+        w={'foot'+s:1}; m.box((x*.118,.012,.055),(.118,.03,.28),'#4a2414',w=w,bev=.012); m.tube([(x*.118,.055,-.07),(x*.118,.06,.02),(x*.118,.055,.12),(x*.118,.06,.19),(x*.118,.1,.225),(x*.118,.125,.205)],[.052,.058,.054,.034,.014,.004],9,'#c8321f',w=w,colf=lambda p:lin(GOLD) if .02<p[2]<.06 or p[2]>.19 else lin('#b3202c'))
+        m.ring((x*.116,.098,-.03),.05,.011,GOLD,MATTE,w=w,n=12,m=5)
+    return m
+def vest():  # a short quilted vest, open in front
+    m=M(); vs=[];fs=[]; n=19; R=[(1.02,.172,.138),(1.1,.182,.144),(1.2,.198,.154),(1.3,.234,.174),(1.4,.236,.164),(1.47,.18,.125)]
+    for y,rx,rz in R:
+        for i in range(n): a=.38+(i/(n-1))*(2*math.pi-.76); vs.append((math.sin(a)*rx,y,math.cos(a)*rz+.014))
+    for j in range(len(R)-1):
+        for i in range(n-1): a=j*n+i; fs+=[(a,a+1,a+n+1,a+n),(a+n,a+n+1,a+1,a)]
+    g=lin(GOLD); m.add(vs,fs,W,w=wtorso,colf=lambda p:g if p[1]<1.06 or (p[2]>.1 and abs(p[0])<.085) else W if int(p[1]*22)%2 else (.8,.78,.74))
+    for s,x in(('L',1),('R',-1)): m.ring((x*.225,1.44,0),.07,.016,GOLD,MATTE,{'arm'+s:.5,'chest':.5},n=12,m=5,axis='x')
+    return m
 PIECES={'h_body':body(),'w_cloak':cloak(),**{f'h_face{i}':face(i) for i in(1,2,3)},**{f'h_eyes{i}':eyes(i) for i in(1,2,3)},**{f'h_brow{i}':brow(i) for i in(1,2,3)},**{f'h_hair{i}':hair(i) for i in(1,2,3,4)},**{f'h_beard{i}':beard(i) for i in(1,2,3)},**{f'h_tilak{i}':tilak(i) for i in(1,2,3)},
- 'w_torn':dhoti(torn=True,sash='#7a6448'),'w_dhoti':dhoti(gold=True,sash='#f3e3bd'),'w_upper':upper(),'w_leather':armour('#7a3d1c','#c98a4a',MATTE),'w_band':headband(),'w_turban':turban(),'w_wraps':wraps(),'w_bracers':bracers(),'w_sandals':sandals()}
+ 'w_torn':dhoti(torn=True,sash='#7a6448'),'w_dhoti':dhoti(gold=True,sash='#f3e3bd'),'w_upper':upper(),'w_leather':armour('#7a3d1c','#c98a4a',MATTE),'w_band':headband(),'w_turban':turban(),'w_wraps':wraps(),'w_bracers':bracers(),'w_sandals':sandals(),'w_pagdi':pagdi(),'w_silk':silk(),'w_zari':zari(),'w_armlet':armlet(),'w_juti':juti(),'w_vest':vest()}
