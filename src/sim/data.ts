@@ -20,11 +20,12 @@ export const WEAPONS: Weapon[] = [
 ];
 export const BOW = { draw: 0.8, min: 0.18, dmg: [12, 48], speed: [22, 42], range: [14, 40], stam: 11 };
 export const PLAYER = { hp: 100, stam: 100, speed: 5.4, regen: 34, regenDelay: 0.45, dodge: { t: 0.42, dist: 4.4, safe: 0.3, stam: 20 }, parry: 0.2, radius: 0.42 };
-export type FoeKind = 'bandit' | 'shield' | 'archer' | 'student' | 'nayak'; export type AllyKind = 'guard' | 'cowherd' | 'smith' | 'farmer' | 'boatman' | 'sainik';
+export type FoeKind = 'bandit' | 'shield' | 'archer' | 'student' | 'nayak' | 'sardar'; export type AllyKind = 'guard' | 'cowherd' | 'smith' | 'farmer' | 'boatman' | 'sainik';
 export type Kind = 'player' | FoeKind | AllyKind | 'dummy' | 'target';
 export interface Foe { hp: number; speed: number; poise: number; turn: number; near: number; cool: [number, number]; attacks: Attack[]; guard?: number; name: string; radius: number }
 export const FOES: Record<FoeKind, Foe> = {
   nayak: { name: 'Ugrajit', hp: 330, speed: 3.9, poise: 95, turn: 6, near: 3.6, cool: [0.8, 1.5], radius: 0.5, attacks: [a('slash', 0.5, 0.13, 0.46, 18, 2.6, 120, 2.6, 0, 16, 4), a('double', 0.66, 0.13, 0.6, 26, 2.7, 150, 4, 0, 26, 6), a('slam', 1.0, 0.12, 0.95, 34, 3.4, 360, 1.4, 0, 60, 9)] },
+  sardar: { name: 'Camp chief', hp: 400, speed: 3.3, poise: 130, turn: 4.5, near: 3.8, cool: [0.9, 1.7], radius: 0.6, attacks: [a('mace2', 0.95, 0.14, 0.85, 26, 2.9, 130, 2.6, 0, 60, 8, { breaks: true }), a('mace1', 0.8, 0.14, 0.75, 24, 2.8, 90, 3.6, 0, 50, 7, { breaks: true }), a('maceH', 1.25, 0.14, 1.35, 34, 4.1, 360, 1.2, 0, 90, 10, { breaks: true })] },
   bandit: { name: 'Raider', hp: 58, speed: 4.1, poise: 16, turn: 9, near: 4.6, cool: [0.9, 1.8], radius: 0.42, attacks: [a('slash', 0.5, 0.12, 0.5, 14, 2.1, 100, 2.2, 0, 10, 3), a('double', 0.62, 0.12, 0.62, 19, 2.3, 120, 3.4, 0, 16, 4.5)] },
   shield: { name: 'Shield-bearer', hp: 96, speed: 3.2, poise: 42, turn: 3, near: 3.8, cool: [1.3, 2.3], radius: 0.5, guard: 70, attacks: [a('thrust', 0.58, 0.14, 0.6, 19, 3.0, 36, 1.8, 0, 18, 4), a('bash', 0.44, 0.12, 0.62, 11, 1.8, 90, 2.4, 0, 45, 8)] },
   archer: { name: 'Archer', hp: 40, speed: 3.9, poise: 9, turn: 8, near: 12, cool: [1.5, 2.8], radius: 0.42, attacks: [a('shot', 1.05, 0.05, 0.55, 14, 26, 0, 0, 0, 10, 2.5)] },

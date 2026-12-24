@@ -1,8 +1,8 @@
 import { Rng, clamp, smooth, wrap } from './rng';
 import { DT, type Input } from './sim';
-/** The three roads of Chapter 1: the race, the chase and the cart. A place on a road is d metres along it and u metres to its right. On the map, d runs north. */
-export type RoadId = 'race' | 'chase' | 'cart';
-export interface Low { k: 'log' | 'fence' | 'beam'; d: number; u: number; w: number; h: number; /** a beam's fall: -1 waiting, 0 to 1.05 falling, then lying */ t: number; hit: boolean }
+/** The roads: the race, the chase and the cart of Chapter 1, the ride and the hill of Chapter 2. A place on a road is d metres along it and u metres to its right. On the map, d runs north. */
+export type RoadId = 'race' | 'chase' | 'cart' | 'ride' | 'hill';
+export interface Low { k: 'log' | 'fence' | 'beam' | 'branch'; d: number; u: number; w: number; h: number; /** a beam's fall: -1 waiting, 0 to 1.05 falling, then lying */ t: number; hit: boolean }
 export interface Post { m: string; d: number; u: number; r: number; ry: number; s: number }
 export interface Foe { d: number; u: number; st: 'wait' | 'wind' | 'strike' | 'rest'; t: number; face: number }
 export interface Decor { m: string; x: number; z: number; ry: number; s: number; y?: number }
@@ -11,14 +11,16 @@ const low = (k: Low['k'], d: number, u: number, w: number): Low => ({ k, d, u, w
 const TREES = ['mango0', 'mango1', 'neem', 'palash', 'palm0', 'palm1', 'neem', 'mango0'], SMALL = ['bush0', 'bush1', 'rock0', 'rock1', 'rock2', 'bush0'];
 /** Slope of the cart road: easy, then the stony hill down to the stream, then flat. */
 const fall = (d: number) => -13 * smooth(150, 325, d), camber = (d: number) => 0.085 * (smooth(185, 205, d) * (1 - smooth(222, 240, d)) - smooth(255, 272, d) * (1 - smooth(290, 308, d)));
-export const STREAM: [number, number] = [340, 362], CART_LEN = 660, RACE_LEN = 225, CHASE_LEN = 330;
+export const STREAM: [number, number] = [340, 362], CART_LEN = 660, RACE_LEN = 225, CHASE_LEN = 330, RIDE_LEN = 1240, FORD: [number, number] = [566, 592], GAP: [number, number] = [1196, 1203.6], HILL_LEN = 48;
 export function makeCourse(id: RoadId): Course {
-  const n = { race: 1, chase: 2, cart: 3 }[id], ox = n * 500, len = { race: RACE_LEN, chase: CHASE_LEN, cart: CART_LEN }[id], half = { race: 8.5, chase: 7, cart: 5.5 }[id];
-  const X = id === 'race' ? (d: number) => ox + 9 * Math.sin(d / 38) + 3 * Math.sin(d / 17) : id === 'chase' ? (d: number) => ox + 8 * Math.sin(d / 44) * smooth(0, 30, d) : (d: number) => ox + (20 * Math.sin(d / 52) + 9 * Math.sin(d / 23 + 1)) * smooth(0, 50, d) * (1 - 0.75 * smooth(420, 470, d) * (1 - smooth(600, 640, d)));
-  const ravine: Course['ravine'] = id === 'chase' ? [len + 3, len + 29] : null, stream = id === 'cart' ? STREAM : null;
-  const mask = (x: number, z: number) => { const d = -z, u = Math.abs(x - X(d)); return 1 - smooth(half * 0.55, half * 0.95, u + 0.6 * Math.sin(d * 0.7) + 0.5 * Math.sin(x * 1.3)); };
+  const n = { race: 1, chase: 2, cart: 3, ride: 4, hill: 5 }[id], ox = n * 500, len = { race: RACE_LEN, chase: CHASE_LEN, cart: CART_LEN, ride: RIDE_LEN, hill: HILL_LEN }[id], half = { race: 8.5, chase: 7, cart: 5.5, ride: 6, hill: 4.5 }[id];
+  const X = id === 'race' ? (d: number) => ox + 9 * Math.sin(d / 38) + 3 * Math.sin(d / 17) : id === 'chase' ? (d: number) => ox + 8 * Math.sin(d / 44) * smooth(0, 30, d) : id === 'ride' ? (d: number) => ox + (15 * Math.sin(d / 61) + 7 * Math.sin(d / 29 + 1)) * smooth(0, 60, d) * (1 - smooth(1130, 1185, d)) : id === 'hill' ? (d: number) => ox + 5 * Math.sin(d / 16) * (1 - smooth(30, 46, d)) : (d: number) => ox + (20 * Math.sin(d / 52) + 9 * Math.sin(d / 23 + 1)) * smooth(0, 50, d) * (1 - 0.75 * smooth(420, 470, d) * (1 - smooth(600, 640, d)));
+  const ravine: Course['ravine'] = id === 'chase' ? [len + 3, len + 29] : id === 'ride' ? GAP : null, stream = id === 'cart' ? STREAM : id === 'ride' ? FORD : null;
+  const mask = (x: number, z: number) => { const d = -z, u = Math.abs(x - X(d)); return Math.max(0, 1 - smooth(half * 0.55, half * 0.95, u + 0.6 * Math.sin(d * 0.7) + 0.5 * Math.sin(x * 1.3)) - (id === 'hill' ? 2 * smooth(len - 1, len + 5, d) : 0)); };
   const h = (x: number, z: number) => { const d = -z, u = x - X(d), o = Math.abs(u) - half, wild = smooth(0, 7, o); let y = (0.5 * Math.sin(x * 0.17 + 1) * Math.cos(z * 0.13) + 0.3 * Math.sin(x * 0.37 + z * 0.21)) * wild + 6.5 * smooth(9, 40, o) + 0.05 * Math.sin(d * 0.9 + u);
     if (id === 'cart') { y += fall(d) - camber(d) * clamp(u, -half - 2, half + 2); y -= 1.0 * smooth(STREAM[0] - 6, STREAM[0] + 2, d) * (1 - smooth(STREAM[1] - 2, STREAM[1] + 6, d)); y -= 6.4 * smooth(9, 40, o) * smooth(STREAM[0] - 14, STREAM[0], d) * (1 - smooth(STREAM[1], STREAM[1] + 14, d)); }
+    if (id === 'ride') y += 1.6 * Math.sin(d / 47) - 0.9 * smooth(FORD[0] - 6, FORD[0] + 2, d) * (1 - smooth(FORD[1] - 2, FORD[1] + 6, d)) - 6 * smooth(9, 40, o) * smooth(FORD[0] - 14, FORD[0], d) * (1 - smooth(FORD[1], FORD[1] + 14, d));
+    if (id === 'hill') y = y * (1 - 0.7 * smooth(24, 44, d)) + 11 * smooth(2, 44, d) - 34 * smooth(len + 3, len + 26, d) - 5 * smooth(6, 40, o) * smooth(20, 44, d);
     if (ravine) y -= 15 * smooth(ravine[0] - 1.5, ravine[0] + 1.5, d) * (1 - smooth(ravine[1] - 1.5, ravine[1] + 1.5, d)) + 6 * smooth(9, 40, o) * smooth(ravine[0] - 1.5, ravine[0] + 1.5, d) * (1 - smooth(ravine[1] - 1.5, ravine[1] + 1.5, d)); return y; };
   const c: Course = { id, len, half, ox, X, h, low: [], posts: [], foes: [], decor: [], fires: [], mask, ravine, stream }; const r = new Rng(40 + n), put = (m: string, d: number, u: number, s = 1, ry = 0, y?: number) => c.decor.push({ m, x: X(d) + u, z: -d, ry, s, y });
   if (id === 'race') {
@@ -34,14 +36,19 @@ export function makeCourse(id: RoadId): Course {
     for (const [d, u, s] of [[62, 2.6, 0.9], [84, -2.4, 0.9], [112, 2.2, 1], [158, -1.8, 1], [172, 2.6, 1.1], [190, -2.6, 1], [204, 1.4, 1], [218, -1.2, 1.1], [232, 2.8, 1], [246, -2.4, 1.1], [258, 0.8, 1], [274, -2.2, 1], [286, 2.4, 1.1], [300, -0.6, 1], [314, 2.8, 1], [348, -2.4, 1.3], [354, 2.2, 1.4], [392, 2.4, 1], [410, -2.2, 1]] as const) c.posts.push(post(`rock${d % 3}`, d, u, 0.62 * s, 0.62 * s));
     const e = len; for (const [m, d, u, s, ry] of [['hut', 4, -13, 1, 0.9], ['hut', 14, -5, 1, 0.2], ['hut', 12, 9, 1, -0.4], ['shrine', 1, 13, 1, -1.2], ['kund', 3, 3.5, 1, 0], ['banyan', 20, 17, 0.9, 0], ['pots', 8, -8, 1, 0], ['herb', -4, -9, 1.4, 0], ['herb', -2, -10.5, 1.3, 1], ['herb', -6, -10, 1.2, 2], ['lamp', 1, 6, 1.6, 0]] as const) put(m, e + d, u, s, ry); c.fires.push([X(e + 3) + 3.5, 0.5, -(e + 3), 1.1]);
   }
+  if (id === 'ride') {
+    const L = (k: Low['k'], ...q: [number, number, number][]) => { for (const [d, u, w] of q) c.low.push(k === 'branch' ? { ...low(k, d, u, w), h: 9 } : low(k, d, u, w)); };
+    L('log', [70, 0, 6.6], [185, -2, 4.6], [262, 0, 6.6], [398, 2, 4.8], [455, 0, 6.6], [640, 0, 6.6], [742, -2, 4.8], [806, 0, 6.6], [930, 1.6, 5], [1012, 0, 6.6], [1092, 0, 6.6]); L('fence', [345, 0, 6.4], [700, 0, 6.4], [968, 0, 6.4]); L('branch', [128, -3, 3.2], [222, 3.2, 3.2], [304, -2.8, 3.4], [430, 3, 3.3], [508, -3, 3.3], [668, 3, 3.3], [772, 3.2, 3.2], [850, -2.8, 3.4], [892, 3, 3.3], [1050, -3, 3.3], [1130, 3, 3.3]); c.low.sort((a, b) => a.d - b.d);
+    for (const [d, u, k] of [[100, 2.4, 1], [156, -1.4, 1.1], [286, 2.6, 1], [324, 1.6, 1], [372, -3, 1.1], [484, 2.4, 1], [536, 0.2, 1.1], [612, -2.6, 1], [722, 2.6, 1], [832, 2.8, 1], [872, -0.4, 1.1], [990, 3, 1], [1032, -2.4, 1], [1072, 2.2, 1.1], [1112, -2.8, 1]] as const) c.posts.push(post(`rock${d % 3}`, d, u, 0.75 * k, 0.8 * k));
+  }
   // trees and stones on both sides, thicker further out
-  for (let d = -34; d < len + 60; d += id === 'cart' ? 2.6 : 2.3) for (const s of [-1, 1]) { const o = half + 3.5 + Math.pow(r.next(), 1.6) * 30, u = s * o, small = r.next() < 0.5, m = r.pick(small ? SMALL : TREES); if (ravine && d > ravine[0] - 3 && d < ravine[1] + 3) continue; if (stream && d > stream[0] - 5 && d < stream[1] + 5) continue; const x = X(d) + u, z = -d; if (c.decor.some((q) => Math.hypot(q.x - x, q.z - z) < (/hut|house|banyan/.test(q.m) ? 7 : small ? 1.4 : 3))) continue; if (d > len - 8 && Math.abs(u) < 20 && id !== 'chase') continue; c.decor.push({ m, x, z, ry: r.range(0, 6.28), s: r.range(0.8, 1.25) }); }
+  for (let d = -34; d < (id === 'hill' ? 34 : len + 60); d += id === 'cart' ? 2.6 : id === 'ride' ? 2.1 : 2.3) for (const s of [-1, 1]) { const o = half + (id === 'ride' ? 2.2 : 3.5) + Math.pow(r.next(), 1.6) * 30, u = s * o, small = r.next() < 0.5, m = r.pick(small ? SMALL : TREES); if (ravine && d > ravine[0] - 3 && d < ravine[1] + 3) continue; if (stream && d > stream[0] - 5 && d < stream[1] + 5) continue; const x = X(d) + u, z = -d; if (c.decor.some((q) => Math.hypot(q.x - x, q.z - z) < (/hut|house|banyan/.test(q.m) ? 7 : small ? 1.4 : 3))) continue; if (d > len - 8 && Math.abs(u) < 20 && id !== 'chase' && id !== 'ride') continue; c.decor.push({ m, x, z, ry: r.range(0, 6.28), s: r.range(0.8, 1.25) }); }
   return c;
 }
 export const place = (c: Course, d: number, u: number) => ({ x: c.X(d) + u, z: -d }), bend = (c: Course, d: number) => (c.X(d + 1) - c.X(d - 1)) / 2;
 // ---------- on foot ----------
 export const RUN = { speed: 6.9, side: 5.2, jump: 5.5, grav: 15 };
-export type RoadEv = { k: 'jump' | 'land' | 'stumble' | 'thud' | 'swing' | 'bump' | 'ouch' | 'ram' | 'pushed' | 'down' | 'tip' | 'creak'; x: number; z: number } | { k: 'fall'; x: number; z: number; w: number };
+export type RoadEv = { k: 'jump' | 'land' | 'stumble' | 'thud' | 'swing' | 'bump' | 'ouch' | 'ram' | 'pushed' | 'down' | 'tip' | 'creak' | 'splash'; x: number; z: number } | { k: 'fall'; x: number; z: number; w: number };
 export class Runner {
   d = 3; u = 0; vd = 0; vu = 0; y = 0; vy = 0; st: 'run' | 'stumble' = 'run'; t = 0; buf = 0; face = Math.PI; falls = 0; events: RoadEv[] = []; done = false;
   constructor(public c: Course) {}
@@ -112,3 +119,37 @@ export class Cart {
 }
 const road0 = (c: Course, d: number) => Math.atan(bend(c, d));
 const d_in = (d: number, r: [number, number]) => d > r[0] && d < r[1];
+// ---------- the ride ----------
+/** A torch rider who catches up on one side. */
+export interface Chaser { side: 1 | -1; d: number; u: number; hp: number; st: 'come' | 'along' | 'warn' | 'down' | 'gone'; t: number }
+export const RIDE_MARKS = [8, 236, 470, 690, 912, 1100]; const SENT: [number, (1 | -1)[]][] = [[275, [-1]], [410, [1]], [610, [-1, 1]], [788, [1]], [940, [-1, 1]]];
+/** Speeds in metres a second, breath in points a second. */
+export const HORSE = { gallop: 14.4, canter: 10.6, slow: 6.6, tired: 7.4, pack: 11.3, use: 13.5, rest: 10.5, jump: 6.2, grav: 14 };
+/** The hero on a horse: gallop spends its breath, and a pack of torch riders never stops coming. */
+export class Ride {
+  d: number; u = 0; v = 8; vu = 0; y = 0; vy = 0; breath = 100; tired = false; st: 'ride' | 'fall' | 'caught' | 'there' = 'ride'; t = 0; mark: number; pack: number; riders: Chaser[] = []; sent = 0; events: RoadEv[] = []; face = Math.PI; swing = 0; /** which side the last blow went */ side: 1 | -1 = 1; hurt = 0; won = 0; private cool = 0; private bump = 0; private buf = 0; private wet = 0;
+  constructor(public c: Course, at = 0, /** below 1 after a few falls: the pack rides slower */ public ease = 1) { this.mark = at; this.d = RIDE_MARKS[at]; this.pack = this.d - 26; while (this.sent < SENT.length && SENT[this.sent][0] < this.d) this.sent++; for (const o of c.low) o.hit = o.d < this.d; }
+  get x() { return this.c.X(this.d) + this.u; } get z() { return -this.d; } get gap() { return this.d - this.pack; } get ford() { return this.d > FORD[0] && this.d < FORD[1]; }
+  private ev(k: Exclude<RoadEv['k'], 'fall'>, x = this.x, z = this.z) { this.events.push({ k, x, z }); }
+  private slowed(k: number, breath: number) { this.v *= k; this.breath = Math.max(0, this.breath - breath); this.hurt = 1; }
+  step(i: Input) {
+    const c = this.c, H = HORSE; this.t += DT; this.hurt = Math.max(0, this.hurt - DT * 2.4); this.swing = Math.max(0, this.swing - DT); this.cool -= DT; this.bump -= DT;
+    if (this.st === 'fall') { this.vy -= H.grav * DT; this.y += this.vy * DT; this.v *= 0.97; this.d += this.v * DT; return; } if (this.st !== 'ride') { this.v = Math.max(0, this.v - 7 * DT); this.d += this.v * DT; return; }
+    const air = this.y > 0, push = i.mz < -0.3 && !this.tired; let want = this.tired ? H.tired : push ? H.gallop : i.mz > 0.3 ? H.slow : H.canter; if (this.ford) { want = Math.min(want, 9); if (!air && (this.wet -= DT) < 0) { this.wet = 0.24; this.ev('splash'); } }
+    this.breath = clamp(this.breath + (push ? -H.use : i.mz > 0.3 ? H.rest * 1.5 : H.rest) * DT, 0, 100); if (this.breath <= 0 && !this.tired) { this.tired = true; this.ev('creak'); } if (this.tired && this.breath > 34) this.tired = false;
+    this.v += (want - this.v) * (1 - Math.exp(-DT * (air ? 0.4 : want > this.v ? 1.5 : 1.1))); this.vu += (clamp(i.mx, -1, 1) * 6 - this.vu) * (1 - Math.exp(-DT * (air ? 2 : 7)));
+    if (i.dodge) this.buf = 0.16; else this.buf -= DT; if (this.buf > 0 && !air) { this.vy = H.jump; this.y = 0.001; this.buf = 0; this.breath = Math.max(0, this.breath - 4); this.ev('jump'); } if (this.y > 0) { this.vy -= H.grav * DT; this.y += this.vy * DT; if (this.y <= 0) { this.y = 0; this.vy = 0; this.ev('land'); } }
+    const was = this.d; this.d += this.v * DT; this.u = clamp(this.u + this.vu * DT, -c.half + 0.4, c.half - 0.4);
+    for (const o of c.low) if (!o.hit && was < o.d && this.d >= o.d && Math.abs(this.u - o.u) < o.w) { if (o.k === 'branch') { o.hit = true; this.slowed(0.5, 8); this.ev('ouch'); } else if (this.y < o.h) { o.hit = true; this.slowed(0.38, 8); this.ev('stumble'); } }
+    for (const p of c.posts) { const dd = this.d - p.d, du = this.u - p.u, m = p.r + 0.6, q = Math.hypot(dd, du); if (q < m && this.y < 0.75) { this.u = p.u + (du < 0 ? -1 : 1) * Math.sqrt(Math.max(0, m * m - dd * dd)); if (this.bump <= 0) { this.bump = 0.8; this.slowed(0.55, 5); this.ev('bump'); } } }
+    const r = c.ravine; if (r && this.d > r[0] + 0.3 && this.d < r[1] - 0.3 && this.y <= 0) { this.st = 'fall'; this.t = 0; this.vy = 0; this.y = -0.01; this.ev('down'); return; }
+    // the pack behind: always coming, never out of sight
+    this.pack += (this.gap > 44 ? Math.max(this.v, H.pack * this.ease) : this.gap < 9 ? H.pack * this.ease * 0.95 : H.pack * this.ease) * DT; if (r) this.pack = Math.min(this.pack, r[0] - 5);
+    if (this.gap < 1.6) { this.st = 'caught'; this.t = 0; this.ev('down'); return; }
+    while (this.sent < SENT.length && this.d > SENT[this.sent][0]) { for (const s of SENT[this.sent][1]) this.riders.push({ side: s, d: this.d - 17 - (s > 0 ? 0 : 3), u: s * 4, hp: 2, st: 'come', t: 0 }); this.sent++; }
+    if (i.press && this.cool <= 0) { this.cool = 0.36; this.swing = 0.3; const hit = this.riders.filter((q) => q.st !== 'down' && q.st !== 'gone' && Math.abs(q.d - this.d) < 2.4 && Math.abs(q.u - this.u) < 3).sort((a, b) => (a.st === 'warn' ? 0 : 1) - (b.st === 'warn' ? 0 : 1) || a.t - b.t)[0]; const near = hit ?? this.riders.find((q) => q.st === 'come'); if (near) this.side = near.side; this.ev('swing'); if (hit) { hit.hp--; hit.t = Math.min(hit.t, 0.2); this.ev('thud', c.X(hit.d) + hit.u, -hit.d); if (hit.hp <= 0) { hit.st = 'down'; hit.t = 0; this.won++; this.ev('down', c.X(hit.d) + hit.u, -hit.d); } } }
+    for (const q of this.riders) { q.t += DT; if (q.st === 'down') { q.d += Math.max(0, 7 - q.t * 6) * DT; if (q.t > 3) q.st = 'gone'; continue; } if (q.st === 'gone') continue; const tu = clamp(this.u + q.side * 1.75, -c.half - 1.4, c.half + 1.4), dd = this.d - q.d; q.u += clamp(tu - q.u, -1, 1) * 5.5 * DT;
+      if (q.st === 'come') { q.d += Math.min(this.v + 5.5, this.v + dd * 1.6) * DT; if (dd < 0.7) { q.st = 'along'; q.t = 0; } } else { q.d += (this.v + clamp(dd, -1, 1) * 3) * DT; if (q.st === 'along' && q.t > 1) { q.st = 'warn'; q.t = 0; } else if (q.st === 'warn' && q.t > 0.8) { if (Math.abs(q.u - this.u) < 2.6) { this.slowed(0.62, 14); this.ev('ram'); } q.st = 'along'; q.t = -0.5; } } if (r && q.d > r[0] - 9) { q.st = 'gone'; } }
+    for (let k = this.mark + 1; k < RIDE_MARKS.length; k++) if (this.d >= RIDE_MARKS[k]) this.mark = k; const b = Math.atan(bend(c, this.d)); this.face = Math.atan2(this.vu * 0.6 + this.v * Math.tan(b), -this.v); if (this.d >= c.len - 12) { this.st = 'there'; this.t = 0; }
+  }
+}

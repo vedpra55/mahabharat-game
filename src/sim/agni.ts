@@ -9,15 +9,16 @@ import { HOUSE, WELL } from './world';
 import { Crowd } from './crowd';
 import type { Gesture } from './scene';
 /** Chapter 1, "Fire": six parts played one after another. Pure rules, no drawing. Every part can be started again on its own. */
-export const PARTS = ['race', 'fight', 'rescue', 'square', 'chase', 'cart', 'end'] as const; export type Part = (typeof PARTS)[number];
-export type Who = 'me' | 'aruna' | 'maa' | 'durjaya' | 'ugrajit' | 'guru' | 'smith' | 'healer' | 'cowherd' | 'child' | 'old';
-export interface Actor { id: Who; x: number; z: number; face: number; act: string; vx: number; vz: number; gest: Gesture; on: boolean; to: { x: number; z: number; v: number } | null; look?: { x: number; z: number } }
+export const PARTS = ['race', 'fight', 'rescue', 'square', 'chase', 'cart', 'end'] as const; /** Chapter 2, "The Search", is played by khoj.ts. */ export const PARTS2 = ['tracks', 'hunter', 'camp', 'cages', 'ride', 'hill'] as const; export const ALL = [...PARTS, ...PARTS2] as const; export type Part = (typeof ALL)[number];
+export type Named = 'me' | 'aruna' | 'maa' | 'durjaya' | 'ugrajit' | 'guru' | 'smith' | 'healer' | 'cowherd' | 'child' | 'old' | 'vanya' | 'father' | 'chief';
+/** p1, p2 and so on are people without a name. */ export type Who = Named | `p${number}`;
+export interface Actor { /** which model, for people without a name */ body?: string; id: Who; x: number; z: number; face: number; act: string; vx: number; vz: number; gest: Gesture; on: boolean; to: { x: number; z: number; v: number } | null; look?: { x: number; z: number } }
 export interface Horse { x: number; z: number; face: number; v: number; col: 'black' | 'brown'; rider: string; kid: boolean; rear: number; on: boolean }
 /** One person to save: in a burning house, under a broken cart, or lying on the road. `heavy` is how many more pushes the cart needs. */
 export interface House { who: 'healer' | 'smith' | 'cowherd' | 'child' | 'old'; kind: 'house' | 'cart' | 'road'; x: number; z: number; door: number; /** fire blocks the doorway */ fire: boolean; heavy: number; st: 'in' | 'held' | 'safe'; px: number; pz: number; roof: number }
-export interface Line { by: Who; k: Key; g?: Gesture }
+export interface Line { by: Named; k: Key; g?: Gesture }
 export interface Goal { g: Key; r: Key; n: number; of: number; at: [number, number][]; chips?: boolean[] }
-export type ChEv = { k: 'banner'; a: Key; b?: Key } | { k: 'cut' } | { k: 'line'; by: Who } | { k: 'wardrobe' } | { k: 'save' } | { k: 'over' } | { k: 'pop'; x: number; z: number; t: Key; good: boolean } | { k: 'gift'; t: Key } | { k: 'tick'; left: number } | { k: 'drop'; x: number; z: number } | { k: 'found'; p: Piece } | { k: 'sound'; s: string; x: number; z: number } | { k: 'door'; x: number; z: number; broke: boolean } | { k: 'pour' | 'roof' | 'gallop'; x: number; z: number } | RoadEv;
+export type ChEv = { k: 'banner'; a: Key; b?: Key } | { k: 'cut' } | { k: 'line'; by: Named } | { k: 'wardrobe' } | { k: 'save' } | { k: 'over' } | { k: 'pop'; x: number; z: number; t: Key; good: boolean } | { k: 'gift'; t: Key } | { k: 'tick'; left: number } | { k: 'drop'; x: number; z: number } | { k: 'found'; p: Piece } | { k: 'sound'; s: string; x: number; z: number } | { k: 'door'; x: number; z: number; broke: boolean } | { k: 'pour' | 'roof' | 'gallop' | 'sign' | 'lamp' | 'free' | 'bell'; x: number; z: number } | RoadEv;
 export interface SaveData { v: 2; part: Part; stage: number; look: Look; coins: number; med: number; iron: boolean; found: Piece[]; gifts: boolean }
 const HOUSE_AT: [House['who'], House['kind'], number, number, boolean][] = [['healer', 'house', -31.5, -16, false], ['cowherd', 'house', 31.5, -35.6, false], ['smith', 'house', 14.5, -41.4, true], ['child', 'cart', 3, -16.6, false], ['old', 'road', -24.5, 1.4, false]];
 /** Seconds to bring all five to the well, how hard the cart is, and the chapter's burning piles. */
@@ -29,33 +30,33 @@ const HOME: [number, number] = [-18.5, -12.6];
 export const HIDDEN: { p: Piece; x: number; z: number }[] = [{ p: 'wraps', x: -45, z: -10.5 }, { p: 'band', x: 28, z: -3 }];
 export const BEDS: [number, number][] = [[-14.2, -14.4], [-12.4, -12.6], [-9.4, -13.2], [-8, -14.6], [-13.2, -20.2]]; export const LATHI: [number, number] = [-29.5, -3.5]; const SQUARE: [number, number] = [2, -2];
 export class Agni {
-  sim: Sim; part: Part | 'create' | 'over' = 'create'; stage = 0; course: Course | null = null; run: Runner | null = null; cart: Cart | null = null; pace: Pacer | null = null; actors: Actor[] = []; horses: Horse[] = []; houses: House[] = []; events: ChEv[] = []; talk: { lines: Line[]; i: number; t: number; then: () => void } | null = null; cutT = -1; private next: (() => void) | null = null;
-  look: Look = fresh(); coins = 0; med = 0; iron = false; gifts = false; found: Piece[] = []; armed = false; carry: Who | '' = ''; pot = false; bridge = 1; t = 0; time = 0; quiet = 0; chips = [false, false, false]; near: { k: Key; do: () => void; n?: number; of?: number } | null = null; lostT = 0; won = false; wait: '' | 'wardrobe' = ''; tries: Partial<Record<Part, number>> = {}; easy = false; /** where the camera looks in a scene, if not at the hero */ eye: { x: number; z: number } | null = null; private burnT = 0; /** seconds left in the burning village */ clock = 0; full = CLOCK; crowd: Crowd | null = null; /** falling roof beams in the last house */ drops: { x: number; z: number; t: number }[] = []; private dropT = 0; private torchT = 0; private ran = 0; /** how far the fire on the hero's own home has grown */ homeFire = 0; flames: [number, number, number, number][] = [];
+  /** which chapter is on */ chapter = 1; sim: Sim; part: Part | 'create' | 'over' = 'create'; stage = 0; course: Course | null = null; run: Runner | null = null; cart: Cart | null = null; pace: Pacer | null = null; actors: Actor[] = []; horses: Horse[] = []; houses: House[] = []; events: ChEv[] = []; talk: { lines: Line[]; i: number; t: number; then: () => void } | null = null; cutT = -1; protected next: (() => void) | null = null;
+  look: Look = fresh(); coins = 0; med = 0; iron = false; gifts = false; found: Piece[] = []; armed = false; carry: Who | '' = ''; pot = false; bridge = 1; t = 0; time = 0; quiet = 0; chips = [false, false, false]; near: { k: Key; do: () => void; n?: number; of?: number } | null = null; lostT = 0; won = false; wait: '' | 'wardrobe' = ''; tries: Partial<Record<Part, number>> = {}; easy = false; /** where the camera looks in a scene, if not at the hero */ eye: { x: number; z: number } | null = null; protected burnT = 0; /** seconds left in the burning village */ clock = 0; full = CLOCK; crowd: Crowd | null = null; /** falling roof beams in the last house */ drops: { x: number; z: number; t: number }[] = []; protected dropT = 0; protected torchT = 0; protected ran = 0; /** how far the fire on the hero's own home has grown */ homeFire = 0; flames: [number, number, number, number][] = [];
   constructor(seed = 1, d?: any) { this.sim = new Sim(seed); this.sim.fighters.length = 1; this.sim.env.auto = false; this.sim.env.dayLength = 0; this.sim.gear.tier = [1, 1, 1, 1, 1]; if (d) this.read(d); this.stand(); }
-  private read(d: any) { this.look = readLook(d.look); const n = (x: any, a: number, b: number) => (Number.isFinite(x) ? clamp(Math.round(x), a, b) : a); this.coins = n(d.coins, 0, 99999); this.med = n(d.med, 0, 99); this.iron = d.iron === true; this.gifts = d.gifts === true; if (Array.isArray(d.found)) this.found = HIDDEN.map((h) => h.p).filter((p) => d.found.includes(p)); }
-  data(): SaveData { return { v: 2, part: this.part === 'create' ? 'race' : this.part === 'over' ? 'end' : this.part, stage: this.part === 'cart' && this.cart ? this.cart.mark : this.part === 'square' ? this.stage : 0, look: structuredClone(this.look), coins: this.coins, med: this.med, iron: this.iron, gifts: this.gifts, found: [...this.found] }; }
+  protected read(d: any) { this.look = readLook(d.look); const n = (x: any, a: number, b: number) => (Number.isFinite(x) ? clamp(Math.round(x), a, b) : a); this.coins = n(d.coins, 0, 99999); this.med = n(d.med, 0, 99); this.iron = d.iron === true; this.gifts = d.gifts === true; if (Array.isArray(d.found)) this.found = HIDDEN.map((h) => h.p).filter((p) => d.found.includes(p)); }
+  data(): SaveData { return { v: 2, part: this.part === 'create' ? 'race' : this.part === 'over' ? (this.chapter === 2 ? 'hill' : 'end') : this.part, stage: this.part === 'cart' && this.cart ? this.cart.mark : this.part === 'square' ? this.stage : 0, look: structuredClone(this.look), coins: this.coins, med: this.med, iron: this.iron, gifts: this.gifts, found: [...this.found] }; }
   // ---------- helpers ----------
   actor(id: Who) { return this.actors.find((a) => a.id === id); }
-  private add(id: Who, x: number, z: number, face = 0, act = 'idle') { const a: Actor = { id, x, z, face, act, vx: 0, vz: 0, gest: '', on: true, to: null }; this.actors = this.actors.filter((q) => q.id !== id); this.actors.push(a); return a; }
-  private horse(col: Horse['col'], x: number, z: number, face: number, rider: string, kid = false) { const h: Horse = { x, z, face, v: 0, col, rider, kid, rear: 0, on: true }; this.horses.push(h); return h; }
+  protected add(id: Who, x: number, z: number, face = 0, act = 'idle') { const a: Actor = { id, x, z, face, act, vx: 0, vz: 0, gest: '', on: true, to: null }; this.actors = this.actors.filter((q) => q.id !== id); this.actors.push(a); return a; }
+  protected horse(col: Horse['col'], x: number, z: number, face: number, rider: string, kid = false) { const h: Horse = { x, z, face, v: 0, col, rider, kid, rear: 0, on: true }; this.horses.push(h); return h; }
   /** Where the hero stands on the map, on foot, on the road or on the cart. */
   get me() { return this.cart && this.part === 'cart' ? { x: this.cart.x, z: this.cart.z, face: this.cart.face } : this.run ? { x: this.run.x, z: this.run.z, face: this.run.face } : this.sim.player; }
-  private say(lines: Line[], then: () => void = () => {}) { this.talk = { lines, i: 0, t: 0, then }; this.sim.hold = true; this.speak(); }
-  private speak() { const l = this.talk!.lines[this.talk!.i]; for (const a of this.actors) a.gest = ''; const a = this.actor(l.by); if (a) a.gest = l.g ?? ''; this.events.push({ k: 'line', by: l.by }); }
+  protected say(lines: Line[], then: () => void = () => {}) { this.talk = { lines, i: 0, t: 0, then }; this.sim.hold = true; this.speak(); }
+  protected speak() { const l = this.talk!.lines[this.talk!.i]; for (const a of this.actors) a.gest = ''; const a = this.actor(l.by); if (a) a.gest = l.g ?? ''; this.events.push({ k: 'line', by: l.by }); }
   advance() { const k = this.talk; if (!k) return; k.t = 0; if (++k.i < k.lines.length) { this.speak(); return; } this.talk = null; for (const a of this.actors) a.gest = ''; this.sim.hold = false; k.then(); }
   /** Goes to black, changes the place, comes back. */
   cut(f: () => void) { if (this.next) return; this.cutT = 0; this.next = f; }
-  private pop(x: number, z: number, t: Key, good = true) { this.events.push({ k: 'pop', x, z, t, good }); }
-  private sound(s: string, x = this.me.x, z = this.me.z) { this.events.push({ k: 'sound', s, x, z }); }
-  private clear() { this.sim.calm(); this.sim.fighters.length = 1; this.sim.loot = []; this.sim.fruit = []; this.sim.hold = false; this.sim.cover = false; this.sim.pace = 1; this.sim.sheath = false; this.actors = []; this.horses = []; this.talk = null; this.near = null; this.course = null; this.run = null; this.cart = null; this.pace = null; this.carry = ''; this.pot = false; this.eye = null; this.flames = []; this.t = 0; this.stage = 0; this.lostT = 0; this.wait = ''; this.bridge = 1; this.quiet = 0; this.crowd = null; this.drops = []; this.clock = 0; this.homeFire = 0; this.ran = 0; }
-  private road(id: RoadId) { this.course = makeCourse(id); this.sim.mode = 'life'; return this.course; }
-  private sky(h: number, w: 'clear' | 'cloudy' | 'mist' = 'clear') { this.sim.env.hour = h; this.sim.env.set(w, true); }
-  private stand() { this.clear(); this.part = 'create'; const c = this.road('race'); this.run = new Runner(c); this.sky(15.9); this.cows(); }
+  protected pop(x: number, z: number, t: Key, good = true) { this.events.push({ k: 'pop', x, z, t, good }); }
+  protected sound(s: string, x = this.me.x, z = this.me.z) { this.events.push({ k: 'sound', s, x, z }); }
+  protected clear() { this.sim.calm(); this.sim.fighters.length = 1; this.sim.loot = []; this.sim.fruit = []; this.sim.hold = false; this.sim.cover = false; this.sim.pace = 1; this.sim.sheath = false; this.actors = []; this.horses = []; this.talk = null; this.near = null; this.course = null; this.run = null; this.cart = null; this.pace = null; this.carry = ''; this.pot = false; this.eye = null; this.flames = []; this.t = 0; this.stage = 0; this.lostT = 0; this.wait = ''; this.bridge = 1; this.quiet = 0; this.crowd = null; this.drops = []; this.clock = 0; this.homeFire = 0; this.ran = 0; }
+  protected road(id: RoadId) { this.course = makeCourse(id); this.sim.mode = 'life'; return this.course; }
+  protected sky(h: number, w: 'clear' | 'cloudy' | 'mist' | 'rain' = 'clear') { this.sim.env.hour = h; this.sim.env.set(w, true); }
+  protected stand() { this.clear(); this.part = 'create'; const c = this.road('race'); this.run = new Runner(c); this.sky(15.9); this.cows(); }
   cowsAt: { x: number; z: number; face: number; id: number; v?: number }[] = [];
-  private cows() { const c = this.course!; this.cowsAt = [[-9, 6], [-5, -5.5], [2, 6.5], [9, -7], [14, 7.4], [-13, -3], [20, -8.2], [-18, 4], [26, 8]].map(([d, u], i) => ({ ...place(c, d, u), face: i * 1.9, id: i })); }
+  protected cows() { const c = this.course!; this.cowsAt = [[-9, 6], [-5, -5.5], [2, 6.5], [9, -7], [14, 7.4], [-13, -3], [20, -8.2], [-18, 4], [26, 8]].map(([d, u], i) => ({ ...place(c, d, u), face: i * 1.9, id: i })); }
   // ---------- starting each part ----------
   start(p: Part, stage = 0) {
-    this.clear(); this.part = p; this.stage = stage; this.cowsAt = []; this.armed = PARTS.indexOf(p) > 1; this.sim.hurt = this.easy ? 0.4 : 0.7; this.sim.gear.tier[4] = this.iron ? 3 : 1; this.sim.player.weapon = 4; this.events.push({ k: 'cut' }, { k: 'save' });
+    this.clear(); this.part = p; this.stage = stage; this.cowsAt = []; this.armed = ALL.indexOf(p) > 1; this.sim.hurt = this.easy ? 0.4 : 0.7; this.sim.gear.tier[4] = this.iron ? 3 : 1; this.sim.player.weapon = 4; this.events.push({ k: 'cut' }, { k: 'save' });
     switch (p) {
       case 'race': { const c = this.road('race'); this.sky(16.9); this.cows(); this.run = new Runner(c); this.run.d = 4; this.run.u = 1.3; this.pace = new Pacer(c, 4.4, -1.4); const a = this.add('aruna', this.pace.x, this.pace.z, 1.2); a.look = this.run; this.run.face = -1.2; this.say([{ by: 'aruna', k: 'race1', g: 'point' }, { by: 'aruna', k: 'race2', g: 'laugh' }], () => { this.stage = 1; this.t = 0; this.events.push({ k: 'banner', a: 'go' }); this.sound('conch'); }); break; }
       case 'fight': { this.village(18.1); this.sim.rise(-37, -2.5, 100, -1.4); this.armed = false; this.sim.sheath = true; this.add('aruna', -39, -1.6, 1.57); this.add('maa', -13.4, -18.4, -1.2, 'cower'); for (const [x, z, t] of [[-20.5, -4.6, 'r1'], [-15.5, -7.5, 'r2']] as const) { const f = this.sim.spawn('bandit', x, z, -1.57); f.tag = t; f.ai!.goal = [x, z]; f.ai!.still = true; f.hp = f.max = t === 'r1' ? 72 : 90; } this.sim.cover = true; this.say([{ by: 'me', k: 'fight1' }]); this.chips = [false, false, false]; break; }
@@ -73,17 +74,17 @@ export class Agni {
   }
   retry() { const p = this.part; if (p === 'create' || p === 'over') return; this.tries[p] = (this.tries[p] ?? 0) + 1; this.start(p, p === 'cart' ? this.cart?.mark ?? 0 : p === 'square' ? this.stage : 0); }
   // ---------- the village ----------
-  private village(h: number) { this.sky(h); this.sim.mode = 'life'; for (const [x, z, k] of [[-45, -4.6, 3], [-20, -27.5, 3], [33, -11, 3], [-25, -41.5, 2.6]] as const) this.flames.push([x, 2.4, z, k], [x + 1.6, 1.0, z + 1.9, 1.7]); for (const [x, z, k] of [[17.5, -28.8, 3], [10.5, -57.5, 3], [-28.5, 25.2, 3], [37.5, 17.5, 3], [-12.5, -41.5, 3.4]] as const) this.flames.push([x, 2.5, z, k], [x - 1.4, 1.9, z + 0.6, k * 0.7], [x + 1.4, 1.1, z + 1.9, 1.8]); for (const [x, z] of [[6, -32], [-7, -27], [-7, -32]]) this.flames.push([x, 1.5, z, 2.2], [x + 0.6, 0.3, z + 1.1, 1.3]); for (const p of PILES) this.flames.push([p.x, 0.75, p.z, 2.5], [p.x + 0.65, 0.3, p.z + 0.55, 1.7], [p.x - 0.7, 0.3, p.z + 0.4, 1.6], [p.x - 0.1, 0.1, p.z + 0.95, 1.1]); for (const [x, z, k] of GRASSFIRE) this.flames.push([x, 0, z, k], [x + 0.55, 0, z + 0.3, k * 0.7]); }
-  private people() { this.add('maa', -13.6, -10.8, 1.4); this.add('aruna', -14.6, -9.6, 1.4); }
-  private homes(done = false) { this.houses = HOUSE_AT.map(([who, kind, x, z, fire]) => ({ who, kind, x, z, door: kind !== 'house' || fire ? 0 : 3, fire, heavy: kind === 'cart' ? HEAVY : 0, st: 'in' as const, px: kind === 'house' ? x + 0.7 : x, pz: kind === 'house' ? z + 0.1 : z, roof: 0 })); if (!done) for (const h of this.houses) this.add(h.who, h.px, h.pz, h.kind === 'cart' ? 0.3 : 0, h.kind === 'road' ? 'lie' : 'cower'); }
+  protected village(h: number) { this.sky(h); this.sim.mode = 'life'; for (const [x, z, k] of [[-45, -4.6, 3], [-20, -27.5, 3], [33, -11, 3], [-25, -41.5, 2.6]] as const) this.flames.push([x, 2.4, z, k], [x + 1.6, 1.0, z + 1.9, 1.7]); for (const [x, z, k] of [[17.5, -28.8, 3], [10.5, -57.5, 3], [-28.5, 25.2, 3], [37.5, 17.5, 3], [-12.5, -41.5, 3.4]] as const) this.flames.push([x, 2.5, z, k], [x - 1.4, 1.9, z + 0.6, k * 0.7], [x + 1.4, 1.1, z + 1.9, 1.8]); for (const [x, z] of [[6, -32], [-7, -27], [-7, -32]]) this.flames.push([x, 1.5, z, 2.2], [x + 0.6, 0.3, z + 1.1, 1.3]); for (const p of PILES) this.flames.push([p.x, 0.75, p.z, 2.5], [p.x + 0.65, 0.3, p.z + 0.55, 1.7], [p.x - 0.7, 0.3, p.z + 0.4, 1.6], [p.x - 0.1, 0.1, p.z + 0.95, 1.1]); for (const [x, z, k] of GRASSFIRE) this.flames.push([x, 0, z, k], [x + 0.55, 0, z + 0.3, k * 0.7]); }
+  protected people() { this.add('maa', -13.6, -10.8, 1.4); this.add('aruna', -14.6, -9.6, 1.4); }
+  protected homes(done = false) { this.houses = HOUSE_AT.map(([who, kind, x, z, fire]) => ({ who, kind, x, z, door: kind !== 'house' || fire ? 0 : 3, fire, heavy: kind === 'cart' ? HEAVY : 0, st: 'in' as const, px: kind === 'house' ? x + 0.7 : x, pz: kind === 'house' ? z + 0.1 : z, roof: 0 })); if (!done) for (const h of this.houses) this.add(h.who, h.px, h.pz, h.kind === 'cart' ? 0.3 : 0, h.kind === 'road' ? 'lie' : 'cower'); }
   /** Saved people rest at the well; the healer looks after the old man. */
-  private beds() { const old = this.houses.find((h) => h.who === 'old')?.st === 'safe'; this.houses.forEach((h, i) => { if (h.st !== 'safe') return; const [x, z] = h.who === 'healer' && old ? [-12, -20.6] : BEDS[i]; this.add(h.who, x, z, h.who === 'healer' && old ? -1.3 : 1.2, h.who === 'old' ? 'lie' : h.who === 'healer' && old ? 'tend' : 'sit'); }); }
+  protected beds() { const old = this.houses.find((h) => h.who === 'old')?.st === 'safe'; this.houses.forEach((h, i) => { if (h.st !== 'safe') return; const [x, z] = h.who === 'healer' && old ? [-12, -20.6] : BEDS[i]; this.add(h.who, x, z, h.who === 'healer' && old ? -1.3 : 1.2, h.who === 'old' ? 'lie' : h.who === 'healer' && old ? 'tend' : 'sit'); }); }
   /** Where the hero must go for someone: the doorway, the cart or the road. */
-  private at(h: House): [number, number] { return [h.x, h.kind === 'house' ? h.z + HOUSE.d : h.z]; }
-  private rescue(again = false) { this.homes(); this.stage = 0; this.full = this.clock = this.easy ? CLOCK * 1.5 : CLOCK; this.crowd = new Crowd((this.tries.rescue ?? 0) + 1); this.crowd.piles = PILES; this.cowsAt = this.crowd.cows; this.homeFire = 0; this.drops = []; this.leaving = false; const go = () => { this.stage = 1; this.t = 0; this.torchT = 0; this.ran = 0; this.events.push({ k: 'banner', a: 'b_save', b: 'b_time' }); this.sound('conch'); }; if (again) go(); else this.say([{ by: 'maa', k: 'save1', g: 'fear' }, { by: 'me', k: 'save2' }], go); }
+  protected at(h: House): [number, number] { return [h.x, h.kind === 'house' ? h.z + HOUSE.d : h.z]; }
+  protected rescue(again = false) { this.homes(); this.stage = 0; this.full = this.clock = this.easy ? CLOCK * 1.5 : CLOCK; this.crowd = new Crowd((this.tries.rescue ?? 0) + 1); this.crowd.piles = PILES; this.cowsAt = this.crowd.cows; this.homeFire = 0; this.drops = []; this.leaving = false; const go = () => { this.stage = 1; this.t = 0; this.torchT = 0; this.ran = 0; this.events.push({ k: 'banner', a: 'b_save', b: 'b_time' }); this.sound('conch'); }; if (again) go(); else this.say([{ by: 'maa', k: 'save1', g: 'fear' }, { by: 'me', k: 'save2' }], go); }
   get savedN() { return this.houses.filter((h) => h.st === 'safe').length; }
-  private ally(x: number, z: number) { const d = this.sim.spawn('guard', x, z, 1.4); d.ai!.goal = [...SQUARE]; d.hp = d.max = 260; return d; }
-  private brawl(stage: number) {
+  protected ally(x: number, z: number) { const d = this.sim.spawn('guard', x, z, 1.4); d.ai!.goal = [...SQUARE]; d.hp = d.max = 260; return d; }
+  protected brawl(stage: number) {
     this.stage = stage; this.sim.tokens = 1; const put = (k: 'bandit' | 'shield', x: number, z: number, hp: number, late = 0) => this.sim.waves.push({ kind: k, at: late, x, z, goal: [...SQUARE], tag: 'sq', tough: hp, rush: 0.8 } as any);
     if (stage === 0) { put('bandit', 6, -5, 1.5); put('bandit', 8, 3, 1.5, 1); put('bandit', 3, -14, 1.7, 6); } else { this.sim.tokens = 2; put('shield', 3, -17, 1.4); put('bandit', 1, -20, 1.6, 0.6); put('bandit', 14, -2, 1.8, 6); } this.sim.cover = false;
   }
@@ -103,17 +104,21 @@ export class Agni {
   get busy() { return !this.talk && this.cutT < 0 && !this.wait && this.goal() !== null; }
   use() { if (this.near && !this.talk && this.cutT < 0) { this.near.do(); this.near = null; } }
   heal() { const p = this.sim.player; if (this.med > 0 && !this.run && !this.cart && p.hp < p.max && p.st !== 'dead') { this.med--; p.hp = Math.min(p.max, p.hp + 50); this.sim.events.push({ k: 'heal', x: p.x, z: p.z } as Ev); return true; } return false; }
+  /** The clock the player sees, if this part runs against time. */
+  timer(): { left: number; full: number; k: Key } | null { return this.part === 'rescue' && !this.course && (this.stage === 1 || this.stage === 8) && this.savedN < 5 ? { left: this.clock, full: this.full, k: 'time' } : null; }
+  /** True while the health bars matter. */
+  get fights() { return !this.course && (this.part === 'fight' || this.part === 'rescue' || this.part === 'square') && this.armed; }
   // ---------- tick ----------
   step(i: Input) {
     this.time += DT; if (this.cutT >= 0) { this.cutT += DT; if (this.next && this.cutT >= 0.45) { const f = this.next; this.next = null; f(); } if (this.cutT >= 0.95) this.cutT = -1; if (this.cutT >= 0 && this.cutT < 0.5) i = still(i); }
     const talking = !!this.talk; if (this.talk) { const k = this.talk; k.t += DT; if ((i.dodge && k.t > (k.i ? 0.25 : 0.6)) || k.t > HOLD) this.advance(); } if (talking || this.wait) i = still(i); else if (i.go) this.use(); this.t += DT;
     if (this.course) { this.sim.env.step(DT); this.onRoad(i); } else this.inVillage(i, talking); this.walkers();
   }
-  private walkers() {
+  protected walkers() {
     for (const a of this.actors) { if (a.to) { const dx = a.to.x - a.x, dz = a.to.z - a.z, d = Math.hypot(dx, dz); if (d < 0.25) { a.to = null; a.vx = a.vz = 0; a.act = 'idle'; } else { a.vx = (dx / d) * a.to.v; a.vz = (dz / d) * a.to.v; a.x += a.vx * DT; a.z += a.vz * DT; if (!this.course) resolve(a, 0.35); a.face = turn(a.face, Math.atan2(dx, dz), 9 * DT); a.act = 'walk'; } } else if (a.look && !a.to && a.act !== 'walk') a.face = turn(a.face, Math.atan2(a.look.x - a.x, a.look.z - a.z), 4 * DT); }
     for (const h of this.horses) if (h.rear > 0) h.rear = Math.max(0, h.rear - DT);
   }
-  private onRoad(i: Input) {
+  protected onRoad(i: Input) {
     const c = this.course!, r = this.run, P = this.pace;
     if (this.part === 'create') return;
     if (this.part === 'race' && r && P) {
@@ -134,9 +139,9 @@ export class Agni {
     }
     if (this.part === 'end') { if (this.stage === 5 && this.t > 3.4) { this.stage = 6; const g = this.actor('guru')!; g.look = this.run!; this.say([{ by: 'guru', k: 'go1', g: 'point' }], () => { this.stage = 7; this.t = 0; }); } else if (this.stage === 7) { const m = this.actor('me'); void m; this.bow = Math.min(1, this.t / 0.5); if (this.t > 1.9) { this.stage = 8; this.cut(() => { this.part = 'over'; this.events.push({ k: 'over' }, { k: 'save' }); }); } } }
   }
-  private far: { x: number; z: number } | null = null; private lastMark = 0; private hoof = 0; /** the hero folds both hands to the Guru */ bow = 0;
-  private gallop(v: number, x: number, z: number) { this.hoof += DT * v; if (this.hoof > 2.3) { this.hoof = 0; this.events.push({ k: 'gallop', x, z }); } }
-  private inVillage(i: Input, talking: boolean) {
+  protected far: { x: number; z: number } | null = null; protected lastMark = 0; protected hoof = 0; /** the hero folds both hands to the Guru */ bow = 0;
+  protected gallop(v: number, x: number, z: number) { this.hoof += DT * v; if (this.hoof > 2.3) { this.hoof = 0; this.events.push({ k: 'gallop', x, z }); } }
+  protected inVillage(i: Input, talking: boolean) {
     const s = this.sim, p = s.player, from = s.events.length, pressed = i; if (this.stage === 8) i = still(i); if (this.pot && i.press && !talking && this.houses.some((h) => h.door > 0 && Math.hypot(h.x - p.x, h.z + HOUSE.d - p.z) < 2.7)) this.pot = false; const thrown = this.pot && i.press && !talking ? 4.6 : 2.7; if (this.carry || this.pot || !this.armed) { i = { ...i, attack: false, press: false, block: false, dodge: this.armed ? false : i.dodge, weapon: -1 }; } i.weapon = -1; i.sheath = false; if (this.armed && s.sheath && !this.carry && !this.pot) s.sheath = false; if (this.carry || this.pot) s.sheath = true; s.pace = this.carry ? 0.8 : this.pot ? 0.92 : 1; const oz = p.z; s.step(i);
     for (const e of s.events.slice(from)) { if (e.k === 'loot' && e.what === 'coin') this.coins += e.n; if (e.k === 'swing' && e.f === p.id) this.knock(e.a); if (e.k === 'hit' && e.by === p.id) this.chips[0] = true; if ((e.k === 'block' || e.k === 'parry') && e.f === p.id) this.chips[1] = true; if (e.k === 'dodge') this.chips[2] = true; }
     if (this.crowd) { this.crowd.step(p); this.cowsAt = this.crowd.cows; for (const [x, z] of this.crowd.thrown) { this.events.push({ k: 'pour', x, z }); let b: [number, number, number, number] | null = null, d = 7; for (const f of this.flames) { const q = Math.hypot(f[0] - x, f[2] - z); if (q < d) { d = q; b = f; } } if (b && b[3] > 1.2) b[3] -= 0.12; } for (const o of PILES) { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz) || 1, r = o.r + 0.4; if (d < r) { const side = Math.sign(dx * p.vz - dz * p.vx) || 1; p.x = o.x + (dx / d) * r - (dz / d) * 0.035 * side; p.z = o.z + (dz / d) * r + (dx / d) * 0.035 * side; resolve(p, p.radius); } } }
@@ -149,11 +154,11 @@ export class Agni {
     if (this.part === 'rescue') this.saving(oz, talking, pressed, thrown);
     if (this.part === 'square') this.square();
   }
-  private wake(tag: string) { const f = this.sim.fighters.find((q) => q.tag === tag); if (f?.ai) { f.ai.alert = true; f.ai.still = false; f.ai.cool = 0.9; this.sim.events.push({ k: 'alert', f: f.id }); } }
-  private finds() { const p = this.sim.player; for (const h of HIDDEN) if (!this.found.includes(h.p) && Math.hypot(p.x - h.x, p.z - h.z) < 1.4) { this.found.push(h.p); gain(this.look, h.p, true); this.events.push({ k: 'found', p: h.p }); } }
+  protected wake(tag: string) { const f = this.sim.fighters.find((q) => q.tag === tag); if (f?.ai) { f.ai.alert = true; f.ai.still = false; f.ai.cool = 0.9; this.sim.events.push({ k: 'alert', f: f.id }); } }
+  protected finds() { const p = this.sim.player; for (const h of HIDDEN) if (!this.found.includes(h.p) && Math.hypot(p.x - h.x, p.z - h.z) < 1.4) { this.found.push(h.p); gain(this.look, h.p, true); this.events.push({ k: 'found', p: h.p }); } }
   /** A blow near a shut door counts against the door. */
-  private knock(a: string) { const p = this.sim.player; for (const h of this.houses) if (h.door > 0) { const dx = h.x - p.x, dz = h.z + HOUSE.d - p.z; if (Math.hypot(dx, dz) < 2.7 && Math.abs(wrap(Math.atan2(dx, dz) - p.face)) < 1.2) { h.door = Math.max(0, h.door - (/H$/.test(a) ? 3 : 1)); this.events.push({ k: 'door', x: h.x, z: h.z + HOUSE.d, broke: h.door === 0 }); } } }
-  private saving(oz: number, talking: boolean, press: Input, throwAt = 2.7) {
+  protected knock(a: string) { const p = this.sim.player; for (const h of this.houses) if (h.door > 0) { const dx = h.x - p.x, dz = h.z + HOUSE.d - p.z; if (Math.hypot(dx, dz) < 2.7 && Math.abs(wrap(Math.atan2(dx, dz) - p.face)) < 1.2) { h.door = Math.max(0, h.door - (/H$/.test(a) ? 3 : 1)); this.events.push({ k: 'door', x: h.x, z: h.z + HOUSE.d, broke: h.door === 0 }); } } }
+  protected saving(oz: number, talking: boolean, press: Input, throwAt = 2.7) {
     const s = this.sim, p = s.player, well = Math.hypot(p.x - WELL[0], p.z - WELL[1]); this.burnT -= DT; const aruna = this.actor('aruna'), maa = this.actor('maa'); if (this.stage === 1 && this.t < 0.1) { if (aruna) aruna.to = { x: -14.6, z: -9.6, v: 4 }; if (maa) { maa.look = undefined; maa.to = { x: -13.6, z: -10.8, v: 4 }; } }
     const live = !talking && this.stage === 1 && !this.leaving; if (live) { this.runs(); const was = this.clock; this.clock = Math.max(0, was - DT); if (Math.ceil(was) !== Math.ceil(this.clock) && this.clock < 30) this.events.push({ k: 'tick', left: Math.ceil(this.clock) }); if (this.clock <= 0) { this.stage = 8; this.t = 0; this.drops = []; this.events.push({ k: 'banner', a: 'b_late', b: 'b_again' }); this.sound('lost'); return; } }
     if (this.homeFire > 0 && this.homeFire < 1) { this.homeFire = Math.min(1, this.homeFire + DT / 4); this.flames.slice(-HOMEFIRE.length).forEach((f, i) => { f[3] = HOMEFIRE[i][3] * this.homeFire; }); }
@@ -176,16 +181,16 @@ export class Agni {
     if (this.stage === 1 && this.leaving) { this.leaving = false; for (const f of s.fighters) if (f.tag === 'torch') f.gone = 9; this.drops = []; const d = this.ally(-7.4, -12.4); d.ai!.goal = [-8, -13]; d.face = -2.4; this.say([{ by: 'durjaya', k: 'square1', g: 'point' }], () => { this.stage = 2; d.ai!.goal = [-2.5, -3.5]; this.events.push({ k: 'save' }); }); }
     if (this.stage === 2 && Math.hypot(p.x - SQUARE[0], p.z - SQUARE[1]) < 8.5) { this.part = 'square'; p.hp = p.max; this.events.push({ k: 'save' }); s.stats.kills = 0; this.brawl(0); }
   }
-  private leaving = false;
+  protected leaving = false;
   /** Two raiders run through with torches, and cows break out. Hit both raiders in time and the hero's home does not burn. */
-  private runs() {
+  protected runs() {
     const s = this.sim, el = this.t, C = this.crowd!; this.torchT += DT;
     if (this.ran === 0 && el > 5) { this.ran = 1; C.stampede([-41, -9], [[-22, -5.5], [-3, -14.5], [1.5, -24], [1, -38], [0, -52]]); } if (this.ran === 2 && el > 42) { this.ran = 3; C.stampede([41, -1], [[16, 1], [-1, -4], [-20, -6], [-33, -4], [-39, 8]]); }
     if (this.ran === 1 && el > 11) { this.ran = 2; for (const k of [0, 1]) { const f = s.spawn('bandit', 1 + k * 1.6, -29 - k * 2.2, 3); f.tag = 'torch'; f.hp = f.max = 42; f.ai!.leave = true; f.ai!.goal = [HOME[0] + 1 + k, HOME[1] + 4.4]; } this.sound('alert', 1, -29); }
     const T = s.fighters.filter((f) => f.tag === 'torch'); for (const f of T) if (f.st !== 'dead' && f.ai!.goal[0] > -30 && Math.hypot(f.x - f.ai!.goal[0], f.z - f.ai!.goal[1]) < 4.6) { f.ai!.goal = [-62, -24]; if (!this.homeFire) { this.homeFire = 0.02; for (const [a, b, c] of HOMEFIRE) this.flames.push([HOME[0] + a, b, HOME[1] + c, 0.06]); this.events.push({ k: 'thud', x: HOME[0], z: HOME[1] + 2.4 } as ChEv); } }
     if (this.ran >= 2 && this.ran < 9 && T.length === 2 && T.every((f) => f.st === 'dead') && !this.homeFire) { this.homeFire = -1; this.pop(s.player.x, s.player.z, 'stopped'); this.sound('cleared'); }
   }
-  private square() {
+  protected square() {
     const s = this.sim, p = s.player; for (const h of this.houses) if (h.kind === 'house') h.roof = Math.min(1, h.roof + DT / 1.2); if (this.stage < 2) { for (const f of s.fighters) if (f.tag === 'sq' && f.ai && !f.ai.alert && f.st !== 'dead') f.ai.alert = true; if (!s.waves.length && !s.foes().length) { if (this.stage === 0) { this.brawl(1); p.hp = Math.min(p.max, p.hp + 35); this.events.push({ k: 'save' }); this.sound('conch', 3, -30); } else { this.stage = 2; this.t = 0; this.sound('cleared'); const a = this.actor('aruna')!; a.look = undefined; a.to = { x: p.x + (p.x > 3 ? -1.8 : 1.8), z: p.z + 0.6, v: 5.6 }; if (Math.hypot(a.x - a.to.x, a.z - a.to.z) > 9) { const q = Math.atan2(a.x - a.to.x, a.z - a.to.z); a.x = a.to.x + Math.sin(q) * 9; a.z = a.to.z + Math.cos(q) * 9; } } } return; }
     const a = this.actor('aruna')!, h = this.horses[0]; s.hold = true; p.vx *= 0.8; p.vz *= 0.8;
     if (this.stage === 2 && ((!a.to && this.t > 0.5) || this.t > 3)) { a.to = null; a.act = 'idle'; a.look = p; this.stage = 3; this.say([{ by: 'aruna', k: 'taken1', g: 'laugh' }], () => { this.stage = 4; this.t = 0; s.hold = true; const k = this.horse('black', a.x + 3, a.z - 34, 0, 'ugrajit'); k.v = 12; this.sound('neigh', a.x, a.z); }); }
@@ -195,5 +200,5 @@ export class Agni {
 }
 /** Flames that grow on the hero's own home: place from its middle, and size. */
 const HOMEFIRE: [number, number, number, number][] = [[-1.6, 3.7, 0.4, 2.7], [0, 4.1, 0.3, 3.4], [1.5, 3.8, 0.4, 2.8], [-2.4, 2.7, 2.1, 1.8], [2.3, 2.7, 2.2, 1.9], [0.2, 2.8, 2.6, 1.7]];
-const still = (i: Input): Input => ({ ...i, mx: 0, mz: 0, attack: false, press: false, block: false, dodge: false, weapon: -1, go: false, skip: false, sheath: false });
+export const still = (i: Input): Input => ({ ...i, mx: 0, mz: 0, attack: false, press: false, block: false, dodge: false, weapon: -1, go: false, skip: false, sheath: false });
 void RACE_LEN;

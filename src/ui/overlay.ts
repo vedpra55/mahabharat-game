@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import type { View } from '../render/view'; import type { Agni } from '../sim/agni'; import { FOES } from '../sim/data'; import { clamp } from '../sim/rng'; import { t } from '../text';
+import type { View } from '../render/view'; import type { Khoj } from '../sim/khoj'; import { FOES } from '../sim/data'; import { clamp } from '../sim/rng'; import { t } from '../text';
 const DARK = 'rgba(36,10,8,.85)';
 /** Things that float over the world: health bars, numbers, warnings, and the way to the goal. */
 export class Overlay {
   c: CanvasRenderingContext2D; v = new THREE.Vector3(); shown = new Map<number, number>(); alerts = new Map<number, number>();
-  constructor(private el: HTMLCanvasElement, private view: View, private g: Agni) { this.c = el.getContext('2d')!; }
-  reset(g: Agni) { this.g = g; this.shown.clear(); this.alerts.clear(); }
+  constructor(private el: HTMLCanvasElement, private view: View, private g: Khoj) { this.c = el.getContext('2d')!; }
+  reset(g: Khoj) { this.g = g; this.shown.clear(); this.alerts.clear(); }
   private word(s: string, x: number, y: number, px: number, col: string, line = 5, font = '"Yatra One", serif') { const c = this.c; c.font = `${px}px ${font}`; c.strokeStyle = DARK; c.lineWidth = line; c.fillStyle = col; c.strokeText(s, x, y); c.fillText(s, x, y); }
   private dart(x: number, y: number, a: number, col: string, k = 1) { const c = this.c; c.save(); c.translate(x, y); c.rotate(a); c.scale(k, k); c.fillStyle = col; c.strokeStyle = DARK; c.lineWidth = 3; c.beginPath(); c.moveTo(14, 0); c.lineTo(-8, -10); c.lineTo(-3, 0); c.lineTo(-8, 10); c.closePath(); c.stroke(); c.fill(); c.restore(); }
   /** Arrows to where the player should go. Only the places that matter now. */
@@ -21,10 +21,10 @@ export class Overlay {
     if (!g.course) for (const f of sim.fighters) if (f.team === 1 && f.st !== 'dead') {
       const s = view.was.get(f), x = s?.x ?? f.x, z = s?.z ?? f.z; view.project(x, view.ground(x, z) + 2.45, z, v); const sx = v.x, sy = v.y, off = sx < 20 || sx > w - 20 || sy < 20 || sy > h - 20; if (!f.ai?.alert && f.hp >= f.max) continue; if (g.talk) continue;
       if (off) { this.dart(clamp(sx, 34, w - 34), clamp(sy, 34, h - 34), Math.atan2(sy - h / 2, sx - w / 2), f.st === 'wind' ? '#ffd24a' : '#e8482a'); continue; }
-      const lag = this.shown.get(f.id) ?? f.hp, nl = lag + (f.hp - lag) * (1 - Math.exp(-dt * 6)); this.shown.set(f.id, nl); const bw = f.kind === 'shield' ? 58 : 46; c.fillStyle = 'rgba(36,10,8,.78)'; c.fillRect(sx - bw / 2 - 2, sy - 2, bw + 4, 9); c.fillStyle = '#ffd9a0'; c.fillRect(sx - bw / 2, sy, (bw * Math.max(0, nl)) / f.max, 5); c.fillStyle = '#e8482a'; c.fillRect(sx - bw / 2, sy, (bw * Math.max(0, f.hp)) / f.max, 5); if (f.kind === 'shield') { c.fillStyle = 'rgba(36,10,8,.78)'; c.fillRect(sx - bw / 2 - 2, sy + 7, bw + 4, 5); c.fillStyle = '#f0b437'; c.fillRect(sx - bw / 2, sy + 7, bw * clamp(f.guard / FOES.shield.guard!, 0, 1), 3); }
+      const lag = this.shown.get(f.id) ?? f.hp, nl = lag + (f.hp - lag) * (1 - Math.exp(-dt * 6)); this.shown.set(f.id, nl); const bw = f.kind === 'sardar' ? 120 : f.kind === 'shield' ? 58 : 46; c.fillStyle = 'rgba(36,10,8,.78)'; c.fillRect(sx - bw / 2 - 2, sy - 2, bw + 4, 9); c.fillStyle = '#ffd9a0'; c.fillRect(sx - bw / 2, sy, (bw * Math.max(0, nl)) / f.max, 5); c.fillStyle = '#e8482a'; c.fillRect(sx - bw / 2, sy, (bw * Math.max(0, f.hp)) / f.max, 5); if (f.kind === 'shield') { c.fillStyle = 'rgba(36,10,8,.78)'; c.fillRect(sx - bw / 2 - 2, sy + 7, bw + 4, 5); c.fillStyle = '#f0b437'; c.fillRect(sx - bw / 2, sy + 7, bw * clamp(f.guard / FOES.shield.guard!, 0, 1), 3); }
       if (f.st === 'stagger' && f.dur > 1) this.word(t('open'), sx, sy - 7, 17, '#ffe08a', 4); const al = (this.alerts.get(f.id) ?? 0) - dt; if (al > 0) { this.alerts.set(f.id, al); this.word('!', sx, sy - 10, Math.round(30 * (al > 0.8 ? (1 - al) / 0.2 : 1)), '#ffcf3a', 6); }
     }
-    for (const f of view.floats) { view.project(f.x, f.y + f.t * 1.1, f.z, v); if (v.z > 1) continue; const k = f.t < 0.1 ? 0.6 + f.t * 6 : 1.2 - Math.min(0.2, (f.t - 0.1) * 2); c.globalAlpha = f.t > 0.7 ? 1 - (f.t - 0.7) / 0.35 : 1; this.word(f.text, clamp(v.x, 130, w - 130), v.y, (f.big ? 27 : 20) * k, f.col); } c.globalAlpha = 1;
+    for (const f of this.g.talk ? [] : view.floats) { view.project(f.x, f.y + f.t * 1.1, f.z, v); if (v.z > 1 || v.x < -20 || v.x > w + 20) continue; const k = f.t < 0.1 ? 0.6 + f.t * 6 : 1.2 - Math.min(0.2, (f.t - 0.1) * 2); c.globalAlpha = f.t > 0.7 ? 1 - (f.t - 0.7) / 0.35 : 1; this.word(f.text, clamp(v.x, 130, w - 130), v.y, (f.big ? 27 : 20) * k, f.col); } c.globalAlpha = 1;
     for (const id of this.alerts.keys()) if (!sim.byId(id)) { this.alerts.delete(id); this.shown.delete(id); }
   }
 }

@@ -1,8 +1,8 @@
 /** What the hero looks like and owns. Pure data: the same object is saved, tested and drawn. */
 export const SLOTS = ['head', 'upper', 'armour', 'dhoti', 'arms', 'feet'] as const; export type Slot = (typeof SLOTS)[number];
-export type Piece = 'torn' | 'dhoti' | 'upper' | 'leather' | 'band' | 'turban' | 'wraps' | 'bracers' | 'sandals';
+export type Piece = 'torn' | 'dhoti' | 'upper' | 'leather' | 'band' | 'turban' | 'wraps' | 'bracers' | 'sandals' | 'cloak';
 /** Where each piece goes, whether it can be dyed, and its first colour. */
-export const PIECES: Record<Piece, { slot: Slot; dye: boolean; col: number }> = { torn: { slot: 'dhoti', dye: true, col: 1 }, dhoti: { slot: 'dhoti', dye: true, col: 0 }, upper: { slot: 'upper', dye: true, col: 2 }, leather: { slot: 'armour', dye: false, col: 0 }, band: { slot: 'head', dye: true, col: 3 }, turban: { slot: 'head', dye: true, col: 2 }, wraps: { slot: 'arms', dye: true, col: 1 }, bracers: { slot: 'arms', dye: false, col: 0 }, sandals: { slot: 'feet', dye: false, col: 0 } };
+export const PIECES: Record<Piece, { slot: Slot; dye: boolean; col: number }> = { torn: { slot: 'dhoti', dye: true, col: 1 }, dhoti: { slot: 'dhoti', dye: true, col: 0 }, upper: { slot: 'upper', dye: true, col: 2 }, leather: { slot: 'armour', dye: false, col: 0 }, band: { slot: 'head', dye: true, col: 3 }, turban: { slot: 'head', dye: true, col: 2 }, wraps: { slot: 'arms', dye: true, col: 1 }, bracers: { slot: 'arms', dye: false, col: 0 }, sandals: { slot: 'feet', dye: false, col: 0 }, /** a raider's cloak: guards must come close to know you */ cloak: { slot: 'upper', dye: false, col: 0 } };
 export const DYES = ['#f3e6c8', '#b9a37e', '#e8761e', '#b3261c', '#e5aa2b', '#3f7a3a', '#1f6f86', '#2c4488', '#6a2f7a', '#3a2c28'];
 export const SKINS = ['#d3a583', '#bd8a66', '#a5714e', '#86583b', '#67422c', '#4b3022'], HAIRS = ['#1a100c', '#38200f', '#6a4526', '#8c8378'];
 export const COUNT = { face: 3, skin: SKINS.length, hair: 5, hairc: HAIRS.length, beard: 4, tilak: 4 }; export type Trait = keyof typeof COUNT;

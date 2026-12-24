@@ -203,6 +203,9 @@ if __name__=='__main__':
        'yatri':dict(calm=True,skin='#b27a50',sari='#8f9bb8',hem='#5a2030',sash='#d9d2c0',blouse='#4a3a5e',head='bun',must=False,upper='#8f9bb8',bulk=.84,jewel=False),
        'vanik':dict(calm=True,skin='#a86d44',dhoti='#fff1d2',hem='#1f7a78',sash='#d99a1c',head='turban',must=True,upper='#1f7a78',bulk=1.02,beard=.05),
        'nayak':dict(skin='#8a5432',dhoti='#2e2436',hem='#c9a545',sash='#b3261c',head='helm',armor='#5a6472',jewel=True,must=True,beard=.09,bracer='#5a6472',bulk=1.16),
+       'vanya':dict(calm=True,skin='#7d4a2c',sari='#5a7a34',hem='#d98a2c',sash='#f0b83c',blouse='#e0701f',head='bun',must=False,upper='#f0b83c',bulk=.84,jewel=False,hemy=.42,quiver=True,bracer='#5c3018'),
+       'father':dict(calm=True,skin='#86512f',hair='#8f857a',dhoti='#8a7a56',hem='#4a3a26',sash='#6b7a3a',head='long',jewel=False,must=True,beard=.1,upper='#6b7a3a',bulk=1.0),
+       'sardar':dict(skin='#7a4628',dhoti='#4a1a1c',hem='#d9a02a',sash='#d9a02a',head='long',armor='#7a4a24',jewel=True,must=True,beard=.16,bracer=BRONZE,bulk=1.34,face_paint='#d1331f'),
        'aruna':dict(calm=True,skin='#b06f42',dhoti='#f2c14a',hem='#c5321f',sash='#d8481f',head='boy',must=False,jewel=False,bulk=.84,amulet=True),
        'child':dict(calm=True,skin='#a8693f',sari='#ffb02e',hem='#d62b5a',sash='#d62b5a',blouse='#d62b5a',head='bare',tuft=True,must=False,bulk=.86,jewel=False,hemy=.3)}
     only=os.environ.get('ONLY')

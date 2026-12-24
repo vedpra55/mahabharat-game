@@ -68,8 +68,8 @@ const TERRAIN = /* glsl */ `
  vec3 grass=mix(vec3(.105,.215,.035),vec3(.30,.37,.055),smoothstep(.3,.72,n1));grass=mix(grass,vec3(.44,.38,.09),smoothstep(.55,.85,fbm(vW.xz*.045+31.))*.65);grass*=.78+.44*n2;
  vec3 earth=mix(vec3(.35,.215,.11),vec3(.49,.33,.18),n2)*(.86+.28*n3);vec3 sand=mix(vec3(.60,.42,.22),vec3(.74,.56,.33),n2);
  vec3 c=mix(grass,earth,path);c=mix(c,sand,beach);float r=length(vW.xz);
- float yard=1.-smoothstep(10.4,10.9,r);c=mix(c,mix(vec3(.46,.31,.17),vec3(.60,.43,.25),n2)*(.9+.2*n3),yard);
- { // rice-flour mandala on the practice yard
+ float yard=(1.-smoothstep(10.4,10.9,r))*(1.-vMask.z);c=mix(c,mix(vec3(.46,.31,.17),vec3(.60,.43,.25),n2)*(.9+.2*n3),yard);
+ if(vMask.z<.5){ // rice-flour mandala on the practice yard
   float a=atan(vW.x,vW.z),worn=smoothstep(.25,.6,fbm(vW.xz*.8+4.)),w=0.;
   w+=1.-smoothstep(.05,.09,abs(r-10.2));w+=1.-smoothstep(.03,.06,abs(r-9.85));w+=1.-smoothstep(.03,.06,abs(r-4.6));
   float pet=abs(sin(a*8.));w+=1.-smoothstep(.04,.085,abs(r-(5.1+1.35*pow(pet,.55))));float p2=abs(cos(a*4.));w+=1.-smoothstep(.035,.075,abs(r-(1.5+2.2*pow(p2,.6))));w+=1.-smoothstep(.04,.07,abs(r-1.25));

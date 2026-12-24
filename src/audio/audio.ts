@@ -1,7 +1,7 @@
 import type { Env } from '../sim/env';
 import { phaseOf } from '../sim/env';
 import { clamp } from '../sim/rng';
-/** Almost every sound is made here by code. Only voices, cows and crackling wood are short recordings (sounds/CREDITS.md). */
+/** Music, weapons and steps are made here by code. Voices, animals, horns and the sounds of a place are short recordings (sounds/CREDITS.md). */
 const RAGA: Record<string, number[]> = { Dawn: [0, 1, 4, 5, 7, 8, 11, 12, 13, 16], Morning: [0, 2, 4, 7, 9, 12, 14, 16], Day: [0, 2, 5, 7, 10, 12, 14, 17], Evening: [0, 2, 4, 6, 7, 9, 11, 12, 14, 16], Dusk: [0, 1, 4, 6, 7, 8, 11, 12, 13, 16], Night: [0, 3, 5, 8, 10, 12, 15, 17], Rain: [0, 2, 5, 7, 10, 11, 12, 14, 17] };
 const SA = 138.6;
 export class Sound {
@@ -15,6 +15,7 @@ export class Sound {
   clips = new Map<string, AudioBuffer[]>(); private lastClip = ''; private live = 0; private beds: Record<string, GainNode> = {};
   /** Recordings load after the game is on screen. Without them the game still plays. */
   async load(url: string) { try { const r = await fetch(url); if (!r.ok) return; const d = (await r.json()) as Record<string, string>; for (const [n, b] of Object.entries(d)) try { const a = await this.ctx.decodeAudioData(Uint8Array.from(atob(b), (c) => c.charCodeAt(0)).buffer), k = n.replace(/\d+$/, ''); (this.clips.get(k) ?? this.clips.set(k, []).get(k)!).push(a); } catch { /* one bad clip is no loss */ } } catch { /* no recordings */ } }
+  has(k: string) { return !!this.clips.get(k)?.length; }
   /** A voice or an animal: how loud, how far left or right, how high. */
   voice(k: string, v = 1, pan = 0, pitch = 1) { const L = this.clips.get(k); if (!L?.length || this.ctx.state === 'suspended' || v < 0.02 || this.live > 6) return; let i = Math.floor(Math.random() * L.length); if (L.length > 1 && k + i === this.lastClip) i = (i + 1) % L.length; this.lastClip = k + i; const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(), w = c.createGain(); s.buffer = L[i]; s.playbackRate.value = pitch * (0.94 + Math.random() * 0.12); g.gain.value = v * 0.3; p.pan.value = clamp(pan, -0.85, 0.85); w.gain.value = 0.5; s.connect(g); g.connect(p); p.connect(this.sfx); g.connect(w); w.connect(this.verb); this.live++; s.onended = () => { this.live--; }; s.start(); }
   /** A recording that goes on in the background: a shouting crowd, a big fire. 0 is silent. */

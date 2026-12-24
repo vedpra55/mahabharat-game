@@ -137,6 +137,18 @@ def upper(hem=GOLD):
     for j in range(6):
         for i in range(5): a=j*6+i; fs+=[(a,a+1,a+7,a+6),(a+6,a+7,a+1,a)]
     m.add(vs,fs,W,w={'sash':1},colf=lambda p:lin(hem) if p[1]<.92 else W); return m
+def cloak():  # a raider's dark shawl: over both shoulders and down the back
+    m=M(); vs=[];fs=[]; n=15; rows=8; dark=lin('#3a2a2c'); red=lin('#7a241c')
+    for j in range(rows):
+        t=j/(rows-1)
+        for i in range(n):
+            a=(i/(n-1)-.5)*3.9; k=1+.035*(1 if i%2 else -1)*(.3+t); rx=(.13+.15*min(1,t*3.2)+.05*t)*k; rz=(.1+.085*min(1,t*3.2)+.09*t)*k; vs.append((math.sin(a)*rx,1.51-(.06*t if t<.2 else .02+t*.72),-math.cos(a)*rz-.01*t))
+    for j in range(rows-1):
+        for i in range(n-1): a=j*n+i; fs+=[(a,a+1,a+n+1,a+n),(a+n,a+n+1,a+1,a)]
+    def w(p):
+        if p[1]>1.36: return wtorso(p)
+        k=ss(.95,1.36,p[1]); return {'sash':1-k,'chest':k} if p[2]<-.02 else {'chest':.5+.5*k,'spine':.5-.5*k}
+    m.add(vs,fs,W,w=w,colf=lambda p:red if p[1]<.88 else dark); m.ring((0,1.49,0),.125,.034,dark,MATTE,wtorso,n=16,sq=.85); m.ball((.05,1.46,.125),(.03,.03,.015),GOLD,METAL,{'chest':1},n=8,m=5); return m
 def armour(col,trim,flag=METAL):
     m=M(); m.loft([(0,1.05,.004,.172,.134),(0,1.18,.014,.192,.148),(0,1.3,.022,.232,.172),(0,1.39,.014,.236,.164),(0,1.45,.0,.2,.13)],18,col,flag,wtorso)
     for y in(1.1,1.2,1.3): m.ring((0,y,.014),(.182 if y<1.15 else .2 if y<1.25 else .234),.009,trim,flag,w=wtorso,n=20,sq=.75)
@@ -171,5 +183,5 @@ def sandals():
         m.box((x*.118,.01,.055),(.122,.03,.275),'#5a3118',w={'foot'+s:1},bev=.012)
         m.tube([(x*.118-.056,.03,.04),(x*.118-.03,.088,.07),(x*.118,.098,.075),(x*.118+.03,.088,.07),(x*.118+.056,.03,.04)],.0115,6,'#8a4c22',w={'foot'+s:1}); m.tube([(x*.118,.096,.075),(x*.118,.07,.13),(x*.118-.01,.03,.165)],.009,6,'#8a4c22',w={'foot'+s:1}); m.ring((x*.115,.115,-.006),.052,.01,'#8a4c22',MATTE,w={'shin'+s:1},n=12,m=5)
     return m
-PIECES={'h_body':body(),**{f'h_face{i}':face(i) for i in(1,2,3)},**{f'h_eyes{i}':eyes(i) for i in(1,2,3)},**{f'h_brow{i}':brow(i) for i in(1,2,3)},**{f'h_hair{i}':hair(i) for i in(1,2,3,4)},**{f'h_beard{i}':beard(i) for i in(1,2,3)},**{f'h_tilak{i}':tilak(i) for i in(1,2,3)},
+PIECES={'h_body':body(),'w_cloak':cloak(),**{f'h_face{i}':face(i) for i in(1,2,3)},**{f'h_eyes{i}':eyes(i) for i in(1,2,3)},**{f'h_brow{i}':brow(i) for i in(1,2,3)},**{f'h_hair{i}':hair(i) for i in(1,2,3,4)},**{f'h_beard{i}':beard(i) for i in(1,2,3)},**{f'h_tilak{i}':tilak(i) for i in(1,2,3)},
  'w_torn':dhoti(torn=True,sash='#7a6448'),'w_dhoti':dhoti(gold=True,sash='#f3e3bd'),'w_upper':upper(),'w_leather':armour('#7a3d1c','#c98a4a',MATTE),'w_band':headband(),'w_turban':turban(),'w_wraps':wraps(),'w_bracers':bracers(),'w_sandals':sandals()}

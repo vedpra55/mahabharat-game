@@ -517,6 +517,85 @@ reg('house',house(),aodist=1.5); reg('houseroof',houseroof(),aodist=1.2,ground=F
 for n,a in dict(stallfruit=('#e0701f','#fff0d0','fruit'),stallcloth=('#8a3aa8','#ffd467','cloth'),stallgrain=('#2f8a5c','#fff0d0','grain'),stallpot=('#2f6fa8','#fff0d0','pot')).items(): reg(n,stall(*a),aodist=.9)
 for n,f in dict(bed=bed,chest=chest,hearth=hearth,goods=goods,kiln=kiln,fence=fence,trough=trough,shrine=shrine,campfire=campfire,cart=cart,watch=watch,scarecrow=scarecrow).items(): reg(n,f(),aodist=.8)
 reg('tent',tent('#8a4a34'),aodist=.9); reg('crop',crop(1,'#7fae3a','#f0c84a'),angle=60,ao=0); reg('herb',herb(),angle=60,ao=.2,rays=10)
+# ---------- the forest and the raiders' camp ----------
+def stakes():  # three metres of sharpened wall, along x
+    m=M(); r=random.Random(8)
+    for i in range(9):
+        x=-1.36+i*.34+r.uniform(-.03,.03); h=r.uniform(1.95,2.45); a=r.uniform(-.05,.05); w=r.uniform(.13,.17); c=mix(lin('#4a3120'),lin('#8a6240'),r.random()); m.loft([(x,0,0,w,w),(x+a*.8,h*.8,r.uniform(-.03,.03),w*.92,w*.92),(x+a,h,0,.02,.02)],7,'#6b4a2f',colf=lambda p,c=c,h=h:mix(c,lin('#c99f6c'),ss(h*.8,h,p[1])))
+    for y in(.7,1.5): m.tube([(-1.52,y,.16),(0,y+.04,.18),(1.52,y,.16)],.055,6,'#3a2417')
+    return m
+def cage(door=False):  # 3.8 wide, 2.8 deep, open front towards +z
+    m=M(); w,d,h=1.85,1.35,2.15
+    if door:
+        for i in range(6): m.tube([(.12+i*.27,.1,0),(.12+i*.27,1.95,0)],.04,6,'#7a5232')
+        for y in(.16,1.05,1.9): m.box((.8,y,0),(1.62,.11,.1),'#5a3a22',bev=.02)
+        m.box((1.5,1.05,.09),(.24,.26,.1),'#c9a04a',METAL,bev=.03); m.ring((1.5,1.22,.09),.075,.02,'#5a6472',METAL,n=10,axis='z'); return m
+    for x in(-w,w):
+        for z in(-d,d): m.box((x,h/2,z),(.17,h+.12,.17),DWOOD,bev=.03)
+    for z in(-d,d): m.box((0,h,z),(w*2+.3,.15,.15),WOOD,bev=.02)
+    for x in(-w,w): m.box((x,h,0),(.15,.15,d*2),WOOD,bev=.02); m.box((x,.12,0),(.13,.13,d*2),WOOD,bev=.02)
+    m.box((0,.12,-d),(w*2,.13,.13),WOOD,bev=.02)
+    for i in range(1,9): x=-w+i*w*2/9; m.tube([(x,.1,-d),(x,h,-d)],.042,6,'#7a5232')
+    for s in(-1,1):
+        for i in range(1,7): z=-d+i*d*2/7; m.tube([(s*w,.1,z),(s*w,h,z)],.042,6,'#7a5232')
+        for i in range(3): x=s*(w-.27*(i+.6)); m.tube([(x,.1,d),(x,h,d)],.042,6,'#7a5232')
+    for i in range(6): z=-d+(i+.5)*d*2/6; m.tube([(-w,h+.1,z),(w,h+.1,z)],.05,6,'#6b4a2f')
+    m.box((0,.03,0),(w*2,.05,d*2),'#8f7a4c',bev=.02); return m
+def gong():
+    m=M()
+    for s in(-1,1): m.tube([(s*.8,0,0),(s*.72,2.0,0)],[.09,.07],8,DWOOD); m.box((s*.8,.06,0),(.16,.12,.8),DWOOD,bev=.03)
+    m.tube([(-.95,2.0,0),(.95,2.0,0)],.07,8,WOOD)
+    for s in(-1,1): m.tube([(s*.25,2.0,0),(s*.25,1.72,0)],.018,5,'#c9a86c')
+    m.loft([(0,0,0,.5,.5),(0,.05,0,.52,.52),(0,.09,0,.4,.4),(0,.15,0,.12,.12)],20,BRONZE,METAL); n=len(m.v); k=n-(4*20+2)
+    for i in range(k,n): x,y,z=m.v[i]; m.v[i]=(x,1.25+z,y-.05)
+    m.ring((0,1.25,0),.5,.03,GOLD,METAL,n=20,axis='z'); return m
+def reed(seed,a,b):  # a clump of tall grass, taller than a crouching man
+    m=M(); r=random.Random(seed)
+    for i in range(17):
+        x,z=r.uniform(-.5,.5),r.uniform(-.5,.5); h=r.uniform(1.0,1.55); lx,lz=x*.55+r.uniform(-.22,.22),z*.55+r.uniform(-.22,.22); d=Vector((r.uniform(-1,1),0,r.uniform(-1,1))).normalized()*.045; t=r.random(); lo=mix(lin('#3d5a24'),lin(a),.35+.3*t); up=mix(lin(a),lin(b),t)
+        i0=m.add([(x-d.x,0,z-d.z),(x+d.x,0,z+d.z),(x+lx*.4+d.x*.8,h*.6,z+lz*.4+d.z*.8),(x+lx*.4-d.x*.8,h*.6,z+lz*.4-d.z*.8)],[(0,1,2,3)],lo); i1=m.add([(x+lx*.4-d.x*.8,h*.6,z+lz*.4-d.z*.8),(x+lx*.4+d.x*.8,h*.6,z+lz*.4+d.z*.8),(x+lx,h,z+lz)],[(0,1,2)],up)
+        for j in range(4): m.n[i0+j]=Vector((lx,1.2,lz)).normalized()
+        for j in range(3): m.n[i1+j]=Vector((lx,1.2,lz)).normalized()
+        if i%4==0: m.tube([(x+lx,h*.95,z+lz),(x+lx*1.2,h+.28,z+lz*1.2)],[.03,.006],5,'#e8d2a0')
+    return m
+def cloth():  # a torn strip of Aruna's yellow cloth, tied to a stick
+    m=M(); m.tube([(0,0,0),(.03,.5,.02),(-.02,1.0,0)],[.035,.028,.014],6,'#6b4a2f'); m.tube([(.03,.6,.02),(.18,.8,.05)],[.02,.008],5,'#6b4a2f'); m.ring((-.01,.86,0),.036,.03,'#ffce3a',GLOW,n=9)
+    vs=[];fs=[]
+    for j in range(8):
+        t=j/7
+        for i in range(4): vs.append((.03+t*.62,.9-(i/3)*(.3-.12*t)-.16*t*t,.07*math.sin(t*7+i*.5)))
+    for j in range(7):
+        for i in range(3): a=j*4+i; fs+=[(a,a+1,a+5,a+4),(a+4,a+5,a+1,a)]
+    m.add(vs,fs,'#ffc21f',GLOW,colf=lambda p:lin('#e0461f') if p[1]<.62 else lin('#ffc21f')); return m
+def branch():  # a dead tree beside the road with one low arm across, reaching to -x
+    m=M(); m.tube([(0,0,0),(.1,1.4,0),(-.05,3.2,.1),(.3,5.2,-.1)],[.42,.33,.27,.1],9,'#4a3322',colf=lambda p:mix(lin('#33231a'),lin('#6b4e36'),.5+.5*noise.noise(Vector(p)*3)))
+    m.tube([(0,2.3,0),(-1.6,2.55,.1),(-3.4,2.3,-.05),(-5.4,2.35,.05),(-6.6,2.05,0)],[.24,.19,.15,.1,.04],8,'#4a3322',colf=lambda p:mix(lin('#33231a'),lin('#6b4e36'),.5+.5*noise.noise(Vector(p)*3)))
+    for x,a in((-2.4,-.5),(-3.6,.4),(-4.6,-.45),(-5.6,.3)): m.tube([(x,2.38,0),(x-.35,1.95,a*.5),(x-.5,1.6,a)],[.05,.035,.01],5,'#3d2a1c')
+    for i in range(9): m.ball((-1.8-i*.6,2.45+.12*math.sin(i*2.1),.18*math.cos(i*1.7)),(.34,.2,.3),mix(lin('#3f6a24'),lin('#8aa63a'),(i%4)/4),n=7,m=5,bump=.7,seed=i)
+    return m
+def banner():  # war flag on a tall pole; the cloth is drawn by the game
+    m=M(); m.tube([(0,0,0),(0,4.6,0)],[.06,.04],7,DWOOD); m.ball((0,4.68,0),(.08,.13,.08),GOLD,METAL,n=8,m=6); m.tube([(0,4.45,0),(1.15,4.45,0)],.03,6,DWOOD)
+    vs=[];fs=[]
+    for j in range(6):
+        for i in range(4): vs.append((.06+i*.36,4.42-j*.34,.06*math.sin(j*1.3+i)))
+    for j in range(5):
+        for i in range(3): a=j*4+i; fs+=[(a,a+4,a+5,a+1),(a+1,a+5,a+4,a)]
+    m.add(vs,fs,'#a3221c',colf=lambda p:lin('#1f1420') if abs(p[1]-3.6)<.18 else lin('#b3261c')); return m
+def farmtent(c,k):  # far army tent: a few faces only
+    m=M(); m.loft([(0,0,0,1.7,1.7),(0,1.3,0,1.5,1.5),(0,2.9*k,0,.06,.06)],8,c,colf=lambda p:lin(c) if p[1]>.6 else mix(lin(c),lin('#2a1a12'),.3)); m.tube([(0,2.8*k,0),(0,3.7*k,0)],.05,4,DWOOD); m.add([(0,3.65*k,0),(0,3.2*k,0),(.9,3.4*k,.1)],[(0,1,2),(2,1,0)],'#d8361f'); return m
+def city():  # Viratnagar far away: wall, gate, houses, palace with golden tops
+    m=M(); r=random.Random(12); n=26; R0=30; WALL='#d8a878'
+    for i in range(n):
+        a=i/n*2*math.pi; b=(i+1)/n*2*math.pi; x,z=math.sin(a)*R0,math.cos(a)*R0*.8; x2,z2=math.sin(b)*R0,math.cos(b)*R0*.8; L=math.hypot(x2-x,z2-z); m.box(((x+x2)/2,2.4,(z+z2)/2),(L+.2,4.8,1.2),WALL,bev=.05,ry=math.atan2(-(z2-z),x2-x))
+        if i%3==0: m.loft([(x,0,z,1.9,1.9),(x,6.6,z,1.7,1.7),(x,7,z,2.1,2.1),(x,9,z,.1,.1)],8,'#c98f5e',colf=lambda p:lin('#b8492c') if p[1]>7 else lin('#d09a6a'))
+    for i in range(110):
+        a=r.uniform(0,6.28); d=math.sqrt(r.random())*26; x,z=math.sin(a)*d,math.cos(a)*d*.8
+        if d<9: continue
+        h=r.uniform(2.6,5.4); w=r.uniform(2,3.6); m.box((x,h/2,z),(w,h,w*.9),mix(lin('#f0dcb8'),lin('#d9925f'),r.random()),bev=.04,ry=r.random()); m.loft([(x,h,z,w*.75,w*.7),(x,h+1.2,z,.1,.1)],4,'#b8492c',phase=.785)
+    for i,(w,y,h) in enumerate(((15,0,7),(11,7,5),(7,12,4.5))): m.box((0,y+h/2,0),(w,h,w*.8),('#f3dcb0','#f7e6c2','#fff0d0')[i],bev=.08); m.box((0,y+h,0),(w+1,.5,w*.8+1),'#c4562c',bev=.05)
+    for x,z,y,k in((0,0,16.5,2.6),(-6,4.4,7,1.5),(6,4.4,7,1.5),(-6,-4.4,7,1.5),(6,-4.4,7,1.5),(-4,0,12,1.3),(4,0,12,1.3)): m.loft([(x,y,z,k,k),(x,y+k*1.2,z,k*1.08,k*1.08),(x,y+k*2.2,z,k*.6,k*.6),(x,y+k*3.2,z,.05,.05)],10,GOLD,METAL)
+    for s in(-1,1): m.box((s*3,4.5,24.2),(2.6,9,2.6),'#d09a6a',bev=.06); m.loft([(s*3,9,24.2,1.7,1.7),(s*3,11.6,24.2,.05,.05)],8,GOLD,METAL)
+    m.box((0,7.6,24.2),(4,1.6,1.8),'#c4562c',bev=.05); m.box((0,3,24.4),(3.6,6,.6),'#4a2a18',bev=.05); return m
 def lathi():
     m=M(); pts=[(.004*math.sin(i*1.3),-.75+i*.2,.004*math.cos(i)) for i in range(10)]; m.tube(pts,[.022,.021,.022,.021,.022,.021,.022,.021,.022,.024],8,'#a8743a')
     for y in(-.55,-.15,.25,.65,.95): m.ring((0,y,0),.022,.006,'#7a4c22',MATTE,n=10,m=5)
@@ -574,6 +653,7 @@ from lib import smooth
 def ss(a,b,x): t=max(0,min(1,(x-a)/(b-a))); return t*t*(3-2*t)
 reg('lathi',lathi(),ao=.3,ground=False,aodist=.15); reg('door',door(),aodist=.4)
 reg('wain',wain(),aodist=.5,ground=False); reg('wheel1',wheel1(),aodist=.3,ground=False,ao=.3); reg('span',span(),aodist=.3,ground=False,ao=.35); reg('beam',beam(),aodist=.4); reg('log',log(),aodist=.6)
+reg('stakes',stakes(),aodist=.6); reg('cage',cage(),aodist=.5); reg('cagedoor',cage(True),ground=False,aodist=.3,ao=.4); reg('gong',gong(),aodist=.4); reg('reed0',reed(3,'#7d9a3c','#e0c56a'),angle=60,ao=0); reg('reed1',reed(5,'#6d8f36','#c9bd5a'),angle=60,ao=0); reg('cloth',cloth(),ground=False,ao=.2,aodist=.3); reg('branch',branch(),aodist=.6); reg('banner',banner(),ao=.2,aodist=.4); reg('camp0',farmtent('#e2c79a',1),ao=0); reg('camp1',farmtent('#a8492c',.85),ao=0); reg('camp2',farmtent('#8f7a5c',.75),ao=0); reg('city',city(),aodist=3,ao=.5,rays=14)
 _b,_c,_u,_l=horseparts(); reg('horsebody',_b,ground=False,aodist=.5); reg('horsegear',_c,ground=False,ao=.4,aodist=.3); reg('horseleg',_u,ground=False,ao=.2,aodist=.3); reg('horseshin',_l,ground=False,ao=.2,aodist=.3)
 if __name__=='__main__':
     only=os.environ.get('ONLY')

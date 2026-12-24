@@ -1,5 +1,8 @@
 import { PROPS, HALF, bank, GHAT, type Prop } from './world';
 const N = HALF * 2;
+/** What stands where on one map. The village is always there; the forest and the camp are made when first needed. */
+export interface Nav { solid: Prop[]; buckets: Map<number, Prop[]>; blocked: Uint8Array; river: boolean }
+let cur: Nav;
 export const solid = PROPS.filter((p) => p.r || p.box);
 /** Pushes a circle out of every solid thing and keeps it inside the playable land. */
 export function resolve(p: { x: number; z: number }, r: number) {
@@ -16,33 +19,36 @@ export function resolve(p: { x: number; z: number }, r: number) {
       p.x = o.x + nx * c + nz * s; p.z = o.z - nx * s + nz * c;
     }
   }
-  p.x = Math.max(-HALF + 1, Math.min(HALF - 1, p.x)); p.z = Math.max(-HALF + 1, Math.min(shore(p.x) - r, p.z));
+  p.x = Math.max(-HALF + 1, Math.min(HALF - 1, p.x)); p.z = Math.max(-HALF + 1, Math.min(cur.river ? shore(p.x) - r : HALF - 1, p.z));
 }
 const shore = (x: number) => (Math.abs(x) < GHAT ? bank(0) + 0.4 : bank(x) - 0.9);
-const CELL = 8, buckets = new Map<number, Prop[]>(), key = (x: number, z: number) => Math.floor((x + 100) / CELL) * 100 + Math.floor((z + 100) / CELL);
-for (const o of solid) { const R = (o.r ?? Math.hypot(...o.box!)) + 1; const seen = new Set<number>(); for (let x = o.x - R; ; x += CELL / 2) { for (let z = o.z - R; ; z += CELL / 2) { seen.add(key(Math.min(x, o.x + R), Math.min(z, o.z + R))); if (z >= o.z + R) break; } if (x >= o.x + R) break; } for (const k of seen) (buckets.get(k) ?? buckets.set(k, []).get(k)!).push(o); }
-const none: Prop[] = []; const near = (x: number, z: number) => buckets.get(key(x, z)) ?? none;
+const CELL = 8, key = (x: number, z: number) => Math.floor((x + 100) / CELL) * 100 + Math.floor((z + 100) / CELL);
+function sort(solid: Prop[]) { const buckets = new Map<number, Prop[]>(); for (const o of solid) { const R = (o.r ?? Math.hypot(...o.box!)) + 1; const seen = new Set<number>(); for (let x = o.x - R; ; x += CELL / 2) { for (let z = o.z - R; ; z += CELL / 2) { seen.add(key(Math.min(x, o.x + R), Math.min(z, o.z + R))); if (z >= o.z + R) break; } if (x >= o.x + R) break; } for (const k of seen) (buckets.get(k) ?? buckets.set(k, []).get(k)!).push(o); } return buckets; }
+const none: Prop[] = []; const near = (x: number, z: number) => cur.buckets.get(key(x, z)) ?? none;
 /** Does a point hit something tall enough to stop an arrow? */
 export function hitsTall(x: number, z: number) {
   for (const o of near(x, z)) { if (o.low) continue; const dx = x - o.x, dz = z - o.z; if (o.r) { if (dx * dx + dz * dz < o.r * o.r) return true; } else { const c = Math.cos(o.ry), s = Math.sin(o.ry); if (Math.abs(dx * c - dz * s) < o.box![0] && Math.abs(dx * s + dz * c) < o.box![1]) return true; } }
   return false;
 }
-const blocked = new Uint8Array(N * N);
-for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const p = { x: i - HALF + 0.5, z: j - HALF + 0.5 }, q = { ...p }; resolve(q, 0.55); if (Math.hypot(p.x - q.x, p.z - q.z) > 0.12) blocked[j * N + i] = 1; }
+/** Works out a map: which props are solid and which square metres a body cannot stand on. */
+export function makeNav(props: Prop[], river = false): Nav { const solid = props.filter((p) => p.r || p.box), n: Nav = { solid, buckets: sort(solid), blocked: new Uint8Array(N * N), river }, was = cur; cur = n; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const p = { x: i - HALF + 0.5, z: j - HALF + 0.5 }, q = { ...p }; resolve(q, 0.55); if (Math.hypot(p.x - q.x, p.z - q.z) > 0.12) n.blocked[j * N + i] = 1; } cur = was; return n; }
+/** Every question below is asked about this map. */
+/** The solid things of this map. */ export const solids = () => cur.solid;
+export function useNav(n?: Nav | null) { cur = n ?? village; }
 const ci = (v: number) => Math.max(0, Math.min(N - 1, Math.floor(v + HALF)));
-export const isBlocked = (x: number, z: number) => blocked[ci(z) * N + ci(x)] === 1;
+export const isBlocked = (x: number, z: number) => cur.blocked[ci(z) * N + ci(x)] === 1;
 /** Whether a body can walk straight there, with room for the shoulders. */
 export function clear(ax: number, az: number, bx: number, bz: number) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.45), ox = d ? (-(bz - az) / d) * 0.3 : 0, oz = d ? ((bx - ax) / d) * 0.3 : 0; for (let i = 1; i < n; i++) { const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n; if (isBlocked(x + ox, z + oz) || isBlocked(x - ox, z - oz)) return false; } return true; }
 export function seeLine(ax: number, az: number, bx: number, bz: number) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.4); for (let i = 1; i < n; i++) if (hitsTall(ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n)) return false; return true; }
 const g = new Float32Array(N * N), from = new Int32Array(N * N), mark = new Int32Array(N * N); let stamp = 0;
-function open(c: number) { // nearest free cell
-  if (!blocked[c]) return c; const x = c % N, y = (c / N) | 0;
-  for (let r = 1; r < 8; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const a = x + i, b = y + j; if (a >= 0 && b >= 0 && a < N && b < N && !blocked[b * N + a]) return b * N + a; }
-  return c;
+function open(px: number, pz: number) { // the free cell nearest to where someone stands, so a thin fence is never jumped
+  const blocked = cur.blocked, x = ci(px), y = ci(pz), c = y * N + x; if (!blocked[c]) return c; let best = c, d = 1e9;
+  for (let r = 1; r < 8 && d > r - 0.5; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const a = x + i, b = y + j; if (a < 0 || b < 0 || a >= N || b >= N || blocked[b * N + a]) continue; const k = Math.hypot(a - HALF + 0.5 - px, b - HALF + 0.5 - pz); if (k < d) { d = k; best = b * N + a; } }
+  return best;
 }
 /** A* over one-metre cells, straightened afterwards. Empty means no route. */
 export function route(ax: number, az: number, bx: number, bz: number): [number, number][] {
-  const s = open(ci(az) * N + ci(ax)), e = open(ci(bz) * N + ci(bx)); if (s === e) return [[bx, bz]];
+  const blocked = cur.blocked, s = open(ax, az), e = open(bx, bz); if (s === e) return [[bx, bz]];
   stamp++; const heap: number[] = [], pri: number[] = [], ex = e % N, ey = (e / N) | 0;
   const h = (c: number) => { const dx = Math.abs((c % N) - ex), dy = Math.abs(((c / N) | 0) - ey); return Math.max(dx, dy) + 0.414 * Math.min(dx, dy); };
   const push = (c: number, p: number) => { let i = heap.length; heap.push(c); pri.push(p); while (i) { const q = (i - 1) >> 1; if (pri[q] <= p) break; heap[i] = heap[q]; pri[i] = pri[q]; i = q; } heap[i] = c; pri[i] = p; };
@@ -57,3 +63,4 @@ export function route(ax: number, az: number, bx: number, bz: number): [number, 
   const out: [number, number][] = []; let i = 0; while (i < path.length - 1) { let k = path.length - 1; while (k > i + 1 && !clear(path[i][0], path[i][1], path[k][0], path[k][1])) k--; out.push(path[k]); i = k; }
   return out;
 }
+const village = makeNav(PROPS, true); cur = village;
