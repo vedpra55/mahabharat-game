@@ -1,6 +1,6 @@
 /** All balance numbers live here. Times in seconds, distances in metres, arcs in degrees. */
 export interface Attack { id: string; wind: number; active: number; rec: number; dmg: number; reach: number; arc: number; lunge: number; stam: number; poise: number; knock: number; breaks?: boolean; heavy?: boolean }
-export type WeaponId = 'sword' | 'mace' | 'spear' | 'bow';
+export type WeaponId = 'sword' | 'mace' | 'spear' | 'bow' | 'lathi';
 export interface Weapon { id: WeaponId; name: string; sanskrit: string; hint: string; speed: number; light: Attack[]; heavy: Attack }
 const a = (id: string, wind: number, active: number, rec: number, dmg: number, reach: number, arc: number, lunge: number, stam: number, poise: number, knock: number, x: Partial<Attack> = {}): Attack => ({ id, wind, active, rec, dmg, reach, arc, lunge, stam, poise, knock, ...x });
 export const WEAPONS: Weapon[] = [
@@ -14,6 +14,9 @@ export const WEAPONS: Weapon[] = [
     light: [a('spear1', 0.17, 0.1, 0.21, 24, 3.5, 34, 1.4, 10, 18, 2.4), a('spear2', 0.16, 0.1, 0.21, 24, 3.5, 34, 1.4, 10, 18, 2.4), a('spear3', 0.24, 0.14, 0.36, 32, 3.3, 210, 0.9, 14, 32, 4.5)],
     heavy: a('spearH', 0.42, 0.22, 0.42, 48, 3.7, 46, 6.2, 24, 48, 6, { heavy: true }) },
   { id: 'bow', name: 'Bow', sanskrit: 'Dhanush', hint: 'Kheencho, phir chhodo', speed: 0.98, light: [], heavy: a('bow', 0, 0, 0.26, 0, 0, 0, 0, 0, 0, 0) },
+  { id: 'lathi', name: 'Lathi', sanskrit: 'Lathi', hint: 'Baans ki laathi', speed: 1,
+    light: [a('lathi1', 0.14, 0.1, 0.22, 15, 2.7, 140, 1.5, 8, 20, 3), a('lathi2', 0.13, 0.1, 0.22, 15, 2.7, 140, 1.5, 8, 20, 3), a('lathi3', 0.22, 0.12, 0.34, 26, 2.6, 90, 2, 12, 40, 5.5)],
+    heavy: a('lathiH', 0.44, 0.16, 0.42, 38, 3, 300, 2, 22, 60, 7, { breaks: true, heavy: true }) },
 ];
 export const BOW = { draw: 0.8, min: 0.18, dmg: [12, 48], speed: [22, 42], range: [14, 40], stam: 11 };
 export const PLAYER = { hp: 100, stam: 100, speed: 5.4, regen: 34, regenDelay: 0.45, dodge: { t: 0.42, dist: 4.4, safe: 0.3, stam: 20 }, parry: 0.2, radius: 0.42 };

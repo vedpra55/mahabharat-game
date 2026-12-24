@@ -17,10 +17,10 @@ vec3 airy(vec3 col,vec3 w){float d=length(w.xz-uPlayer.xz);float far=1.-exp(-max
  float roll=fbm(w.xz*.07+vec2(uTime*.05,-uTime*.03));float mist=uFog.y*smoothstep(3.2,-.4,w.y)*smoothstep(.28,.72,roll)*smoothstep(3.,13.,d)*.78;
  float grit=uFog.z*smoothstep(.35,.75,fbm(w.xz*.05+vec2(-uTime*.55,uTime*.12)))*.42*smoothstep(2.,14.,d);
  col=mix(col,uFogC,clamp(max(far,mist),0.,.94));return mix(col,uFogC*vec3(1.05,.86,.62),grit);}`;
-export interface Opts { wind?: number; fade?: boolean; rim?: number; double?: boolean; rough?: number; skin?: boolean; terrain?: boolean; flash?: boolean; hide?: boolean }
+export interface Opts { wind?: number; fade?: boolean; rim?: number; double?: boolean; rough?: number; skin?: boolean; terrain?: boolean; flash?: boolean; hide?: boolean; /** takes a colour: only the near-white parts are dyed, trim keeps its own */ tint?: boolean }
 export function material(o: Opts = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.rough ?? 0.86, metalness: 0, side: o.double ? THREE.DoubleSide : THREE.FrontSide });
-  const own = { uFlash: { value: new THREE.Color(0, 0, 0) }, uHide: { value: 0 } }; (m as any).own = own;
+  const own = { uFlash: { value: new THREE.Color(0, 0, 0) }, uHide: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) } }; (m as any).own = own;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, G, own);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform float uTime,uWind;${o.terrain ? 'attribute vec3 aMask;varying vec3 vMask;' : ''}`)
@@ -35,7 +35,7 @@ export function material(o: Opts = {}) {
         transformed+=objectNormal*sin(uTime*5.+transformed.x*4.+transformed.y*3.)*.014*(.4+uWind*1.6);}` : ''}
       vW=(wM*vec4(transformed,1.)).xyz;
       #include <project_vertex>`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform vec3 uFlash;uniform float uHide;${o.terrain ? 'varying vec3 vMask;' : ''}${COMMON}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform vec3 uFlash,uTint;uniform float uHide;${o.terrain ? 'varying vec3 vMask;' : ''}${COMMON}`)
       .replace('#include <clipping_planes_fragment>', o.fade ? /* glsl */ `{vec3 a=uPlayer+vec3(0,1.,0),r=a-uCam;float t=clamp(dot(vW-uCam,r)/dot(r,r),0.,1.);float d=length(vW-(uCam+r*t));float cut=(1.-smoothstep(1.7,3.1,d))*step(t,.965)*uFade*step(.6,vW.y);
         vec2 p=mod(gl_FragCoord.xy,4.);float bay=fract((p.x*2.+p.y*3.)*.3125+floor(p.x*.5)*.125+floor(p.y*.5)*.1875);${o.hide ? 'if(uHide>bay)discard;' : ''}if(cut*.86>bay)discard;}` : '')
       .replace('#include <roughnessmap_fragment>', o.terrain ? TERRAIN : /* glsl */ `float roughnessFactor=roughness;
@@ -44,7 +44,7 @@ export function material(o: Opts = {}) {
         #else
           float mtl=0.,glw=0.;
         #endif
-        roughnessFactor=mix(roughnessFactor,.36,mtl);roughnessFactor=mix(roughnessFactor,.42,uWet*.7);diffuseColor.rgb*=1.-.22*uWet*(1.-mtl);`)
+        ${o.tint ? '{float hi=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),lo=min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));diffuseColor.rgb=mix(diffuseColor.rgb*uTint,diffuseColor.rgb,max(smoothstep(.30,.5,(hi-lo)/max(hi,.001)),1.-smoothstep(.02,.06,hi)));}' : ''}roughnessFactor=mix(roughnessFactor,.36,mtl);roughnessFactor=mix(roughnessFactor,.42,uWet*.7);diffuseColor.rgb*=1.-.22*uWet*(1.-mtl);`)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mtl*.55;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*glw*uGlow*2.6;')
       .replace('#include <normal_fragment_begin>', o.double ? '#include <normal_fragment_begin>\nnormal=normalize(vNormal);' : '#include <normal_fragment_begin>') // leaves and blades are lit by their painted normals on both sides

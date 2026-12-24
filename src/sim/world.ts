@@ -14,7 +14,7 @@ export const LANES: [number, P2[]][] = [
   [1.2, [[0, -38], [-10, -37], [-22, -36]]], [1.0, [[-3, -22], [-13, -22.4]]], [1.0, [[20, 3.4], [25, 10]]], [0.9, [[26, 20.5], [35, 21]]], [0.9, [[0, 24], [8.5, 24.5]]], [0.9, [[-3, 24], [-18, 21], [-25.5, 29.5]]], [1.0, [[1, -54], [8, -53.5]]],
 ];
 /** Houses with an inside. The door is in the south wall, always on a half metre so paths run straight through it. */
-export const HOUSE = { w: 3.3, d: 2.6 };
+export const HOUSE = { w: 3.3, d: 2.6 }, WELL: P2 = [-11, -17];
 export const HOUSES: { id: string; name: string; x: number; z: number }[] = [
   { id: 'home', name: 'Tumhari kutiya', x: -18.5, z: -12.6 }, { id: 'healer', name: 'Rohini ka aushadhalaya', x: -31.5, z: -16 }, { id: 'trader', name: 'Vasuman ka ghar', x: 14.5, z: -41.4 }, { id: 'headman', name: 'Mukhiya ka ghar', x: 31.5, z: -35.6 },
 ];

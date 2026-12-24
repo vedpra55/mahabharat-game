@@ -28,7 +28,7 @@ def wleg(s,hip=False):
         return {'hips':h,'thigh'+s:k*(1-h),'shin'+s:(1-k)*(1-a),'foot'+s:(1-k)*a}
     return f
 GOLD='#f0ad2c'; BRONZE='#b8772e'; STEEL='#b9c2cc'
-def human(skin='#a8693f',hair='#1c1412',dhoti='#efe3c8',hem='#c5321f',sash='#d8481f',head='bare',beard=None,must=True,armor=None,jewel=True,upper=None,quiver=False,bracer=None,bulk=1.0,old=False,face_paint=None,sari=None,blouse='#a8321f',hemy=.09,tuft=False,apron=None,calm=False):
+def human(skin='#a8693f',hair='#1c1412',dhoti='#efe3c8',hem='#c5321f',sash='#d8481f',head='bare',beard=None,must=True,armor=None,jewel=True,upper=None,quiver=False,bracer=None,bulk=1.0,old=False,face_paint=None,sari=None,blouse='#a8321f',hemy=.09,tuft=False,apron=None,calm=False,amulet=False):
     m=M(); sk=lin(skin); dk=mix(sk,lin('#3a1a10'),.42); lt=mix(sk,lin('#ffd9a8'),.16); B=bulk
     # torso with a lighter front/upper plane so it reads from above
     @smooth
@@ -132,6 +132,10 @@ def human(skin='#a8693f',hair='#1c1412',dhoti='#efe3c8',hem='#c5321f',sash='#d84
         m.ring(H(0,1.762,0),.109*k,.014*k,sash,MATTE,hw,n=16,sq=1.06,sy=1.6)
         m.ball(H(0,1.86,-.06),(.045*k,.05*k,.045*k),hair,w=hw,n=8,m=6)
         m.tube([H(-.05,1.76,-.11),H(-.08,1.69,-.15),H(-.07,1.6,-.17)],[.012,.018,.008],5,sash,w=hw,flat=.4)
+    if amulet: # a bronze sun on a black thread
+        m.ring((0,1.46,.03),.105,.007,'#1a1210',MATTE,{'chest':1},n=18,sq=.95); m.ball((0,1.39,.15),(.034,.036,.012),'#ffc23a',METAL,{'chest':1},n=12,m=6); m.ring((0,1.39,.155),.036,.008,'#d98a1c',METAL,{'chest':1},n=12,axis='z')
+    if head=='boy':
+        for i,(q,y,z) in enumerate(((-.05,1.8,.05),(0,1.815,.055),(.05,1.8,.05),(-.08,1.76,0),(.08,1.76,0),(.02,1.84,-.03),(-.04,1.83,-.04))): m.ball(H(q,y,z),(.042*k,.036*k,.042*k),hair,w=hw,n=8,m=5,bump=.25,seed=i)
     if head=='jata':
         m.ball(H(0,1.86,-.02),(.055*k,.06*k,.055*k),hair,w=hw,n=10,m=6); m.ring(H(0,1.83,-.02),.045*k,.012*k,'#c9772a',MATTE,hw,n=12)
         m.loft([(0,1.7,-.07,.1,.05),(0,1.55,-.11,.12,.045),(0,1.38,-.14,.1,.03),(0,1.25,-.14,.03,.012)],10,hair,w=lambda p:{'head':ss(1.45,1.7,p[1]),'chest':1-ss(1.45,1.7,p[1])},fold=.06)
@@ -180,15 +184,11 @@ def human(skin='#a8693f',hair='#1c1412',dhoti='#efe3c8',hem='#c5321f',sash='#d84
     return m
 if __name__=='__main__':
     out=sys.argv[-1]; reset(); arm=armature()
-    C={'hero':dict(skin='#b06f42',dhoti='#f6ead0',hem='#d9a02a',sash='#e2571c',head='crown',upper='#d62b1f',bracer=GOLD,must=True,face_paint='#f3c23a'),
-       'bandit':dict(skin='#8a5230',dhoti='#5c4a3a',hem='#3a2a22',sash='#2f6a5c',head='turban',beard=.05,jewel=False,bracer='#4a2a18'),
+    C={'bandit':dict(skin='#8a5230',dhoti='#5c4a3a',hem='#3a2a22',sash='#2f6a5c',head='turban',beard=.05,jewel=False,bracer='#4a2a18'),
        'shield':dict(skin='#9c5f39',dhoti='#8c2a22',hem='#d9a02a',sash='#3a2430',head='helm',armor='#a8692f',jewel=False,bracer=BRONZE,bulk=1.1,beard=.04),
        'archer':dict(skin='#96593a',dhoti='#3f5a34',hem='#c9a545',sash='#c9a02c',head='band',jewel=False,bracer='#5c3018',quiver=True,bulk=.93),
        'student':dict(calm=True,skin='#b5774a',dhoti='#efb24a',hem='#c5571f',sash='#f3e3bd',head='long',jewel=False,must=False),
        'guru':dict(calm=True,skin='#b27a50',hair='#efe9dc',dhoti='#f7f1e2',hem='#e58a1f',sash='#e8932a',head='jata',beard=.24,jewel=False,upper='#ef8f24',bulk=.94,face_paint='#d1331f'),
-       'hero2':dict(skin='#b06f42',dhoti='#f6ead0',hem='#d9a02a',sash='#e2571c',head='crown',upper='#d62b1f',bracer='#6d3318',armor='#7a3d1c',face_paint='#f3c23a'),
-       'hero3':dict(skin='#b06f42',dhoti='#f6ead0',hem='#d9a02a',sash='#e2571c',head='crown',upper='#d62b1f',bracer=BRONZE,armor='#b8772e',face_paint='#f3c23a'),
-       'hero4':dict(skin='#b06f42',dhoti='#fff6e2',hem='#e6a91f',sash='#c4261a',head='crown',upper='#a81220',bracer=GOLD,armor='#cdd6e0',face_paint='#f3c23a'),
        'farmer':dict(calm=True,skin='#80492a',dhoti='#dcc79a',hem='#8a5a2a',sash='#4f7a34',head='turban',jewel=False,must=True),
        'smith':dict(calm=True,skin='#75412a',dhoti='#5a4334',hem='#2e211c',sash='#a8501f',head='band',jewel=False,must=True,beard=.07,bulk=1.16,bracer='#4a2a18',apron='#5c3420'),
        'trader':dict(calm=True,skin='#b27a4c',dhoti='#fff1d2',hem='#b3261c',sash='#6a2a8a',head='turban',must=True,upper='#8a3aa8',bulk=1.1),
@@ -203,9 +203,14 @@ if __name__=='__main__':
        'yatri':dict(calm=True,skin='#b27a50',sari='#8f9bb8',hem='#5a2030',sash='#d9d2c0',blouse='#4a3a5e',head='bun',must=False,upper='#8f9bb8',bulk=.84,jewel=False),
        'vanik':dict(calm=True,skin='#a86d44',dhoti='#fff1d2',hem='#1f7a78',sash='#d99a1c',head='turban',must=True,upper='#1f7a78',bulk=1.02,beard=.05),
        'nayak':dict(skin='#8a5432',dhoti='#2e2436',hem='#c9a545',sash='#b3261c',head='helm',armor='#5a6472',jewel=True,must=True,beard=.09,bracer='#5a6472',bulk=1.16),
+       'aruna':dict(calm=True,skin='#b06f42',dhoti='#f2c14a',hem='#c5321f',sash='#d8481f',head='boy',must=False,jewel=False,bulk=.84,amulet=True),
        'child':dict(calm=True,skin='#a8693f',sari='#ffb02e',hem='#d62b5a',sash='#d62b5a',blouse='#d62b5a',head='bare',tuft=True,must=False,bulk=.86,jewel=False,hemy=.3)}
     only=os.environ.get('ONLY')
     if only: C={k:v for k,v in C.items() if k in only.split(',')}
     for n,k in C.items():
         m=human(**k); o=build(m,n,ao=.6,ground=False,arm=arm,angle=55,aodist=.35,rays=24); print('CHAR',n,sum(len(f)-2 for f in m.f))
+    import wear
+    for n,m in wear.PIECES.items():
+        if only and n not in only.split(','): continue
+        o=build(m,n,ao=.6,ground=False,arm=arm,angle=55,aodist=.3,rays=24); print('CHAR',n,sum(len(f)-2 for f in m.f))
     export(out,export_skins=True)

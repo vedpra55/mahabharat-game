@@ -517,7 +517,67 @@ reg('house',house(),aodist=1.5); reg('houseroof',houseroof(),aodist=1.2,ground=F
 for n,a in dict(stallfruit=('#e0701f','#fff0d0','fruit'),stallcloth=('#8a3aa8','#ffd467','cloth'),stallgrain=('#2f8a5c','#fff0d0','grain'),stallpot=('#2f6fa8','#fff0d0','pot')).items(): reg(n,stall(*a),aodist=.9)
 for n,f in dict(bed=bed,chest=chest,hearth=hearth,goods=goods,kiln=kiln,fence=fence,trough=trough,shrine=shrine,campfire=campfire,cart=cart,watch=watch,scarecrow=scarecrow).items(): reg(n,f(),aodist=.8)
 reg('tent',tent('#8a4a34'),aodist=.9); reg('crop',crop(1,'#7fae3a','#f0c84a'),angle=60,ao=0); reg('herb',herb(),angle=60,ao=.2,rays=10)
+def lathi():
+    m=M(); pts=[(.004*math.sin(i*1.3),-.75+i*.2,.004*math.cos(i)) for i in range(10)]; m.tube(pts,[.022,.021,.022,.021,.022,.021,.022,.021,.022,.024],8,'#a8743a')
+    for y in(-.55,-.15,.25,.65,.95): m.ring((0,y,0),.022,.006,'#7a4c22',MATTE,n=10,m=5)
+    return m
+def door():
+    m=M()
+    for i in range(6): m.box((-.75+i*.3,1.0,0),(.28,1.95,.07),mix(lin('#6b3c1e'),lin('#8a5730'),R.random()),bev=.015)
+    for y in(.4,1.6): m.box((0,y,.055),(1.72,.14,.05),DWOOD,bev=.015)
+    m.box((0,1.0,.05),(1.9,.12,.05),DWOOD,bev=.015,rz=.6); m.ring((.55,1.0,.09),.07,.014,BRONZE,n=14,axis='z'); return m
+def horseparts():
+    C=(1,1,1); D=(.62,.6,.58); f=smooth(lambda p:mix(D,C,ss(.75,1.35,p[1]))); b=M()
+    b.tube([(0,1.18,-.84),(0,1.22,-.7),(0,1.2,-.4),(0,1.13,0),(0,1.16,.4),(0,1.2,.66),(0,1.24,.8)],[.12,.27,.31,.32,.315,.26,.13],14,C,colf=f)
+    b.tube([(0,1.22,.6),(0,1.45,.86),(0,1.72,1.06),(0,1.86,1.12)],[.25,.19,.135,.115],12,C,colf=f)
+    b.tube([(0,1.93,1.04),(0,1.88,1.22),(0,1.74,1.4),(0,1.6,1.55),(0,1.55,1.6)],[.1,.128,.095,.075,.05],10,C,colf=lambda p:mix(D,C,.8))
+    for s in(-1,1):
+        b.tube([(s*.06,1.98,1.05),(s*.075,2.1,1.06),(s*.07,2.17,1.08)],[.04,.032,.004],6,D); b.ball((s*.108,1.86,1.2),.024,'#140a08',n=7,m=5); b.ball((s*.045,1.6,1.585),(.016,.02,.014),'#140a08',n=6,m=4)
+        b.ball((s*.17,1.08,.56),(.12,.2,.16),C,n=10,m=7,colf=f); b.ball((s*.16,1.1,-.6),(.15,.24,.22),C,n=10,m=7,colf=f)
+    M0='#1a100c' # mane, forelock and tail stay dark
+    for i in range(9): t=i/8; b.ball((.02*(-1)**i,1.98-.62*t,.97-.42*t),(.035,.12,.085),M0,n=7,m=5,bump=.3,seed=i)
+    b.ball((0,1.99,1.12),(.035,.05,.07),M0,n=7,m=5); b.tube([(0,1.3,-.84),(0,1.28,-1.02),(0,1.0,-1.12),(0,.68,-1.1),(0,.5,-1.06)],[.05,.075,.09,.075,.015],8,M0)
+    # saddle cloth, girth and bridle
+    c=M(); vs=[];fs=[]; n=11
+    for j,z in enumerate((-.32,-.05,.22)):
+        for i in range(n): a=(i/(n-1)-.5)*3.5; vs.append((math.sin(a)*.35,1.14+math.cos(a)*.335,z))
+    for j in range(2):
+        for i in range(n-1): a=j*n+i; fs+=[(a,a+n,a+n+1,a+1),(a+1,a+n+1,a+n,a)]
+    c.add(vs,fs,RED,colf=lambda p:lin(GOLD) if p[1]<1.05 or abs(p[2]+.05)>.2 and False else lin('#a81f1a')); c.ball((0,1.47,-.05),(.16,.05,.22),'#5a2412',n=10,m=6)
+    c.tube([(0,1.76,1.42),(.1,1.74,1.38),(0,1.66,1.36),(-.1,1.74,1.38),(0,1.76,1.42)],.012,5,'#c9862a',METAL); c.tube([(.1,1.74,1.38),(.2,1.6,.8),(.12,1.5,.25)],.009,5,'#5a2412'); c.tube([(-.1,1.74,1.38),(-.2,1.6,.8),(-.12,1.5,.25)],.009,5,'#5a2412')
+    u=M(); u.loft([(0,.06,0,.13,.16),(0,-.12,0,.1,.12),(0,-.42,0,.062,.07)],10,C,colf=lambda p:mix(D,C,ss(-.4,.1,p[1])))
+    l=M(); l.ball((0,0,0),(.066,.07,.074),D,n=8,m=6); l.loft([(0,0,0,.055,.062),(0,-.34,-.01,.036,.042),(0,-.44,0,.048,.052)],9,D); l.loft([(0,-.44,.01,.05,.056),(0,-.55,.035,.066,.08)],9,'#17100c'); return b,c,u,l
+def wain():  # a cart for people: low rails and straw, wheels are their own model
+    m=M(); m.box((0,.95,-.2),(1.6,.1,2.9),WOOD,bev=.02); m.tube([(-1.05,.74,-.2),(1.05,.74,-.2)],.06,8,DWOOD); m.box((0,1.04,-.45),(1.42,.12,2.2),'#d9b45c',bev=.05,colf=lambda p:mix(lin('#b98f3c'),lin('#ecca74'),R.random()))
+    for s in(-1,1):
+        m.tube([(s*.78,1.36,-1.6),(s*.78,1.36,1.1)],.04,7,WOOD)
+        for i in range(5): m.tube([(s*.76,.95,-1.55+i*.65),(s*.79,1.42,-1.55+i*.65)],.034,6,DWOOD)
+    m.tube([(-.78,1.36,-1.6),(.78,1.36,-1.6)],.04,7,WOOD); m.box((0,1.22,1.0),(1.5,.08,.4),'#9c6a38',bev=.02)
+    m.tube([(0,.92,1.2),(0,.98,2.2),(0,1.24,3.5)],[.06,.055,.05],8,WOOD); m.tube([(-1.0,1.3,3.45),(0,1.36,3.45),(1.0,1.3,3.45)],.055,8,DWOOD)
+    for x in(-.32,.32): m.tube([(x,1.3,3.45),(x,.95,3.5)],.02,5,DWOOD); m.tube([(x*2.6,1.3,3.45),(x*2.6,.95,3.5)],.02,5,DWOOD)
+    return m
+def wheel1(): m=M(); wheel(m,(0,0,0)); return m
+def span():  # two metres of rope bridge, planks across x, run along z
+    m=M()
+    for i in range(5): m.box((R.uniform(-.03,.03),R.uniform(-.02,.02),-.8+i*.4),(1.7,.06,.3),mix(lin('#6d4a2c'),lin('#a57a4a'),R.random()),bev=.012,ry=R.uniform(-.04,.04))
+    for s in(-1,1):
+        m.tube([(s*.82,-.05,-1),(s*.82,-.07,0),(s*.82,-.05,1)],.028,6,'#b99a62'); m.tube([(s*.95,1.0,-1),(s*.95,.93,0),(s*.95,1.0,1)],.034,6,'#c9a86c')
+        for z in(-.99,0): m.tube([(s*.82,-.05,z),(s*.95,.97,z)],.016,5,'#b99a62')
+    return m
+def beam():
+    m=M(); m.tube([(-2.1,.2,0),(-.7,.22,.03),(.8,.2,-.02),(2.1,.21,0)],[.2,.21,.2,.17],9,'#2a1a12',colf=lambda p:lin('#ff7a1e') if noise.noise(Vector(p)*5)>.34 else mix(lin('#1c120d'),lin('#4a2c1a'),R.random())); return m
+def log():
+    m=M(); m.tube([(-2.2,.3,0),(-.7,.34,.05),(.8,.32,-.04),(2.2,.3,0)],[.3,.33,.31,.27],11,'#6b4a2f',colf=lambda p:mix(lin('#4a3220'),lin('#8a6542'),.5+.5*noise.noise(Vector(p)*4)))
+    for x,a in((-1.1,.5),(.9,-.4)): m.tube([(x,.5,0),(x+a*.4,.85,.1),(x+a*.8,1.0,.12)],[.07,.05,.02],6,'#5a3e28')
+    return m
+from lib import smooth
+def ss(a,b,x): t=max(0,min(1,(x-a)/(b-a))); return t*t*(3-2*t)
+reg('lathi',lathi(),ao=.3,ground=False,aodist=.15); reg('door',door(),aodist=.4)
+reg('wain',wain(),aodist=.5,ground=False); reg('wheel1',wheel1(),aodist=.3,ground=False,ao=.3); reg('span',span(),aodist=.3,ground=False,ao=.35); reg('beam',beam(),aodist=.4); reg('log',log(),aodist=.6)
+_b,_c,_u,_l=horseparts(); reg('horsebody',_b,ground=False,aodist=.5); reg('horsegear',_c,ground=False,ao=.4,aodist=.3); reg('horseleg',_u,ground=False,ao=.2,aodist=.3); reg('horseshin',_l,ground=False,ao=.2,aodist=.3)
 if __name__=='__main__':
+    only=os.environ.get('ONLY')
+    if only: OUT={k:v for k,v in OUT.items() if k in only.split(',')}
     out=sys.argv[-1]; reset(); tot=0
     for n,(m,k) in OUT.items():
         build(m,n,**k); t=sum(len(f)-2 for f in m.f); tot+=t; print('PROP',n,t)

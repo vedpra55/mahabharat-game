@@ -33,7 +33,7 @@ const CANCEL = 0.45; // share of recovery after which moving or dodging may inte
 
 export class Sim {
   rng: Rng; env: Env; fighters: Fighter[] = []; arrows: Arrow[] = []; fruit: Fruit[] = []; events: Ev[] = [];
-  mode: Mode = 'title'; /** weapon put away */ sheath = false; /** a scene is playing: raiders wait */ hold = false; /** the player is crouched in cover */ cover = false; /** asked before a raider dies; true means they give up instead */ mercy: ((f: Fighter) => boolean) | null = null; /** story mode: gear, arrows, and fights that can start anywhere */ gear = { tier: [1, 1, 1, 1], armour: 0 }; ammo = Infinity; loot: Loot[] = []; waves: Wave[] = []; tokens = 1; step_ = 0; got = 0; raid = 0; restT = 0; queue: { kind: 'bandit' | 'shield' | 'archer'; at: number; from: number }[] = []; time = 0; stop = 0; slow = 0; nextId = 1; /** share of enemy damage the player takes */ hurt = 1;
+  mode: Mode = 'title'; /** weapon put away */ sheath = false; /** how fast the player walks: less with someone on the shoulder */ pace = 1; /** a scene is playing: raiders wait */ hold = false; /** the player is crouched in cover */ cover = false; /** asked before a raider dies; true means they give up instead */ mercy: ((f: Fighter) => boolean) | null = null; /** story mode: gear, arrows, and fights that can start anywhere */ gear = { tier: [1, 1, 1, 1], armour: 0 }; ammo = Infinity; loot: Loot[] = []; waves: Wave[] = []; tokens = 1; step_ = 0; got = 0; raid = 0; restT = 0; queue: { kind: 'bandit' | 'shield' | 'archer'; at: number; from: number }[] = []; time = 0; stop = 0; slow = 0; nextId = 1; /** share of enemy damage the player takes */ hurt = 1;
   stats = { kills: 0, parries: 0, hitsTaken: 0, time: 0, falls: 0 }; buffer: { what: 'attack' | 'dodge' | ''; t: number } = { what: '', t: 0 };
   constructor(seed = 1) { this.rng = new Rng(seed); this.env = new Env(new Rng(seed + 999)); this.spawn('player', 0, 3.5, Math.PI); for (const [x, z] of DUMMIES) this.spawn('dummy', x, z, 0); for (const [x, z, r] of TARGETS) this.spawn('target', x, z, r); }
   get player() { return this.fighters[0]; }
@@ -117,7 +117,7 @@ export class Sim {
       else { const n = p.combo % w.light.length; p.face = this.assist(p, aim, w.light[n].reach + w.light[n].lunge * 0.5); this.swing(p, w.light[n]); this.held = i.attack; return; }
     }
     let speed = 0, face = aim, rate = 16;
-    if (p.st === 'move' || late) { speed = PLAYER.speed * (this.sheath ? 1.06 : w.speed); if (late && len > 0.3) this.set(p, 'move'); if (i.block && p.stam > 5 && w.id !== 'bow' && p.st === 'move') { this.set(p, 'block'); }
+    if (p.st === 'move' || late) { speed = PLAYER.speed * (this.sheath ? 1.06 : w.speed) * this.pace; if (late && len > 0.3) this.set(p, 'move'); if (i.block && p.stam > 5 && w.id !== 'bow' && p.st === 'move') { this.set(p, 'block'); }
       const fight = this.foes().some((f) => Math.hypot(f.x - p.x, f.z - p.z) < 11) || p.comboT > 0; if (!fight && len > 0.05) { face = Math.atan2(mx, mz); rate = 12; } else if (!fight && len <= 0.05) { rate = 7; } }
     else if (p.st === 'block') { speed = PLAYER.speed * 0.42; if (!i.block || w.id === 'bow') this.set(p, 'move'); }
     else if (p.st === 'draw') {

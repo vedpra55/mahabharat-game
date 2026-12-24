@@ -3,30 +3,27 @@
 <head>
 <meta charset="utf-8">
 <title>Kurukshetra</title>
-<meta name="claude:search" content="A 3D role-playing game set in the age of the Mahabharata, seen from above like Diablo or Hades, with its story told in Roman Hindi. In a village by the Ganga, in the last year of the Pandavas' exile, a wounded woman comes down the river and a neighbouring kingdom comes looking for her. Five chapters whose outcome depends on your choices: talk, follow clues, hide, make friends, trade, forge weapons, and stand with the villagers when the cattle raid comes. Keyboard and mouse. Saves in the browser.">
+<meta name="claude:search" content="A 3D action role-playing game set in the age of the Mahabharata. Raiders burn a poor young man's village and ride off with his little brother. Chapter 1: make your hero, race, fight with a stick, carry people out of burning houses, chase a horse on foot, and drive a cart of wounded people down a stony hill. Clothes you can change and dye. Simple English or Hindi in Devanagari. Keyboard and mouse. Saves in the browser.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="./src/ui/style.css">
 </head>
 <body>
 <canvas id="view" aria-label="Game view"></canvas><canvas id="over" aria-hidden="true"></canvas>
 <div id="hud" hidden>
-  <section id="goal"><h2 id="goalT"></h2><p id="goalP"></p><div id="pips"></div></section>
-  <section id="clock"><canvas id="dial" width="240" height="132"></canvas><b id="day"></b><span id="phase"></span><span id="wx"></span><strong id="warn"></strong></section>
+  <section id="goal" hidden><h2 id="goalT"></h2><p id="goalP"></p><div id="pips"></div><div id="chips" hidden></div></section>
+  <section id="run" hidden><i class="track"></i><b id="runA"></b><b id="runB"></b><span id="runN"></span></section>
+  <section id="lean" hidden><div><i id="leanN"></i></div><span id="leanT"></span></section>
   <div id="toasts" aria-live="polite"></div>
-  <section id="me"><div id="purse"><span id="coins"></span><span id="food"></span></div><div class="bar hp"><i id="hpL"></i><i id="hp"></i><span id="hpN"></span></div><div class="bar st"><i id="st"></i></div></section>
-  <section id="arms"></section>
-  <div id="hint"><span><kbd>J</kbd> Katha</span><span><kbd>M</kbd> Map</span><span><kbd>B</kbd> Bag</span><span><kbd>T</kbd> Rest</span></div>
-  <div id="cover" hidden>Chhupe hue ho</div>
+  <section id="me" hidden><div class="bar hp"><i id="hpL"></i><i id="hp"></i><span id="hpN"></span></div><div class="bar st"><i id="st"></i></div><p id="bag"></p></section>
   <div id="prompt" hidden></div>
 </div>
-<section id="talk" hidden><header><h2 id="talkN"></h2><span id="talkR"></span></header><p id="talkT" aria-live="polite"></p><div id="talkO"></div><footer><span id="talkK"><kbd>Space</kbd> Next, hold for fast</span><button data-do="log"><kbd>L</kbd> Read again</button></footer></section>
-<section id="dark" hidden aria-live="polite"><h2 id="darkH"></h2><p id="darkT"></p><span><kbd>Space</kbd></span></section>
+<section id="talk" hidden><h2 id="talkN"></h2><p id="talkT" aria-live="polite"></p><span id="talkK"></span></section>
 <div id="fade" aria-hidden="true"></div>
 <div id="banner" aria-live="polite"><h2></h2><p></p></div>
-<main id="title">
-  <div><h1>Kurukshetra</h1><p class="sub">Pandavon ke agyaatvaas ka antim varsh. Har raja apne ghode gin raha hai. Aur Ganga ke tat par, ek chhote se gaon mein, kisi ko gaayon ki raksha karni hai.</p>
-  <nav id="menu"></nav><p id="load"><span><i></i></span><em>Preparing the yard</em></p><p id="touch" hidden>This game needs a keyboard and mouse.</p></div>
-</main>
+<aside id="ward" hidden aria-labelledby="wardT"><h2 id="wardT"></h2><div id="wardB"></div><footer id="wardF"></footer></aside>
+<p id="turn" hidden></p>
+<main id="title"><div><h1 id="gameT">Kurukshetra</h1><p class="sub" id="gameS"></p><nav id="menu"></nav><p id="load"><span><i></i></span><em></em></p><p id="touch" hidden></p></div></main>
+<section id="card" hidden><h2></h2><h1></h1><p></p><nav></nav></section>
 <div id="sheet" hidden><div class="panel" id="panel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sheetT"><h2 id="sheetT"></h2><div id="sheetB"></div></div></div>
 <script type="module" src="./src/main.ts"></script>
 </body>

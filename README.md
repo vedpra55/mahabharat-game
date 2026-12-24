@@ -2,17 +2,17 @@
 
 A browser action RPG set in the age of the Mahabharata.
 
-- Stage 1: movement, combat, day and night, weather.
-- Stage 2: a living village. Twelve villagers with daily routines, handwritten talk, shops with moving prices, weapons and armour, six kinds of job, cattle raids on certain days, three save slots.
-- Stage 3: Agyaat Varsh. A story in five chapters, told in Roman Hindi. Choices change who trusts you, who fights beside you and how it ends; losing carries the story on. Five side stories, scenes with a moving camera, a journal, rest at any safe hour, and weapons that can be put away.
+Your village on the border is burned and your little brother Aruna is taken. Go and bring him home. The story is planned in five chapters; Chapter 1, "Agni", is ready to play.
 
-Controls: WASD move, mouse aim and strike, right click block, Space dodge, E speak or use, Q eat, 1 to 4 weapons, X put away or draw, T rest, J Katha (journal), M map, B bag, L read talk again, Esc pause. In talk: Space for the next line, hold it to go fast.
+- Six parts, each a different activity with one clear rule: a foot race, a first fight, saving people from burning houses, a bigger fight in the square, a chase on foot, and a cart that must not tip over. A lost part starts again at once.
+- Choose a face, skin, hair, beard and tilak. Clothes come in six pieces (head, shoulder cloth, armour, dhoti, arms, feet) that can be mixed and dyed. You start in a torn dhoti.
+- Two languages: simple English and Hindi in Devanagari. Switch on the title screen or in Settings.
+
+Controls: WASD or arrows move, mouse aim, left click hit (hold for a strong hit), right click block, Space dodge or jump, E pick up, Q medicine, C clothes, Esc pause and settings.
 
 - `npm install`, then `npm run dev` to play, `npm test` for the rules tests, `npm run build` for `dist/`.
 - `src/sim` holds the rules (no graphics, fixed 60 steps a second), `src/render` the picture, `src/audio` the synthesised sound, `src/ui` the overlay.
 - `tools/*.py` build every model with Blender: `BLENDER=/path/to/blender tools/run.sh`.
-- `src/sim/life.ts` runs the village; `people.ts`, `talk.ts`, `goods.ts` and `jobs.ts` beside it hold the villagers, words, trade and work.
-- `src/sim/story.ts` is the quest engine and `scene.ts` the dialogue engine; the five chapters are written in `chapters.ts`, `chapters2.ts` and `chapters3.ts`.
-- `test/story.ts` plays the whole story with any set of answers; `test/story.test.ts` also checks every side story branch and the vocabulary (no Persian, Arabic or English words in talk).
-- `test/week.ts` is a virtual player that lives whole weeks through the same inputs a person has.
-- `npx tsx test/balance.ts` lets bots play all raids with each weapon.
+- `src/sim/agni.ts` runs Chapter 1, `road.ts` the race, chase and cart, `look.ts` the clothes; every word on screen is in `src/text.ts` in both languages.
+- `test/hero.ts` is a virtual player; `test/agni.test.ts` uses it to win, lose and retry every part and to check the pace.
+- The village life (`life.ts`, `people.ts`, `talk.ts`, `goods.ts`, `jobs.ts`) and the older story (`story.ts`, `scene.ts`, `chapters*.ts`) are kept with their tests. Village life will be used again in later chapters; neither is reachable in the game now.
