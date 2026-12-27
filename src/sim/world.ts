@@ -48,7 +48,10 @@ export function height(x: number, z: number) {
   return hill * (1 - flat) * (1 - smooth(-6, 0, d)) + rim * (1 - smooth(-8, 0, d)) + bed;
 }
 export const WATER = -0.62;
+/** Open ground that people run over in the fire. */
+export const SPOTS: [number, number][] = [[-24, -5], [-19, -4.5], [-13, -3], [-5, -6.5], [2, -5.5], [6, 1], [-3, 4], [-15, 6], [-28, 1], [-37, -7], [-2.5, -14.5], [1, -21], [-3, -28], [1.5, -34], [8, -36], [17, -34], [23, -30], [27, -23], [12, -26], [-12, -33], [-24, -35], [-28, -24], [-24, -21], [6, -14], [15, 1], [24, 1]];
 const P: Prop[] = [];
+export const SPAWNS: [number, number][] = [[47, 4], [2, -51], [44, -30], [-44, -34], [42, 25]];
 const add = (m: string, x: number, z: number, ry = 0, s = 1, e: Partial<Prop> = {}) => P.push({ m, x, z, ry, s, ...e });
 export const DUMMIES: [number, number][] = [[-5.5, -5.5], [0, -8], [5.5, -5.5]];
 export const TARGETS: [number, number, number][] = [[17, -12, -2.2], [21, -8, -1.95], [13, -16, -2.45]];
@@ -107,8 +110,15 @@ export const LOST: P2[] = [[-66, -48], [-34, -62], [28, -60], [66, -24], [-68, 2
   put(34, 1.4, ['rock0', 'rock1', 'rock2'], () => 0.7, 0.8, 0.5, 1.25);
   put(105, 1, ['bush0', 'bush0', 'bush1'], () => 0.8, 0, 0.7, 1.35);
 }
+{ // yards: what people keep around their homes, wherever there is room. `u` is to the right of the door, `v` in front of it.
+  const near = (x: number, z: number, d: number) => P.some((q) => (q.r || q.box) && Math.hypot(q.x - x, q.z - z) < d + (q.box ? Math.min(3.1, Math.max(...q.box)) : q.r!)), clear = [...HERBS, ...LOST, ...SPAWNS, ...HUTS.map((h) => doorOf(h.id)), ...HOUSES.map((h): P2 => [h.x, h.z + 3.8]), ...SPOTS, /* hidden clothes, burning piles, story places */ ...([[-45, -10.5], [28, -3], [20.5, -36.4], [-33.4, -6.6], [-16.4, -1.6], [9.4, -19.2], [-9.9, -34.2], [21.6, -36.6], [7.6, -12.8], [24.5, -26.5]] as P2[])];
+  const yard = (x: number, z: number, ry: number, s: number, L: [string, number, number, number, number, Partial<Prop>][]) => { for (const [m, u, v, a, d, e] of L) { const c = Math.cos(ry), n = Math.sin(ry), px = x + (u * c + v * n) * s, pz = z + (v * c - u * n) * s; if (pathMask(px, pz) > 0.35 || pz > bank(px) - 3 || Math.hypot(px, pz) < 14 + d || near(px, pz, d) || clear.some(([a, b]) => Math.hypot(a - px, b - pz) < d + 1.1)) continue; add(m, px, pz, ry + a, 1, e); } };
+  const T = { r: 0.6, low: true }, C = { box: [0.5, 1], low: true } as Partial<Prop>, N = { box: [1.62, 0.12], low: true } as Partial<Prop>, K = { r: 0.32 }, W = { box: [1.5, 0.2], low: true } as Partial<Prop>, F = { box: [1.1, 0.4], low: true } as Partial<Prop>, B = { r: 0.8, low: true };
+  [...HUTS, ...HOUSES.map((h) => ({ ...h, ry: 0, s: 1.08 }))].forEach((h, i) => { const k = i % 2 ? 1 : -1; yard(h.x, h.z, h.ry, h.s, [['tulsi', 2.7 * k, 4.9, 0, 0.7, T], ['cot', -3.3 * k, 4.6, 0.5 * k, 1, C], ['line' + (i % 2), 5.4 * k, -0.6, 1.57, 1.5, N], ['line' + ((i + 1) % 2), -5.6 * k, 0.8, 1.35, 1.5, N], ['kela', -4.1 * k, -2.9, i, 0.6, K], ['kela', 4.3 * k, -3.4, i + 2, 0.6, K], ['mitti', -3.1, -4.7, 0, 1.4, W], ['mitti', 0, -4.7, 0, 1.4, W], ['mitti', 3.1, -4.7, 0, 1.4, W], ['tokri', 4.1 * k, 2.6, i, 0.8, B], ['phool', -4.9 * k, 3.4, 1.2 * k, 1.1, F], ['phool', 4.6 * k, 4.4, -0.5 * k, 1.1, F]]); });
+  yard(26, 16, -0.6, 1, [['deep', 5.2, 3.2, 0, 1, { r: 0.9 }], ['phool', -4.6, 2, 1.57, 1.1, F], ['phool', -4.6, -0.6, 1.57, 1.1, F], ['phool', 4.4, -1.6, 1.57, 1.1, F]]); yard(-19, 13, 0, 1, [['tokri', 3.4, 2.6, 0, 0.8, B], ['cot', -4.2, 1.6, 0.4, 1, C]]);
+  for (const z of [-19.4, -34.2, -45]) { const x = roadX(z); add('gate', x, z, 0, 1.08); for (const s of [-1, 1]) if (!near(x + s * 4.43, z, 0.1)) add('', x + s * 4.43, z, 0, 1, { r: 0.14 }); }
+}
 export const PROPS = P;
-export const SPAWNS: [number, number][] = [[47, 4], [2, -51], [44, -30], [-44, -34], [42, 25]];
 /** Where raiders enter the land in the story. */
 export const RAID_FROM: [number, number][] = [[73, 4], [1.5, -73], [69, -39], [-66, -45], [68, 27]];
 export const LIFTED: string[] = ['house', 'smithy'];

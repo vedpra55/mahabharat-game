@@ -1,13 +1,13 @@
 import { DT } from './sim';
 import { resolve, route, isBlocked } from './nav';
 import { Rng, clamp, turn } from './rng';
-import { WELL } from './world';
+import { WELL, SPOTS } from './world';
 /** The frightened village. People run, carry water, call out and help the hurt. They never push the player: they always step aside. */
 export type Job = 'run' | 'water' | 'kid' | 'call' | 'help' | 'hurt' | 'gather';
 export interface Folk { id: string; x: number; z: number; face: number; vx: number; vz: number; act: string; job: Job; pot: boolean; path: [number, number][]; v: number; wait: number; fall: number; t: number; lead: number; home: [number, number]; slow: number }
 export interface Cow { id: number; x: number; z: number; face: number; v: number; path: [number, number][]; late: number }
 /** Places people run to. All are open ground, away from the doors the player needs. */
-export const SPOTS: [number, number][] = [[-24, -5], [-19, -4.5], [-13, -3], [-5, -6.5], [2, -5.5], [6, 1], [-3, 4], [-15, 6], [-28, 1], [-37, -7], [-2.5, -14.5], [1, -21], [-3, -28], [1.5, -34], [8, -36], [17, -34], [23, -30], [27, -23], [12, -26], [-12, -33], [-24, -35], [-28, -24], [-24, -21], [6, -14], [15, 1], [24, 1]];
+export { SPOTS } from './world';
 /** Where water is thrown, and what burns there. */
 const THROW: [number, number][] = [[-18.6, -23.4], [-6.4, -24.4], [-8.6, -30], [12.6, -27.4]];
 /** Where people stand once they are with the others at the well. */

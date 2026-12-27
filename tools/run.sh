@@ -1,7 +1,8 @@
 #!/bin/sh
-# Rebuilds all models. Usage: BLENDER=/path/to/blender tools/run.sh
+# Rebuilds all models. Usage: BLENDER=/path/to/blender tools/run.sh   or, with the "bpy" Python package: PYTHON=/path/to/python tools/run.sh
 cd "$(dirname "$0")/.."
-"$BLENDER" -b --python-exit-code 1 -P tools/characters.py -- models/characters.glb 2>&1 | grep -E "CHAR|Error|line|Traceback" &
-[ -f tools/nagar.py ] && "$BLENDER" -b --python-exit-code 1 -P tools/nagar.py -- models/props.glb 2>&1 | grep -E "PROP|Error|line|Traceback" &
+run() { if [ -n "$BLENDER" ]; then "$BLENDER" -b --python-exit-code 1 -P "$@"; else "${PYTHON:-python3}" "$@"; fi; }
+run tools/characters.py -- models/characters.glb 2>&1 | grep -E "CHAR|Error|line|Traceback" &
+run tools/nagar.py -- models/props.glb 2>&1 | grep -E "PROP|Error|line|Traceback" &
 wait
 ls -la models
