@@ -182,7 +182,7 @@ export class Khoj extends Agni {
       case 'hunter': if (this.stage === 0) return g('g_hunter', 'r_hunter', Math.hypot(p.x - VAN.glade[0], p.z - VAN.glade[1]) > 11 ? [VAN.glade] : [], this.sim.fighters.length ? 2 - Math.min(2, Math.max(0, this.sim.foes().length - 1)) : 0, 2); if (this.stage === 3) { const f = this.sim.fighters.find((q) => q.tag === 'last' && q.st !== 'dead'); return g('g_shoot', 'r_shoot', f ? [[f.x, f.z]] : []); } return null;
       case 'camp': if (this.stage !== 1) return null; { const at = this.door(), last = p.z < DERA.walls[2]; return { ...g('g_camp', this.way.length ? 'r_way' : last && Math.hypot(p.x - at[0], p.z - at[1]) < 12 ? 'r_tent' : (`r_camp${this.cp}` as Key), [at], this.cp, 3), w: last ? 'w_tent' : 'w_gate' }; }
       case 'cages': if (this.stage === 1) return g('g_cages', 'r_cages', this.cages.filter((c) => c.hp > 0).map(cageLock), this.cages.filter((c) => c.open).length, 3); return this.stage === 4 ? g('g_chief', 'r_chief') : null;
-      case 'ride': { const r = this.ride!; if (this.stage !== 1) return null; const side = r.riders.some((q) => q.st === 'along' || q.st === 'warn'); return g('g_ride', r.c.ravine && r.d > r.c.ravine[0] - 85 ? 'r_gap' : side ? 'r_strike' : r.tired ? 'r_tired' : 'r_ride'); }
+      case 'ride': { const r = this.ride!; if (this.stage !== 1) return null; const side = r.riders.some((q) => q.st === 'along' || q.st === 'warn'); return g('g_ride', r.c.ravine && r.d > r.c.ravine[0] - 85 ? 'r_gap' : side ? 'r_strike' : 'r_ride'); }
       case 'hill': return this.stage === 1 ? g('g_hill', 'r_hill') : null;
     } return null;
   }

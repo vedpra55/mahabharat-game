@@ -11,7 +11,7 @@ Your village on the border is burned and your little brother Aruna is taken. Go 
 - Choose a face, skin, hair, beard and tilak. Clothes come in six pieces (head, shoulder cloth, armour, dhoti, arms, feet) that can be mixed and dyed. You start in a torn dhoti.
 - Two languages: simple English and Hindi in Devanagari. Switch on the title screen or in Settings.
 
-Controls: WASD or arrows move, mouse aim, left click hit (hold for a strong hit), right click block, Space dodge, jump or next line, S slide (thief chase), E pick up, Q medicine, F stick or bow, C clothes, Esc pause and settings. On a horse: hold W to gallop, let go to rest, A and D turn, Space jump, left click push a rider or swing.
+Controls: WASD or arrows move, mouse aim, left click hit (hold for a strong hit), right click block, Space dodge, jump or next line, S slide (thief chase), E pick up, Q medicine, F stick or bow, C clothes, Esc pause and settings. On a horse: it gallops, jumps and avoids things by itself; A and D turn, Space in time makes a great jump, left click pushes or hits a rider. On a wild animal: press the key you see.
 
 - `npm install`, then `npm run dev` to play, `npm test` for the rules tests, `npm run build` for `dist/`.
 - `src/sim` holds the rules (no graphics, fixed 60 steps a second), `src/render` the picture, `src/audio` the sound (music and weapons made by code, plus recorded voices, animals, forest, rain and camp), `src/ui` the overlay.
