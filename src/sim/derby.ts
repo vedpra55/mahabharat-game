@@ -81,7 +81,7 @@ export class Hold {
 // ---------- the elephant ----------
 /** The king's elephant, out of its mind with fear. It turns to you, stamps, then runs straight. */
 export class Tusker {
-  v = 0; st: 'wait' | 'walk' | 'aim' | 'charge' | 'rest' | 'stun' | 'ridden' | 'calm' = 'wait'; t = 0; ran = 0; far = 0; way: [number, number][] = []; wayT = 0; phase = 0; aimFor = 1.15; crashed = 0; /** it only pretends this time */ feint = false; /** how long it has been held up by a corner, and how long it may squeeze past */ held = 0; thin = 0;
+  v = 0; st: 'wait' | 'walk' | 'aim' | 'charge' | 'rest' | 'stun' | 'ridden' | 'calm' = 'wait'; t = 0; ran = 0; far = 0; way: [number, number][] = []; wayT = 0; phase = 0; aimFor = 1.15; crashed = 0; /** it only pretends this time */ feint = false; /** how long it has been held up by a corner, and how long it may squeeze past */ held = 0; thin = 0; /** seconds it only walks, after running straight into a wall */ jam = 0; /** where it was last seen getting on, and for how long it has not */ mark: [number, number] = [0, 0]; still = 0;
   constructor(public x: number, public z: number, public face: number) {}
   set(s: Tusker['st']) { this.st = s; this.t = 0; this.v = s === 'charge' ? 3 : 0; this.ran = 0; }
   turnTo(x: number, z: number, k: number) { this.face = turn(this.face, Math.atan2(x - this.x, z - this.z), k * DT); }
