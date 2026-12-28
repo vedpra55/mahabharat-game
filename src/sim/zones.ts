@@ -2,8 +2,9 @@ import { makeNav, type Nav } from './nav';
 import { Rng, clamp, smooth } from './rng';
 import type { Prop } from './world';
 import { ranga } from './rangmap';
+import { dwar, yuddh } from './yuddhmap';
 /** Viratnagar for Chapter 3, and the two maps of Chapter 2: the forest where Aruna left his signs, and the raiders' camp. Same rule as the village: the simulation collides with this list and the renderer draws it. */
-export type ZoneId = 'van' | 'dera' | 'nagar' | 'ranga'; type P2 = [number, number];
+export type ZoneId = 'van' | 'dera' | 'nagar' | 'ranga' | 'dwar' | 'yuddh'; type P2 = [number, number];
 export interface Zone { id: ZoneId; props: Prop[]; nav: Nav; /** height of the ground */ h: (x: number, z: number) => number; /** 1 on bare earth */ mask: (x: number, z: number) => number; /** tall grass to hide in: middle and radius */ reeds: [number, number, number][]; lamps: P2[]; /** camp fires on the ground */ hearths: P2[]; /** horses tied up: x, z and which way they look */ horses: [number, number, number][]; /** men asleep by the tents */ asleep: [number, number, number][]; flags: P2[]; /** the part people can walk in, drawn with a little margin */ box: [number, number, number, number] }
 const seg = (x: number, z: number, a: P2, b: P2) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
 const near = (x: number, z: number, L: readonly P2[]) => { let d = 1e9; for (let i = 1; i < L.length; i++) d = Math.min(d, seg(x, z, L[i - 1], L[i])); return d; };
@@ -94,4 +95,4 @@ function nagar(): Zone {
   const mask = (x: number, z: number) => (z > 52 || z < -62 || Math.abs(x) > 68 ? 1 - smooth(3, 6, Math.abs(x) + Math.sin(z)) : 0.86 + 0.14 * Math.sin(x * 0.6) * Math.sin(z * 0.5));
   return { id: 'nagar', props: P, nav: makeNav(P), h, mask, reeds: [], lamps, hearths: [], horses: [[-54.4, -3.6, 1.5], [-54.4, 0.2, 1.6], [-54.4, 7.6, 1.5]], asleep: [], flags: [[-4.6, 54.4], [4.6, 54.4], [-14.6, 4], [14.8, -4.6], [-5, -26], [5, -26], [31.6, -21.6], [31.6, -10.4], [-30, -2.4], [-30, 6.4]], box: [-74, 74, -74, 74] };
 }
-const made: Partial<Record<ZoneId, Zone>> = {}; export const zone = (id: ZoneId): Zone => (made[id] ??= id === 'van' ? van() : id === 'dera' ? dera() : id === 'ranga' ? ranga() : nagar());
+const made: Partial<Record<ZoneId, Zone>> = {}; export const zone = (id: ZoneId): Zone => (made[id] ??= id === 'van' ? van() : id === 'dera' ? dera() : id === 'ranga' ? ranga() : id === 'dwar' ? dwar() : id === 'yuddh' ? yuddh() : nagar());

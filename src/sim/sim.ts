@@ -10,7 +10,7 @@ export interface Fighter {
   hp: number; max: number; stam: number; poise: number; poiseMax: number; poiseT: number; guard: number;
   st: State; t: number; dur: number; atk: Attack | null; hit: Set<number>; combo: number; comboT: number; weapon: number; safe: number; flash: number; gone: number;
   draw: number; dodgeX: number; dodgeZ: number; regenT: number; staggerSafe: number;
-  ai: { alert: boolean; cool: number; dir: number; dirT: number; path: [number, number][]; pathT: number; gx: number; gz: number; token: boolean; def: Foe; leave: boolean; goal: [number, number]; there: boolean; rush: number; mark: number; still: boolean; /** someone else decides where he walks, until he is alarmed */ led: boolean } | null; tag: string;
+  ai: { alert: boolean; cool: number; dir: number; dirT: number; path: [number, number][]; pathT: number; gx: number; gz: number; token: boolean; def: Foe; leave: boolean; goal: [number, number]; there: boolean; rush: number; mark: number; still: boolean; /** the one he wants before all others */ prey?: number; /** stands and waits for his cue */ wait?: boolean; /** someone else decides where he walks, until he is alarmed */ led: boolean } | null; tag: string;
 }
 export interface Arrow { id: number; x: number; z: number; vx: number; vz: number; h: number; vh: number; left: number; dmg: number; team: number; from: number; power: number }
 /** Things lying on the ground that the player picks up by walking over them. */
@@ -33,7 +33,7 @@ const CANCEL = 0.45; // share of recovery after which moving or dodging may inte
 
 export class Sim {
   rng: Rng; env: Env; fighters: Fighter[] = []; arrows: Arrow[] = []; fruit: Fruit[] = []; events: Ev[] = [];
-  mode: Mode = 'title'; /** weapon put away */ sheath = false; /** how fast the player walks: less with someone on the shoulder */ pace = 1; /** a scene is playing: raiders wait */ hold = false; /** the player is crouched in cover */ cover = false; /** asked before a raider dies; true means they give up instead */ mercy: ((f: Fighter) => boolean) | null = null; /** story mode: gear, arrows, and fights that can start anywhere */ gear = { tier: [1, 1, 1, 1], armour: 0 }; ammo = Infinity; loot: Loot[] = []; waves: Wave[] = []; tokens = 1; step_ = 0; got = 0; raid = 0; restT = 0; queue: { kind: 'bandit' | 'shield' | 'archer'; at: number; from: number }[] = []; time = 0; stop = 0; slow = 0; nextId = 1; /** share of enemy damage the player takes */ hurt = 1;
+  mode: Mode = 'title'; /** weapon put away */ sheath = false; /** how fast the player walks: less with someone on the shoulder */ pace = 1; /** a scene is playing: raiders wait */ hold = false; /** in a battle: how many raiders may go for the player at once, 0 for no limit */ crowd = 0; /** the player is crouched in cover */ cover = false; /** asked before a raider dies; true means they give up instead */ mercy: ((f: Fighter) => boolean) | null = null; /** story mode: gear, arrows, and fights that can start anywhere */ gear = { tier: [1, 1, 1, 1], armour: 0 }; ammo = Infinity; loot: Loot[] = []; waves: Wave[] = []; tokens = 1; step_ = 0; got = 0; raid = 0; restT = 0; queue: { kind: 'bandit' | 'shield' | 'archer'; at: number; from: number }[] = []; time = 0; stop = 0; slow = 0; nextId = 1; /** share of enemy damage the player takes */ hurt = 1;
   stats = { kills: 0, parries: 0, hitsTaken: 0, time: 0, falls: 0 }; buffer: { what: 'attack' | 'dodge' | ''; t: number } = { what: '', t: 0 };
   constructor(seed = 1) { this.rng = new Rng(seed); this.env = new Env(new Rng(seed + 999)); this.spawn('player', 0, 3.5, Math.PI); for (const [x, z] of DUMMIES) this.spawn('dummy', x, z, 0); for (const [x, z, r] of TARGETS) this.spawn('target', x, z, r); }
   get player() { return this.fighters[0]; }
@@ -80,7 +80,7 @@ export class Sim {
     while (this.queue.length && this.queue[0].at <= 0) { const q = this.queue.shift()!, [x, z] = SPAWNS[q.from]; const f = this.spawn(q.kind, x + this.rng.range(-2.5, 2.5), z + this.rng.range(-2.5, 2.5)); f.face = Math.atan2(-x, -z); resolve(f, f.radius); }
     this.playerTick(this.player, input);
     this.assignTokens();
-    for (const f of this.fighters) if (f.ai && f.st !== 'dead') { if (this.hold && f.kind !== 'student') { f.vx *= 0.8; f.vz *= 0.8; if (f.st === 'wind') this.set(f, 'move'); } else if (f.team === 3) this.allyTick(f); else this.foeTick(f); }
+    for (const f of this.fighters) if (f.ai && f.st !== 'dead') { if (this.hold && f.kind !== 'student') { f.vx *= 0.8; f.vz *= 0.8; if (f.st === 'wind') this.set(f, 'move'); } else if (f.ai.wait) { f.vx *= 0.8; f.vz *= 0.8; } else if (f.team === 3) this.allyTick(f); else this.foeTick(f); }
     for (const f of this.fighters) this.common(f);
     this.separate(); this.arrowsTick(); this.fruitTick(); this.lootTick();
     this.fighters = this.fighters.filter((f) => f.gone < 5 && !(f.ai?.leave && (f.kind === 'student' ? Math.hypot(f.x + 19, f.z + 9) < 3 : Math.hypot(f.x - f.ai.goal[0], f.z - f.ai.goal[1]) < 4)));
@@ -149,17 +149,18 @@ export class Sim {
   private assignTokens() {
     const p = this.player, help = this.fighters.filter((f) => f.team === 3 && !f.down).length, max = help + (this.mode === 'raid' ? RAIDS[this.raid].tokens : this.mode === 'life' ? this.tokens : 1); let used = 0; const want: Fighter[] = [];
     for (const f of this.fighters) if (f.ai && f.team === 1 && f.st !== 'dead' && f.kind !== 'archer') { if (f.ai.token) used++; else if (f.ai.alert && f.ai.cool <= 0 && f.st !== 'stagger') want.push(f); }
-    if (p.st === 'dead') return; want.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); for (const f of want) if (used < max) { f.ai!.token = true; used++; }
+    if (p.st === 'dead') return; want.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); if (this.crowd) { used = 0; for (const f of this.fighters) if (f.ai?.token && f.st !== 'dead' && f.ai.mark === p.id) used++; for (const f of want) if (f.ai!.mark !== p.id) f.ai!.token = true; else if (used < this.tokens) { f.ai!.token = true; used++; } return; } for (const f of want) if (used < max) { f.ai!.token = true; used++; }
   }
   /** Who a raider goes for: whoever is nearest and still standing. */
-  private target(f: Fighter) { const p = this.player; if (f.kind === 'student') return p; let best = p, bd = p.st === 'dead' ? 1e9 : Math.hypot(p.x - f.x, p.z - f.z) - (f.ai!.mark === p.id ? 1.2 : 0); for (const o of this.fighters) if (o.team === 3 && !o.down && o.st !== 'dead') { const d = Math.hypot(o.x - f.x, o.z - f.z) - (f.ai!.mark === o.id ? 1.2 : 0); if (d < bd) { bd = d; best = o; } } f.ai!.mark = best.id; return best; }
+  private target(f: Fighter) { const p = this.player; if (f.kind === 'student') return p; if (f.ai!.prey) { const o = this.byId(f.ai!.prey); if (o && !o.down && Math.hypot(p.x - f.x, p.z - f.z) > 2.6) { f.ai!.mark = o.id; return o; } } let full = false; if (this.crowd && f.ai!.mark !== p.id) { let n = 0; for (const o of this.fighters) if (o.team === 1 && o.st !== 'dead' && o.ai!.mark === p.id) n++; full = n >= this.crowd; } let best = p, bd = p.st === 'dead' || full ? (full ? 60 : 1e9) : Math.hypot(p.x - f.x, p.z - f.z) - (f.ai!.mark === p.id ? 1.2 : 0); for (const o of this.fighters) if (o.team === 3 && !o.down && o.st !== 'dead') { const d = Math.hypot(o.x - f.x, o.z - f.z) - (f.ai!.mark === o.id ? 1.2 : 0); if (d < bd) { bd = d; best = o; } } f.ai!.mark = best.id; return best; }
   /** Villagers: hold a place, and close with any raider who comes near it. */
   private allyTick(f: Fighter) {
     const ai = f.ai!, def = ai.def, slow = (k = 0.85) => { f.vx *= k; f.vz *= k; }; ai.cool -= DT; ai.pathT -= DT; if (f.st === 'stagger' || f.st === 'recover' || f.st === 'strike') { slow(f.st === 'stagger' ? 0.85 : 0.9); return; }
-    let e: Fighter | null = null, bd = 26; for (const o of this.fighters) if (o.team === 1 && o.st !== 'dead' && o.kind !== 'student' && (o.ai!.alert || Math.hypot(o.x - f.x, o.z - f.z) < 13)) { const d = Math.hypot(o.x - f.x, o.z - f.z) - (ai.mark === o.id ? 1.5 : 0); if (d < bd) { bd = d; e = o; } } ai.mark = e?.id ?? 0; ai.alert = !!e;
+    let e: Fighter | null = null, bd = this.crowd ? 40 : 26; for (const o of this.fighters) if (o.team === 1 && o.st !== 'dead' && o.kind !== 'student' && !o.ai!.wait && !o.ai!.leave && (o.ai!.alert || Math.hypot(o.x - f.x, o.z - f.z) < 13)) { const d = Math.hypot(o.x - f.x, o.z - f.z) - (ai.mark === o.id ? 1.5 : 0); if (d < bd) { bd = d; e = o; } } ai.mark = e?.id ?? 0; ai.alert = !!e;
     if (!e) { const [x, z] = ai.goal, d = Math.hypot(x - f.x, z - f.z); if (d > 1.6) this.walk(f, x, z, def.speed * 0.8); else slow(); if (f.st === 'wind') this.set(f, 'move'); return; }
-    const dx = e.x - f.x, dz = e.z - f.z, d = Math.hypot(dx, dz), to = Math.atan2(dx, dz), a = def.attacks[0]; if (f.st === 'wind') { slow(); if (f.t < f.dur * 0.75) f.face = turn(f.face, to, def.turn * DT); if (f.t >= f.dur) { this.set(f, 'strike', a.active); this.events.push({ k: 'swing', f: f.id, a: a.id }); } return; }
+    const dx = e.x - f.x, dz = e.z - f.z, d = Math.hypot(dx, dz), to = Math.atan2(dx, dz), a = def.attacks[0]; if (f.st === 'wind') { slow(); if (f.t < f.dur * 0.75) f.face = turn(f.face, to, def.turn * DT); if (def.bow && f.t >= f.dur) { this.shoot(f, f.face + this.rng.range(-0.03, 0.03), 0.7, a.dmg, 27, 27); this.done(f, a); return; } if (f.t >= f.dur) { this.set(f, 'strike', a.active); this.events.push({ k: 'swing', f: f.id, a: a.id }); } return; }
     if (!e.ai!.alert && d < 9) this.alert(e); if ((ai.dirT -= DT) <= 0) { ai.dirT = this.rng.range(1.2, 3); if (this.rng.next() < 0.5) ai.dir *= -1; }
+    if (def.bow) { const see = d < 22 && seeLine(f.x, f.z, e.x, e.z); if (d < 5) this.steer(f, to + Math.PI + 0.4 * ai.dir, def.speed, to); else if (!see || d > 16) this.walk(f, e.x, e.z, def.speed); else { slow(); f.face = turn(f.face, to, def.turn * DT); } if (see && ai.cool <= 0 && d > 3) this.swing(f, a); return; }
     const go = a.reach + a.lunge * 0.3; if (ai.cool <= 0 && d < go && Math.abs(wrap(to - f.face)) < 0.5 && clear(f.x, f.z, e.x, e.z)) this.swing(f, a); else if (ai.cool <= 0 || d > def.near + 2) this.walk(f, e.x, e.z, def.speed, d < 8 ? to : undefined); else this.steer(f, to + (1.57 + (d < def.near ? 0.9 : -0.4)) * ai.dir, def.speed * 0.45, to);
   }
   private foeTick(f: Fighter) {
@@ -171,7 +172,7 @@ export class Sim {
       if (seen || f.hp < f.max) { this.alert(f); for (const o of this.foes()) if (!o.ai!.alert && Math.hypot(o.x - f.x, o.z - f.z) < 13) this.alert(o); }
       else { if (f.st === 'move') { const [gx, gz] = ai.goal; if (Math.hypot(f.x - gx, f.z - gz) < (this.mode === 'life' ? 1.6 : 4)) { ai.there = true; f.vx *= 0.9; f.vz *= 0.9; if (!ai.still) f.face += DT * 0.8 * ai.dir; } else { ai.there = false; this.walk(f, gx, gz, def.speed * ai.rush); } } return; }
     }
-    if (this.mode === 'life' && f.kind !== 'student' && d > 36 && f.st === 'move') { ai.alert = false; ai.token = false; f.hp = Math.max(f.hp, f.max); return;
+    if (this.mode === 'life' && !this.crowd && f.kind !== 'student' && d > 36 && f.st === 'move') { ai.alert = false; ai.token = false; f.hp = Math.max(f.hp, f.max); return;
     }
     const slow = (k = 0.85) => { f.vx *= k; f.vz *= k; };
     if (f.st === 'stagger') { slow(); return; } if (f.st === 'dodge') return;
@@ -263,6 +264,7 @@ export class Sim {
       o.poise = o.poiseMax; this.stagger(o, o.team === 0 ? 0.32 : heavy ? 0.75 : 0.42); if (o.team === 0) { o.safe = 0.55; o.staggerSafe = 0.9; } }
   }
   private stagger(f: Fighter, t: number) { if (f.st === 'dead') return; f.atk = null; f.draw = 0; this.set(f, 'stagger', t); if (f.ai) { f.ai.token = false; f.ai.cool = Math.max(f.ai.cool, 0.35); } }
+  /** Run over by cattle. */ trample(f: Fighter, dx: number, dz: number) { if (f.st === 'dead' || f.safe > 0) return; const d = Math.hypot(dx, dz) || 1; f.hp = 0; f.kx = (dx / d) * 9; f.kz = (dz / d) * 9; this.events.push({ k: 'hit', f: f.id, by: 0, dmg: 60, heavy: true, x: f.x, z: f.z, dx: dx / d, dz: dz / d, back: false }); this.kill(f, dx / d, dz / d); }
   private kill(f: Fighter, dx: number, dz: number) {
     if (f.team === 3) { f.hp = 1; f.down = true; f.atk = null; this.set(f, 'stagger', 8); this.events.push({ k: 'down', f: f.id, x: f.x, z: f.z }); return; }
     if (f.team === 1 && this.mercy?.(f)) { f.hp = 1; f.st = 'dead'; f.gone = 99; f.atk = null; this.stats.kills++; this.slow = 0.9; this.events.push({ k: 'yield', f: f.id, x: f.x, z: f.z }); return; }

@@ -20,9 +20,9 @@ export const WEAPONS: Weapon[] = [
 ];
 export const BOW = { draw: 0.8, min: 0.18, dmg: [12, 48], speed: [22, 42], range: [14, 40], stam: 11 };
 export const PLAYER = { hp: 100, stam: 100, speed: 5.4, regen: 34, regenDelay: 0.45, dodge: { t: 0.42, dist: 4.4, safe: 0.3, stam: 20 }, parry: 0.2, radius: 0.42 };
-export type FoeKind = 'bandit' | 'shield' | 'archer' | 'student' | 'nayak' | 'sardar' | /** Chapter 4: the quick one, the shield, the long spear, and Ugrajit in his own armour */ 'chapal' | 'dhaal' | 'bhaal' | 'ugra'; export type AllyKind = 'guard' | 'cowherd' | 'smith' | 'farmer' | 'boatman' | 'sainik';
+export type FoeKind = 'bandit' | 'shield' | 'archer' | 'student' | 'nayak' | 'sardar' | /** Chapter 4: the quick one, the shield, the long spear, and Ugrajit in his own armour */ 'chapal' | 'dhaal' | 'bhaal' | 'ugra'; export type AllyKind = 'guard' | 'cowherd' | 'smith' | 'farmer' | 'boatman' | 'sainik' | /** Chapter 5: friends in the war */ 'vanyaa' | 'ballava';
 export type Kind = 'player' | FoeKind | AllyKind | 'dummy' | 'target';
-export interface Foe { hp: number; speed: number; poise: number; turn: number; near: number; cool: [number, number]; attacks: Attack[]; guard?: number; name: string; radius: number }
+export interface Foe { hp: number; speed: number; poise: number; turn: number; near: number; cool: [number, number]; attacks: Attack[]; guard?: number; name: string; radius: number; /** fights with a bow */ bow?: boolean }
 export const FOES: Record<FoeKind, Foe> = {
   nayak: { name: 'Ugrajit', hp: 330, speed: 3.9, poise: 95, turn: 6, near: 3.6, cool: [0.8, 1.5], radius: 0.5, attacks: [a('slash', 0.5, 0.13, 0.46, 18, 2.6, 120, 2.6, 0, 16, 4), a('double', 0.66, 0.13, 0.6, 26, 2.7, 150, 4, 0, 26, 6), a('slam', 1.0, 0.12, 0.95, 34, 3.4, 360, 1.4, 0, 60, 9)] },
   sardar: { name: 'Camp chief', hp: 400, speed: 3.3, poise: 130, turn: 4.5, near: 3.8, cool: [0.9, 1.7], radius: 0.6, attacks: [a('mace2', 0.95, 0.14, 0.85, 26, 2.9, 130, 2.6, 0, 60, 8, { breaks: true }), a('mace1', 0.8, 0.14, 0.75, 24, 2.8, 90, 3.6, 0, 50, 7, { breaks: true }), a('maceH', 1.25, 0.14, 1.35, 34, 4.1, 360, 1.2, 0, 90, 10, { breaks: true })] },
@@ -38,6 +38,8 @@ export const FOES: Record<FoeKind, Foe> = {
 /** Villagers who take up arms beside the player. They are knocked down, never killed. */
 export const ALLIES: Record<AllyKind, Foe> = {
   guard: { name: 'Durjaya', hp: 150, speed: 4.6, poise: 40, turn: 9, near: 3, cool: [0.7, 1.4], radius: 0.42, attacks: [a('thrust', 0.4, 0.14, 0.5, 17, 3.1, 40, 2, 0, 18, 3)] },
+  vanyaa: { name: 'Vanya', hp: 110, speed: 4.6, poise: 16, turn: 10, near: 11, cool: [1.2, 2.2], radius: 0.4, bow: true, attacks: [a('shot', 0.8, 0.05, 0.5, 20, 24, 0, 0, 0, 12, 3)] },
+  ballava: { name: 'Ballav', hp: 260, speed: 4.2, poise: 80, turn: 8, near: 2.8, cool: [1, 1.8], radius: 0.5, attacks: [a('slam', 0.7, 0.14, 0.7, 34, 3, 200, 2.4, 0, 60, 11)] },
   sainik: { name: 'Bhadra', hp: 95, speed: 4.4, poise: 22, turn: 9, near: 3, cool: [0.8, 1.6], radius: 0.42, attacks: [a('slash', 0.44, 0.12, 0.5, 13, 2.2, 100, 2.2, 0, 14, 3)] },
   cowherd: { name: 'Nandaka', hp: 80, speed: 4.5, poise: 16, turn: 9, near: 3, cool: [1, 2], radius: 0.42, attacks: [a('thrust', 0.5, 0.14, 0.6, 10, 2.9, 50, 1.6, 0, 16, 4)] },
   smith: { name: 'Lohita', hp: 140, speed: 3.6, poise: 50, turn: 6, near: 3, cool: [1.3, 2.4], radius: 0.46, attacks: [a('smash', 0.62, 0.13, 0.7, 22, 2.3, 110, 1.8, 0, 60, 6, { breaks: true })] },

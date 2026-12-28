@@ -264,5 +264,36 @@ def mukut():  # the champion's gold crown, open at the top so that hair shows
     m.ball(H(0,1.785,.13),(.02*K,.024*K,.012*K),'#d11f2e',w=HW,n=9,m=5); m.tube([H(0,1.9,.13),H(.004,1.97,.12),H(.012,2.05,.09),H(.02,2.09,.05)],[.005,.02,.016,.002],6,'#1f8a7a',w=HW,flat=.3); m.ball(H(.01,2.03,.1),(.012*K,.016*K,.006*K),'#26408f',w=HW,n=7,m=4)
     for s in(-1,1): m.ring(H(s*.104,1.645,.004),.024*K,.007*K,GOLD,METAL,HW,n=12,m=5,axis='x')
     return m
-PIECES={'w_patka':patka(),'w_kada':kada(),'w_kavach':kavach(),'w_mukut':mukut(),'h_body':body(),'w_cloak':cloak(),**{f'h_face{i}':face(i) for i in(1,2,3)},**{f'h_eyes{i}':eyes(i) for i in(1,2,3)},**{f'h_brow{i}':brow(i) for i in(1,2,3)},**{f'h_hair{i}':hair(i) for i in(1,2,3,4)},**{f'h_beard{i}':beard(i) for i in(1,2,3)},**{f'h_tilak{i}':tilak(i) for i in(1,2,3)},
+def varma():  # a warrior's full armour: steel scales, gold edges, a blue skirt, lions on the shoulders
+    m=M(); L=[(0,1.03,.004,.182,.146),(0,1.1,.006,.186,.15),(0,1.18,.014,.206,.162),(0,1.3,.022,.248,.188),(0,1.39,.014,.252,.178),(0,1.45,0,.206,.138),(0,1.49,-.002,.13,.1)]
+    m.loft(L,20,'#aeb9c6',METAL,wtorso,cap=False)
+    for j,y in enumerate((1.07,1.12,1.17,1.22,1.27,1.32,1.37)):
+        t=next(k for k in range(len(L)-1) if L[k+1][1]>=y); a,b=L[t],L[t+1]; q=(y-a[1])/(b[1]-a[1]); rx,rz,z=[a[k]+(b[k]-a[k])*q for k in(3,4,2)]; n=22
+        for i in range(n):
+            u=2*math.pi*(i+.5*(j%2))/n; w0=.14; p=lambda v,yy,o:(math.sin(v)*(rx+o),yy,z+math.cos(v)*(rz+o)); m.add([p(u-w0,y+.024,.004),p(u+w0,y+.024,.004),p(u+w0,y-.012,.013),p(u,y-.036,.016),p(u-w0,y-.012,.013)],[(4,3,2,1,0)],'#dfe7ef' if (i+j)%2 else '#8794a4',METAL,wtorso)
+    for sx in(-1,1): m.tube([(sx*.2,1.46,.06),(sx*.1,1.34,.205),(0,1.2,.212)],[.018,.022,.018],6,GOLD,METAL,wtorso); m.tube([(sx*.2,1.46,-.06),(sx*.1,1.34,-.19),(0,1.2,-.16)],[.018,.022,.018],6,GOLD,METAL,wtorso)
+    m.ball((0,1.3,.215),(.075,.075,.024),GOLD,METAL,{'chest':1},n=16,m=6); m.ball((0,1.3,.236),(.034,.034,.014),'#2f62b8',w={'chest':1},n=10,m=5)
+    for i in range(10): u=i*math.pi/5; m.ball((math.sin(u)*.055,1.3+math.cos(u)*.055,.236),(.01,.01,.008),'#fff4e4',w={'chest':1},n=6,m=4)
+    m.ring((0,1.49,.0),.14,.02,GOLD,METAL,{'chest':1},n=20,sq=.78); m.ring((0,1.03,.004),.19,.024,GOLD,METAL,wtorso,n=22,sq=.8); m.ball((0,1.03,.165),(.05,.045,.025),'#d11f2e',w={'spine':.5,'hips':.5},n=9,m=5)
+    for s,x in(('L',1),('R',-1)):
+        for i in range(5): m.ball((x*(.25+.013*i),1.47-.042*i,0),(.12-.006*i,.047,.12-.006*i),GOLD if i%2==0 else '#aeb9c6',METAL,{'arm'+s:.8,'chest':.2},n=14,m=6)
+        m.ball((x*.27,1.5,.055),(.05,.05,.05),GOLD,METAL,{'arm'+s:.7,'chest':.3},n=10,m=6); m.tube([(x*.26,1.52,-.02),(x*.3,1.6,-.05),(x*.31,1.66,-.02)],[.03,.018,.003],6,GOLD,METAL,{'arm'+s:.7,'chest':.3})
+        m.loft([(x*.262,.93,0,.056,.058),(x*.26,1.0,.003,.066,.066),(x*.259,1.08,.004,.074,.074)],12,'#aeb9c6',METAL,w={'fore'+s:1},colf=lambda p:lin(GOLD) if p[1]<.95 or p[1]>1.06 else lin('#aeb9c6'))
+        wl={'shin'+s:1}; m.loft([(x*.115,.16,0,.055,.06),(x*.115,.36,0,.074,.082),(x*.113,.52,.012,.072,.08)],12,'#aeb9c6',METAL,w=wl,colf=lambda p:lin(GOLD) if p[1]<.19 or p[1]>.49 else lin('#aeb9c6')); m.ball((x*.113,.55,.07),(.05,.055,.035),GOLD,METAL,wl,n=10,m=5)
+    for i in range(11):
+        a=(i-5)*.34; w={'hips':1}; m.box((math.sin(a)*.205,.9,math.cos(a)*.175),(.066,.23,.02),'#2f62b8' if i%2==0 else '#26408f',w=w,bev=.006,ry=a); m.box((math.sin(a)*.213,.94,math.cos(a)*.183),(.05,.05,.014),'#dfe7ef',METAL,w,bev=.005,ry=a); m.box((math.sin(a)*.215,.8,math.cos(a)*.185),(.056,.05,.016),GOLD,METAL,w,bev=.006,ry=a)
+    return m
+def shira():  # the tall warrior's helmet with a saffron crest
+    m=M(); hs=[(0,1.735,-.012,.118,.128),(0,1.79,-.014,.116,.126),(0,1.85,-.016,.094,.104),(0,1.9,-.016,.055,.062),(0,1.94,-.016,.026,.028),(0,2.01,-.016,.004,.004)]
+    m.loft([(*H(x,y,z),a*K,b*K) for x,y,z,a,b in hs],20,'#aeb9c6',METAL,HW,colf=lambda p:lin(GOLD) if p[1]>H(0,1.915,0)[1] else lin('#c6d0db')); m.ring(H(0,1.742,-.012),.124*K,.016*K,GOLD,METAL,HW,n=24,sq=1.08,sy=1.6)
+    m.loft([(*H(0,1.735,-.03),.121*K,.12*K),(*H(0,1.66,-.05),.126*K,.11*K),(*H(0,1.585,-.066),.136*K,.104*K)],18,'#8794a4',METAL,{'head':.75,'neck':.25},cap=False,colf=lambda p:lin(GOLD) if p[1]<H(0,1.6,0)[1] else lin('#8794a4')) if False else None
+    for s in(-1,1): # cheek plates and wings
+        m.add([H(s*.112,1.735,.05),H(s*.122,1.735,-.03),H(s*.116,1.62,-.02),H(s*.106,1.6,.03),H(s*.106,1.67,.066)],[(0,1,2,3,4),(4,3,2,1,0)],'#c6d0db',METAL,HW); m.tube([H(s*.112,1.735,.05),H(s*.106,1.67,.066),H(s*.106,1.6,.03),H(s*.116,1.62,-.02)],.007*K,5,GOLD,METAL,HW)
+        for i in range(3): m.add([H(s*.12,1.76+.02*i,-.01-.02*i),H(s*(.15+.02*i),1.86+.035*i,-.06-.025*i),H(s*.115,1.79+.022*i,-.05-.02*i)],[(0,1,2),(2,1,0)],GOLD,METAL,HW)
+    for i in range(6): # guard at the back of the neck
+        a=math.pi+(i-2.5)*.42; m.box(H(math.sin(a)*.12,1.655,math.cos(a)*.125-.012),(.052*K,.15*K,.014*K),'#8794a4' if i%2 else '#c6d0db',METAL,HW,bev=.004,ry=a)
+    m.ball(H(0,1.775,.118),(.03*K,.036*K,.016*K),GOLD,METAL,HW,n=12,m=6); m.ball(H(0,1.775,.132),(.015*K,.019*K,.009*K),'#d11f2e',w=HW,n=8,m=5)
+    for i in range(7): t=i/6; a=-.35+t*2.0; m.box(H(0,1.865+math.cos(a)*.125,.02-math.sin(a)*.14),(.022*K,.1*K,.06*K),'#ff9a1f' if i%2 else '#f2601a',w=HW,bev=.006,rx=-a)
+    return m
+PIECES={'w_varma':varma(),'w_shira':shira(),'w_patka':patka(),'w_kada':kada(),'w_kavach':kavach(),'w_mukut':mukut(),'h_body':body(),'w_cloak':cloak(),**{f'h_face{i}':face(i) for i in(1,2,3)},**{f'h_eyes{i}':eyes(i) for i in(1,2,3)},**{f'h_brow{i}':brow(i) for i in(1,2,3)},**{f'h_hair{i}':hair(i) for i in(1,2,3,4)},**{f'h_beard{i}':beard(i) for i in(1,2,3)},**{f'h_tilak{i}':tilak(i) for i in(1,2,3)},
  'w_torn':dhoti(torn=True,sash='#7a6448'),'w_dhoti':dhoti(gold=True,sash='#f3e3bd'),'w_upper':upper(),'w_leather':armour('#7a3d1c','#c98a4a',MATTE),'w_band':headband(),'w_turban':turban(),'w_wraps':wraps(),'w_bracers':bracers(),'w_sandals':sandals(),'w_pagdi':pagdi(),'w_silk':silk(),'w_zari':zari(),'w_armlet':armlet(),'w_juti':juti(),'w_vest':vest()}

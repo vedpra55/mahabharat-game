@@ -231,6 +231,11 @@ if __name__=='__main__':
        'chapal':dict(skin='#a8693f',dhoti='#1f7a78',hem='#ffd467',sash='#ffb52a',head='band',jewel=True,must=False,bulk=.95,bracer='#c98a45',cords='#1f7a78'),
        'dhaal':dict(skin='#7d4a2c',dhoti='#5a2a6a',hem='#f0ad2c',sash='#2a1a3a',head='helm',armor='#c8963c',jewel=False,must=True,beard=.12,bracer=BRONZE,bulk=1.22),
        'bhaal':dict(skin='#96593a',dhoti='#d86a1c',hem='#7a1f2c',sash='#7a1f2c',head='turban',armor='#8a4a24',jewel=True,must=True,beard=.05,bracer='#5c3018',bulk=1.06),
+       'yodha':dict(skin='#a8663c',dhoti='#2f62b8',hem='#f0ad2c',sash='#ff9a1f',head='helm',armor='#d99a2c',jewel=False,must=True,bracer=GOLD,bulk=1.07),
+       'trig':dict(skin='#8a5230',dhoti='#8c1a1f',hem='#b8772e',sash='#2a2026',head='helm',armor='#59616e',jewel=False,must=True,beard=.05,bracer='#59616e',bulk=1.05),
+       'trigs':dict(skin='#9c5f39',dhoti='#2a2026',hem='#c4261a',sash='#c4261a',head='helm',armor='#6e3a2a',jewel=False,must=True,beard=.09,bracer=BRONZE,bulk=1.15),
+       'trigb':dict(skin='#96593a',dhoti='#5a1a24',hem='#b8772e',sash='#c4261a',head='turban',jewel=False,must=True,bracer='#2a2026',quiver=True,bulk=.96),
+       'trigart':dict(skin='#8a5432',hair='#2a201c',dhoti='#5a0f1a',hem='#f0ad2c',sash='#2a2026',head='crown',armor='#4a4450',jewel=True,must=True,beard=.15,bracer=GOLD,bulk=1.2,face_paint='#d1331f'),
        'child':dict(calm=True,skin='#a8693f',sari='#ffb02e',hem='#d62b5a',sash='#d62b5a',blouse='#d62b5a',head='bare',tuft=True,must=False,bulk=.86,jewel=False,hemy=.3)}
     only=os.environ.get('ONLY')
     if only: C={k:v for k,v in C.items() if k in only.split(',')}

@@ -27,8 +27,8 @@ export class Ranga extends Virat {
   /** People shout and clap; it dies away by itself. */
   protected roar(k = 1, s = 'cheer') { this.cheer = Math.max(this.cheer, k); this.sound(s); }
   /** A piece of the champion's dress. */
-  private dress(p: Piece) { gain(this.look, p, true); this.events.push({ k: 'found', p }, { k: 'save' }); }
-  private mark(cp: number) { this.cp = cp; this.events.push({ k: 'save' }); }
+  protected dress(p: Piece) { gain(this.look, p, true); this.events.push({ k: 'found', p }, { k: 'save' }); }
+  protected mark(cp: number) { this.cp = cp; this.events.push({ k: 'save' }); }
   // ---------- starting each part ----------
   start(p: Part, stage = 0) {
     if (!chapter4(p)) { super.start(p, stage); return; }
