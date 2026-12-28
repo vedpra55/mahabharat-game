@@ -18,7 +18,7 @@ const ARROWS = 10, POTS = 6, ROUTE: [number, number][] = [[-8, 28.5], [0, 20], [
 const chapter3 = (p: string): p is (typeof PARTS3)[number] => (PARTS3 as readonly string[]).includes(p);
 type P2 = [number, number];
 export class Virat extends Khoj {
-  derby: Derby | null = null; town: Town | null = null; hold: Hold | null = null; /** the animal the hero sits on */ mount: { k: 'colt' | 'tusker'; x: number; z: number; face: number; v: number } | null = null; tusk: Tusker | null = null; job: Job | '' = ''; jobT = 0; /** which jobs were done today */ jobs: Partial<Record<Job, number>> = {}; earned = 0; pots: Pot[] = []; shots = 0; hits = 0; his = 0; stack = 0; sway: P2 = [0, 0]; private swayV: P2 = [0, 0]; private wasV: P2 = [0, 0]; private bumpT = 0; count = 0; hurtN = 0; savedN3 = 0; victims: Who[] = []; private vicT = 0; cane = 0; /** hay that burns beside the mare */ burning: { x: number; z: number; t: number }[] = []; mare: Fighter | null = null; private doorN = 0; private spawn3 = 0; private r3 = new Rng(1); private ang3 = 0; shut = false; private safeT = 0; private noCane = 0; crash3 = 0; private bowed = false;
+  derby: Derby | null = null; town: Town | null = null; hold: Hold | null = null; /** the animal the hero sits on */ mount: { k: 'colt' | 'tusker'; x: number; z: number; face: number; v: number } | null = null; tusk: Tusker | null = null; job: Job | '' = ''; jobT = 0; /** which jobs were done today */ jobs: Partial<Record<Job, number>> = {}; earned = 0; pots: Pot[] = []; shots = 0; hits = 0; his = 0; stack = 0; sway: P2 = [0, 0]; private swayV: P2 = [0, 0]; private wasV: P2 = [0, 0]; private bumpT = 0; count = 0; hurtN = 0; savedN3 = 0; victims: Who[] = []; private vicT = 0; cane = 0; /** hay that burns beside the mare */ burning: { x: number; z: number; t: number }[] = []; mare: Fighter | null = null; private doorN = 0; private spawn3 = 0; protected r3 = new Rng(1); private ang3 = 0; shut = false; protected safeT = 0; private noCane = 0; crash3 = 0; private bowed = false;
   protected clear() { super.clear(); this.derby = null; this.town = null; this.hold = null; this.mount = null; this.tusk = null; this.job = ''; this.pots = []; this.stack = 0; this.count = 0; this.hurtN = 0; this.savedN3 = 0; this.victims = []; this.cane = 0; this.burning = []; this.mare = null; this.shut = false; this.crash3 = 0; this.bowed = false; this.shotsOut = 0; }
   data() { const d = super.data(); if (this.part !== 'over' && chapter3(this.part)) d.stage = this.cp; return d; }
   get me() { return this.derby ? { x: this.derby.x, z: this.derby.z, face: this.derby.face } : super.me; }
@@ -37,15 +37,15 @@ export class Virat extends Khoj {
       case 'tusker': this.tuskStart(stage, again); break;
     }
   }
-  private body(id: Who, x: number, z: number, face: number, act: string, body: string) { const a = this.add(id, x, z, face, act); a.body = body; return a; }
+  protected body(id: Who, x: number, z: number, face: number, act: string, body: string) { const a = this.add(id, x, z, face, act); a.body = body; return a; }
   retry() { const p = this.part; if (p === 'create' || p === 'over' || !chapter3(p)) { super.retry(); return; } this.tries[p] = (this.tries[p] ?? 0) + 1; if (p === 'derby') this.cp = (this.tries.derby ?? 0) >= 2 ? 1 : 0; if (p === 'work') this.cp = 0; this.start(p, this.cp); }
   private folk() { this.add('granthik', N.clerk[0], N.clerk[1], 1.5).look = this.sim.player; this.add('ballav', N.kitchen[0] - 1.6, N.kitchen[1] - 0.6, 1.2, 'stir').look = this.sim.player; this.add('dhanu', N.bettor[0] + 0.6, N.bettor[1], -1.5).look = this.sim.player; }
   /** Shows the way with dots when someone gets no nearer for a while. */
-  private guide(live: boolean, to: P2 | null) {
+  protected guide(live: boolean, to: P2 | null) {
     if (!live || !to) { this.way = []; this.lost = 0; this.nearest = 1e9; return; } this.lost += DT; if ((this.wayT -= DT) > 0) return; this.wayT = 0.5; const p = this.sim.player, w = route(p.x, p.z, ...to); let d = 0, x = p.x, z = p.z; for (const q of w) { d += Math.hypot(q[0] - x, q[1] - z); [x, z] = q; }
     if (to[0] !== this.wayTo[0] || to[1] !== this.wayTo[1]) { this.wayTo = to; this.nearest = d; this.lost = 0; } if (d < this.nearest - 2.5) { this.nearest = d; if (this.lost < 12) this.lost = 0; } this.way = this.lost > 12 && d > 5 ? w : [];
   }
-  private by(x: number, z: number, r: number) { const p = this.sim.player; return Math.hypot(p.x - x, p.z - z) < r; }
+  protected by(x: number, z: number, r: number) { const p = this.sim.player; return Math.hypot(p.x - x, p.z - z) < r; }
   // ---------- 1: the gate and the thief ----------
   private gateTalk() {
     const p = this.sim.player; p.z = Math.max(p.z, 53.6); if (this.stage !== 0 || this.talk || p.z > 57.4 || Math.abs(p.x) > 7) return; this.stage = 1; const t = this.actor('gatekeeper')!; t.look = p;

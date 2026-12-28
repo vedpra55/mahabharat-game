@@ -5,7 +5,7 @@ smoothShadows();
 export const G = {
   uTime: { value: 0 }, uPlayer: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uWet: { value: 0 }, uWind: { value: 0.3 }, uCloud: { value: 0 },
   uRim: { value: new THREE.Color() }, uSky: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uGround: { value: new THREE.Color() }, uFogC: { value: new THREE.Color() }, uFog: { value: new THREE.Vector3(0.01, 0, 0) }, // far density, mist, dust
-  uGlow: { value: 1 }, uSun: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uNight: { value: 0 }, uRain: { value: 0 }, uFade: { value: 1 }, /** 0 on Low: fewer reads for soft shadows and ground */ uFine: { value: 1 }, uGrain: { value: null as THREE.Texture | null }, /** the light of the whole HDR sky and what the ground throws back, as nine numbers per colour */ uSH: { value: Array.from({ length: 9 }, () => new THREE.Vector3()) },
+  uGlow: { value: 1 }, uSun: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uNight: { value: 0 }, uRain: { value: 0 }, uFade: { value: 1 }, /** 0 on Low: fewer reads for soft shadows and ground */ uFine: { value: 1 }, uGrain: { value: null as THREE.Texture | null }, /** how wild the people in the arena are */ uCheer: { value: 0 }, uSH: { value: Array.from({ length: 9 }, () => new THREE.Vector3()) },
 };
 export const NOISE = /* glsl */ `
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -21,13 +21,13 @@ vec3 airy(vec3 col,vec3 w){float d=length(w.xz-uPlayer.xz);float far=1.-exp(-max
  float roll=fbm(w.xz*.07+vec2(uTime*.05,-uTime*.03));float mist=uFog.y*smoothstep(3.2,-.4,w.y)*smoothstep(.28,.72,roll)*smoothstep(3.,13.,d)*.78;
  float grit=uFog.z*smoothstep(.35,.75,fbm(w.xz*.05+vec2(-uTime*.55,uTime*.12)))*.42*smoothstep(2.,14.,d);
  col=mix(col,uFogC,clamp(max(far,mist),0.,.9));return mix(col,uFogC*vec3(1.05,.86,.62),grit);}`;
-export interface Opts { wind?: number; fade?: boolean; rim?: number; double?: boolean; rough?: number; skin?: boolean; /** a part of the same light for walls in the shade */ lift?: number; terrain?: boolean; flash?: boolean; hide?: boolean; /** the fine roughness of clay, wood and stone; only for things that stand still */ grain?: number; /** takes a colour: only the near-white parts are dyed, trim keeps its own */ tint?: boolean }
+export interface Opts { wind?: number; fade?: boolean; rim?: number; double?: boolean; rough?: number; skin?: boolean; /** a part of the same light for walls in the shade */ lift?: number; /** people on benches: they sway, and jump when they cheer */ crowd?: boolean; terrain?: boolean; flash?: boolean; hide?: boolean; /** the fine roughness of clay, wood and stone; only for things that stand still */ grain?: number; /** takes a colour: only the near-white parts are dyed, trim keeps its own */ tint?: boolean }
 export function material(o: Opts = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.rough ?? 0.86, metalness: 0, side: o.double ? THREE.DoubleSide : THREE.FrontSide });
   G.uGrain.value ??= grain(); const own = { uFlash: { value: new THREE.Color(0, 0, 0) }, uHide: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) } }; (m as any).own = own;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, G, own);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform float uTime,uWind;${o.terrain ? 'attribute vec3 aMask;varying vec3 vMask;' : ''}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform float uTime,uWind,uCheer;${o.terrain ? 'attribute vec3 aMask;varying vec3 vMask;' : ''}`)
       .replace('#include <project_vertex>', /* glsl */ `
       #ifdef USE_INSTANCING
         mat4 wM=modelMatrix*instanceMatrix;
@@ -35,6 +35,7 @@ export function material(o: Opts = {}) {
         mat4 wM=modelMatrix;
       #endif
       ${o.terrain ? 'vMask=aMask;' : ''}
+      ${o.crowd ? `{float q=fract(sin(dot(vec2(wM[3].x,wM[3].z),vec2(12.98,78.23)))*43758.5);float k=clamp(uCheer*1.5-q*.7,0.,1.);transformed.y+=max(0.,sin(uTime*(8.+q*3.)+q*6.28))*.3*k;transformed.x+=sin(uTime*(1.1+q)+q*9.)*(.035+.05*k)*transformed.y;transformed.z+=sin(uTime*(.8+q*.6)+q*5.)*.03*transformed.y;}` : ''}
       ${o.wind ? `{vec3 b=vec3(wM[3].x,0.,wM[3].z);float k=max(0.,transformed.y-.25)*${o.wind.toFixed(3)};float g=sin(uTime*(1.1+uWind*1.6)+b.x*.25+b.z*.18)*.6+sin(uTime*2.7+b.x*.7+transformed.x*1.3)*.25+uWind*.55;transformed.x+=g*k*(.25+uWind);transformed.z+=sin(uTime*1.7+b.z*.4+transformed.z)*k*.3*(.25+uWind);
         transformed+=objectNormal*sin(uTime*5.+transformed.x*4.+transformed.y*3.)*.014*(.4+uWind*1.6);}` : ''}
       vW=(wM*vec4(transformed,1.)).xyz;

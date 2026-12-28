@@ -40,7 +40,7 @@ export class Sim {
   byId(id: number) { return this.fighters.find((f) => f.id === id); }
   spawn(kind: Kind, x: number, z: number, face = 0): Fighter {
     const ally = kind in ALLIES, def = ally ? ALLIES[kind as AllyKind] : kind in FOES ? FOES[kind as FoeKind] : null; const hp = def?.hp ?? (kind === 'player' ? PLAYER.hp : 1e6), poise = def?.poise ?? (kind === 'player' ? 12 : 1e9);
-    const f: Fighter = { id: this.nextId++, kind, team: kind === 'player' ? 0 : ally ? 3 : def ? 1 : 2, down: false, x, z, vx: 0, vz: 0, kx: 0, kz: 0, face, radius: def?.radius ?? (kind === 'target' ? 0.75 : 0.42), hp, max: hp, stam: 100, poise, poiseMax: poise, poiseT: 0, guard: def?.guard ?? 0, st: 'move', t: 0, dur: 0, atk: null, hit: new Set(), combo: 0, comboT: 0, weapon: kind === 'archer' ? 3 : kind === 'shield' ? 2 : 0, safe: 0, flash: 0, gone: 0, draw: 0, dodgeX: 0, dodgeZ: 0, regenT: 0, staggerSafe: 0,
+    const f: Fighter = { id: this.nextId++, kind, team: kind === 'player' ? 0 : ally ? 3 : def ? 1 : 2, down: false, x, z, vx: 0, vz: 0, kx: 0, kz: 0, face, radius: def?.radius ?? (kind === 'target' ? 0.75 : 0.42), hp, max: hp, stam: 100, poise, poiseMax: poise, poiseT: 0, guard: def?.guard ?? 0, st: 'move', t: 0, dur: 0, atk: null, hit: new Set(), combo: 0, comboT: 0, weapon: kind === 'archer' ? 3 : kind === 'shield' || kind === 'bhaal' ? 2 : 0, safe: 0, flash: 0, gone: 0, draw: 0, dodgeX: 0, dodgeZ: 0, regenT: 0, staggerSafe: 0,
       ai: def ? { alert: false, cool: this.rng.range(0.3, 1), dir: this.rng.next() < 0.5 ? 1 : -1, dirT: 1, path: [], pathT: 0, gx: 0, gz: 0, token: false, def, leave: false, goal: this.mode === 'life' ? [x, z] : [0, 0], there: false, rush: 0.62, mark: 0, still: false, led: false } : null, tag: '' };
     this.fighters.push(f); if (def && !ally) this.events.push({ k: 'spawn', f: f.id }); return f;
   }
@@ -174,7 +174,7 @@ export class Sim {
     if (this.mode === 'life' && f.kind !== 'student' && d > 36 && f.st === 'move') { ai.alert = false; ai.token = false; f.hp = Math.max(f.hp, f.max); return;
     }
     const slow = (k = 0.85) => { f.vx *= k; f.vz *= k; };
-    if (f.st === 'stagger') { slow(); return; }
+    if (f.st === 'stagger') { slow(); return; } if (f.st === 'dodge') return;
     if (f.st === 'wind') {
       slow(); const a = f.atk!; if (f.t < f.dur * 0.72) f.face = turn(f.face, this.lead(f, p, to, d), def.turn * DT * 1.2);
       if (f.t >= f.dur) { if (f.kind === 'archer') { const spread = 0.02 + 0.07 * this.env.sky.rain + 0.05 * this.env.sky.dust; this.shoot(f, f.face + this.rng.range(-spread, spread), 0.6, a.dmg, 21, 27); this.done(f, a); } else { this.set(f, 'strike', a.active); this.events.push({ k: 'swing', f: f.id, a: a.id }); } }
@@ -188,14 +188,16 @@ export class Sim {
       if (d < 6) this.steer(f, to + Math.PI + 0.5 * ai.dir, def.speed, to); else if (!see || d > 17) this.walk(f, p.x, p.z, def.speed); else this.steer(f, to + 1.57 * ai.dir, def.speed * 0.4, to);
       if (see && ai.cool <= 0 && d > 4 && shooting < 2) this.start(f, def.attacks[0]); return;
     }
-    const wantBlock = f.kind === 'shield' && f.guard > 0 && d < 9; if (wantBlock && f.st === 'move') this.set(f, 'block'); if (!wantBlock && f.st === 'block') this.set(f, 'move');
+    const guard = !!def.guard, wantBlock = guard && f.guard > 0 && d < 9; if (wantBlock && f.st === 'move') this.set(f, 'block'); if (!wantBlock && f.st === 'block') this.set(f, 'move');
     if (ai.token) {
-      const a = def.attacks[f.kind === 'shield' ? (d < 1.9 ? 1 : 0) : 0], go = a.reach + a.lunge * 0.32;
-      if (d < go && Math.abs(wrap(to - f.face)) < 0.45 && clear(f.x, f.z, p.x, p.z)) this.start(f, f.kind === 'nayak' || f.kind === 'sardar' ? def.attacks[this.rng.next() < 0.45 ? 0 : f.hp < f.max * 0.6 && this.rng.next() < 0.5 ? 2 : 1] : f.kind === 'bandit' && this.rng.next() < 0.35 ? def.attacks[1] : a);
+      const a = def.attacks[guard ? (d < 1.9 ? 1 : 0) : 0], go = a.reach + a.lunge * 0.32;
+      if (d < go && Math.abs(wrap(to - f.face)) < 0.45 && clear(f.x, f.z, p.x, p.z)) this.start(f, def.attacks.length > 2 ? def.attacks[this.rng.next() < 0.45 ? 0 : f.hp < f.max * 0.6 && this.rng.next() < 0.5 ? 2 : 1] : (f.kind === 'bandit' || f.kind === 'chapal') && this.rng.next() < 0.35 ? def.attacks[1] : a);
       else if (d < 1.2) { slow(); f.face = turn(f.face, to, def.turn * DT); } else this.walk(f, p.x, p.z, def.speed, to);
     } else if (d > def.near + 2.2) this.walk(f, p.x, p.z, def.speed, d < 9 ? to : undefined);
     else { const out = d < def.near - 0.6 ? 1.1 : d > def.near + 0.8 ? -0.6 : 0; this.steer(f, to + (1.57 + out * 0.8) * ai.dir, def.speed * 0.46, to); }
   }
+  /** A quick step out of reach, for foes who know how. */
+  hop(f: Fighter, dir: number) { if (f.st !== 'move' && f.st !== 'block') return false; f.dodgeX = Math.sin(dir); f.dodgeZ = Math.cos(dir); f.safe = 0.26; f.ai!.token = false; this.set(f, 'dodge', 0.4); this.events.push({ k: 'dodge', f: f.id }); return true; }
   private lead(f: Fighter, p: Fighter, to: number, d: number) { if (f.kind !== 'archer') return to; const t = (d / 21) * 0.75; return Math.atan2(p.x + p.vx * t - f.x, p.z + p.vz * t - f.z); }
   alert(f: Fighter) { f.ai!.alert = true; f.ai!.cool = this.rng.range(0.2, 0.9); this.events.push({ k: 'alert', f: f.id }); }
   private start(f: Fighter, a: Attack) { this.swing(f, a); this.events.push({ k: f.kind === 'archer' ? 'draw' : 'windup', f: f.id }); }

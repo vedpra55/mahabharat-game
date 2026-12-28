@@ -221,5 +221,48 @@ def vest():  # a short quilted vest, open in front
     g=lin(GOLD); m.add(vs,fs,W,w=wtorso,colf=lambda p:g if p[1]<1.06 or (p[2]>.1 and abs(p[0])<.085) else W if int(p[1]*22)%2 else (.8,.78,.74))
     for s,x in(('L',1),('R',-1)): m.ring((x*.225,1.44,0),.07,.016,GOLD,MATTE,{'arm'+s:.5,'chest':.5},n=12,m=5,axis='x')
     return m
-PIECES={'h_body':body(),'w_cloak':cloak(),**{f'h_face{i}':face(i) for i in(1,2,3)},**{f'h_eyes{i}':eyes(i) for i in(1,2,3)},**{f'h_brow{i}':brow(i) for i in(1,2,3)},**{f'h_hair{i}':hair(i) for i in(1,2,3,4)},**{f'h_beard{i}':beard(i) for i in(1,2,3)},**{f'h_tilak{i}':tilak(i) for i in(1,2,3)},
+# ---------- the champion's dress ----------
+def patka():  # a broad sash of honour over one shoulder, gold flowers on it, tail behind
+    m=M(); g=lin(GOLD); P=[(.18,1.49,-.05),(.15,1.495,.07),(.05,1.37,.198),(-.06,1.21,.185),(-.155,1.08,.115),(-.185,1.02,0),(-.1,1.1,-.14),(.03,1.28,-.18),(.13,1.43,-.14),(.18,1.49,-.05)]
+    m.tube(P,[.07,.075,.08,.075,.07,.066,.066,.075,.075,.07],10,W,w=wtorso,flat=.24,cap=False)
+    for i in range(1,5): a,b=Vector(P[i]),Vector(P[i+1]) if i<4 else Vector(P[i]); c=a.lerp(b,.5); m.ball((c.x,c.y+.004,c.z+.02),(.026,.026,.012),GOLD,METAL,wtorso,n=8,m=4)
+    vs=[];fs=[]
+    for j in range(8):
+        t=j/7
+        for i in range(6): vs.append((.17+(i/5-.5)*(.16+.12*t),1.47-t*.78,-.15-.06*math.sin(t*2.5)-(.012 if i%2 else -.012)))
+    for j in range(7):
+        for i in range(5): a=j*6+i; fs+=[(a,a+1,a+7,a+6),(a+6,a+7,a+1,a)]
+    m.add(vs,fs,W,w={'sash':1},colf=lambda p:g if p[1]<.8 or .86<p[1]<.89 else W); m.ball((.165,1.49,.0),(.05,.03,.05),GOLD,METAL,{'chest':1},n=10,m=5); m.ball((.165,1.515,.0),(.02,.016,.02),'#d11f2e',w={'chest':1},n=7,m=4); return m
+def kada():  # heavy gold rings on both arms, with red stones
+    m=M()
+    for s,x in(('L',1),('R',-1)):
+        w={'arm'+s:1}; m.ring((x*.246,1.32,.006),.088,.017,GOLD,METAL,w,n=18,sy=2.1); m.ring((x*.246,1.285,.006),.084,.009,'#b3202c',MATTE,w,n=16); m.ball((x*.285,1.33,.066),(.038,.05,.022),GOLD,METAL,w,n=10,m=6); m.ball((x*.292,1.335,.082),(.018,.024,.012),'#d11f2e',w=w,n=8,m=4)
+        for i in range(3): a=(i-1)*.5; m.add([(x*.27+math.sin(a-.2)*.03,1.36,.07),(x*.27+math.sin(a+.2)*.03,1.36,.07),(x*.27+math.sin(a)*.075,1.36+math.cos(a)*.075,.066)],[(0,1,2),(2,1,0)],GOLD,METAL,w)
+        f={'fore'+s:1}; m.loft([(x*.264,.92,.002,.05,.054),(x*.262,.98,.002,.057,.06),(x*.26,1.05,.004,.068,.07)],14,GOLD,METAL,f); m.ring((x*.264,.925,.002),.052,.012,GOLD,METAL,f,n=14); m.ring((x*.26,1.05,.004),.069,.012,GOLD,METAL,f,n=14); m.ring((x*.262,.985,.002),.06,.009,'#b3202c',MATTE,f,n=14)
+    m.ring((0,1.455,.03),.118,.014,GOLD,METAL,{'chest':1},n=22,sq=.95); [m.ball((math.sin(a)*.125,1.44-.09*math.cos(a)**2,.03+math.cos(a)*.135),(.016,.02,.01),'#fff4e4' if i%2 else GOLD,MATTE if i%2 else METAL,{'chest':1},n=6,m=4) for i,a in enumerate([(k-4)*.24 for k in range(9)])]; return m
+def kavach():  # golden scale armour with a sun on the chest
+    m=M(); g=lin(GOLD); L=[(0,1.03,.004,.178,.142),(0,1.1,.006,.182,.146),(0,1.18,.014,.2,.156),(0,1.3,.022,.24,.18),(0,1.39,.014,.243,.17),(0,1.45,0,.2,.132),(0,1.475,-.002,.15,.108)]
+    m.loft(L,20,'#d99a2c',METAL,wtorso,cap=False)
+    for j,y in enumerate((1.08,1.14,1.2,1.26,1.32,1.38)): # rows of small leaf-shaped plates
+        t=next(k for k in range(len(L)-1) if L[k+1][1]>=y); a,b=L[t],L[t+1]; q=(y-a[1])/(b[1]-a[1]); rx,rz,z=[a[k]+(b[k]-a[k])*q for k in(3,4,2)]; n=20
+        for i in range(n):
+            u=2*math.pi*(i+.5*(j%2))/n; w0=.155; p=lambda v,yy,o:(math.sin(v)*(rx+o),yy,z+math.cos(v)*(rz+o)); m.add([p(u-w0,y+.026,.004),p(u+w0,y+.026,.004),p(u+w0*.8,y-.02,.013),p(u,y-.044,.015),p(u-w0*.8,y-.02,.013)],[(4,3,2,1,0)],'#f0b53c' if (i+j)%2 else '#c8862a',METAL,wtorso)
+    m.ball((0,1.31,.2),(.062,.062,.02),GOLD,METAL,{'chest':1},n=14,m=6); m.ball((0,1.31,.217),(.026,.026,.012),'#d11f2e',w={'chest':1},n=9,m=5)
+    for i in range(12): u=i*math.pi/6; m.add([(math.sin(u-.2)*.06,1.31+math.cos(u-.2)*.06,.204),(math.sin(u+.2)*.06,1.31+math.cos(u+.2)*.06,.204),(math.sin(u)*.096,1.31+math.cos(u)*.096,.2)],[(0,2,1),(0,1,2)],GOLD,METAL,{'chest':1})
+    m.ring((0,1.475,.0),.15,.016,GOLD,METAL,{'chest':1},n=20,sq=.75); m.ring((0,1.035,.004),.184,.018,'#8a2a1c',MATTE,wtorso,n=22,sq=.8)
+    for s,x in(('L',1),('R',-1)):
+        for i in range(4): m.ball((x*(.246+.012*i),1.455-.042*i,0),(.112-.006*i,.045,.112-.006*i),'#d99a2c' if i%2 else GOLD,METAL,{'arm'+s:.8,'chest':.2},n=14,m=6)
+        m.ball((x*.25,1.5,0),(.04,.03,.04),'#d11f2e',w={'arm'+s:.7,'chest':.3},n=8,m=5)
+    for i in range(9): # skirt plates
+        a=(i-4)*.36; m.box((math.sin(a)*.196,.9,math.cos(a)*.168),(.066,.2,.02),'#8a2a1c',w={'hips':1},bev=.006,ry=a); m.box((math.sin(a)*.204,.84,math.cos(a)*.176),(.05,.05,.016),GOLD,METAL,{'hips':1},bev=.006,ry=a)
+    return m
+def mukut():  # the champion's gold crown, open at the top so that hair shows
+    m=M(); m.ring(H(0,1.762,0),.112*K,.014*K,GOLD,METAL,HW,n=22,sq=1.06,sy=2.2); m.ring(H(0,1.785,0),.114*K,.006*K,'#fff4e4',MATTE,HW,n=20,sq=1.06)
+    for i in range(9):
+        a=(i-4)*.36; h=.125-.017*abs(i-4); s,c=math.sin(a),math.cos(a); o=lambda d,y,q=0:H(s*(.114+q)+c*d,y,(c*(.12+q)-s*d)); w=.021
+        m.add([o(-w,1.78),o(w,1.78),o(w*1.15,1.78+h*.5,.006),o(0,1.78+h,.012),o(-w*1.15,1.78+h*.5,.006)],[(0,1,2,3,4),(4,3,2,1,0)],GOLD,METAL,HW); m.ball(o(0,1.78+h*.42,.009),(.009*K,.013*K,.007*K),'#d11f2e' if i%2==0 else '#1d6fa8',w=HW,n=7,m=4)
+    m.ball(H(0,1.785,.13),(.02*K,.024*K,.012*K),'#d11f2e',w=HW,n=9,m=5); m.tube([H(0,1.9,.13),H(.004,1.97,.12),H(.012,2.05,.09),H(.02,2.09,.05)],[.005,.02,.016,.002],6,'#1f8a7a',w=HW,flat=.3); m.ball(H(.01,2.03,.1),(.012*K,.016*K,.006*K),'#26408f',w=HW,n=7,m=4)
+    for s in(-1,1): m.ring(H(s*.104,1.645,.004),.024*K,.007*K,GOLD,METAL,HW,n=12,m=5,axis='x')
+    return m
+PIECES={'w_patka':patka(),'w_kada':kada(),'w_kavach':kavach(),'w_mukut':mukut(),'h_body':body(),'w_cloak':cloak(),**{f'h_face{i}':face(i) for i in(1,2,3)},**{f'h_eyes{i}':eyes(i) for i in(1,2,3)},**{f'h_brow{i}':brow(i) for i in(1,2,3)},**{f'h_hair{i}':hair(i) for i in(1,2,3,4)},**{f'h_beard{i}':beard(i) for i in(1,2,3)},**{f'h_tilak{i}':tilak(i) for i in(1,2,3)},
  'w_torn':dhoti(torn=True,sash='#7a6448'),'w_dhoti':dhoti(gold=True,sash='#f3e3bd'),'w_upper':upper(),'w_leather':armour('#7a3d1c','#c98a4a',MATTE),'w_band':headband(),'w_turban':turban(),'w_wraps':wraps(),'w_bracers':bracers(),'w_sandals':sandals(),'w_pagdi':pagdi(),'w_silk':silk(),'w_zari':zari(),'w_armlet':armlet(),'w_juti':juti(),'w_vest':vest()}
