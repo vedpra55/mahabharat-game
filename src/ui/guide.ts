@@ -1,0 +1,55 @@
+import type { Key } from '../text';
+import type { Gohar } from '../sim/gohar';
+import { sweet } from '../sim/grip';
+import { hurdle } from '../sim/road';
+import { RATH } from '../sim/rath';
+import { CHARGE } from '../sim/charge';
+import { HOLD3 } from '../sim/bout';
+/** What the one meter shows now, and which keys do something. Read from the rules, no drawing. */
+export interface Meter { /** `mid`: green in the middle, -1..1. `one`: red on the left, green on the right, 0..1 */ kind: 'mid' | 'one'; v: number; k: Key; n?: number; /** a second, thin bar: breath, hands, time held */ v2?: number; k2?: Key; /** the label calls out */ hot?: boolean; bad?: boolean; /** wind: which way and how strong */ wind?: number }
+export type Code = 'W' | 'A' | 'S' | 'D' | 'Space' | 'L' | 'R' | 'E' | 'F' | 'Q' | 'C';
+export type Hint = [Code[], Key];
+const pullOf = (k: number, over: number) => (sweet(over) || (k >= 1 && over <= 0) ? 1 : k < 1 ? k * 0.8 : Math.max(0.12, 0.92 - (over - 0.45) * 0.4));
+export function meter(g: Gohar): Meter | null {
+  const C = g.part === 'cart' && g.stage === 1 ? g.cart : null; if (C) { const a = Math.abs(C.tilt), slow = C.st === 'go' && C.ahead > 0.3 && C.v > 5.6, turn = C.st === 'go' && a > 0.5; return { kind: 'mid', v: C.tilt, k: turn ? (C.tilt < 0 ? 'leftT' : 'rightT') : slow ? 'bend' : C.mired ? 'mudT' : 'tilt', hot: turn || slow, bad: a > 0.62 }; }
+  const H = g.hold; if (H && g.mount) return { kind: 'mid', v: H.tilt, k: 'tilt', v2: H.hands, k2: 'hands3', bad: Math.abs(H.tilt) > 0.72 };
+  const M = g.mahout; if (M && g.stage === 4) return { kind: 'one', v: M.calm, k: M.shake && !M.shake.hit ? 'shakes3' : M.hook > 1 ? 'toolong3' : 'anger3', hot: (!!M.shake && !M.shake.hit) || M.hook > 1, v2: M.hands, k2: 'hands3', bad: M.calm < 0.2 };
+  const B = g.bout; if (B && B.st !== 'done' && B.st !== 'face') { if (B.st === 'pin') return { kind: 'one', v: B.by === 'me' ? 1 - B.roll : B.roll, k: B.by === 'me' ? 'holdhim4' : 'turnout4', v2: Math.min(1, B.count / (HOLD3 * 3)), k2: 'count4', hot: !!B.rise }; return { kind: 'one', v: (B.push + 1) / 2, k: B.st === 'open' ? 'loose4' : 'bal4', hot: B.st === 'open', v2: B.breath, k2: 'breath', bad: B.push < -0.55 }; }
+  const R = g.part === 'ride' && g.stage === 1 ? g.ride : null; if (R) { const n = Math.max(1, Math.round(R.gap)); return { kind: 'one', v: Math.min(1, n / 44), k: 'behindn', n, v2: R.breath, k2: 'wind3', bad: n < 15 }; }
+  const D = g.stage === 2 && g.part === 'derby' ? g.derby : null; if (D && D.st !== 'wait') return { kind: 'one', v: D.breath, k: D.lee ? 'lee3' : 'wind3', bad: D.breath < 0.3 };
+  const T = g.part === 'rath' && g.stage === 2 ? g.rath : null; if (T) return { kind: 'one', v: Math.max(0, 1 - T.gap / RATH.far), k: 'gap4', n: Math.max(1, Math.round(T.gap)), v2: T.breath.v, k2: 'wind3', bad: T.gap > 58 };
+  const V = g.stage < 4 ? g.charge : null; if (V) return { kind: 'one', v: Math.max(0, V.hp / CHARGE.hp), k: 'chariot5', bad: V.hp / CHARGE.hp < 0.35 };
+  if (g.part === 'stable' && g.stage === 1 && g.mare) { const v = Math.max(0, g.mare.hp / g.mare.max); return { kind: 'one', v, k: 'marebar', bad: v < 0.35 }; }
+  if (g.part === 'king5' && g.stage === 3 && g.helper) return { kind: 'one', v: g.chain, k: 'chains5' };
+  if ((g.part === 'archery' && g.stage <= 2) || (g.part === 'work' && g.job === 'bet')) { const b = g.sim.bow; return { kind: 'one', v: b.on ? pullOf(b.k, b.over) : 0, k: b.on && b.k >= 1 ? (b.over > 0.85 ? 'shaky' : 'letgo') : 'pull', hot: b.on && b.k >= 1, bad: b.over > 1.5, wind: g.sim.gust }; }
+  return null;
+}
+export function guideOf(g: Gohar): Hint[] {
+  const turn: Hint = [['A', 'D'], 'h_turn'], walk: Hint = [['W', 'A', 'S', 'D'], 'h_walk']; if (g.wait) return [];
+  if (g.cart && g.part === 'cart') return g.stage === 1 ? [turn, [['W'], 'h_fast'], [['S'], 'h_brake']] : [];
+  if (g.hold && g.mount) return [[['A', 'D'], 'h_lean'], [['Space'], 'h_tight']];
+  if (g.mahout && g.liftT >= 0 && g.liftT < 2.9) return []; if (g.mahout && g.mount) return g.stage === 4 ? [turn, [['S'], 'h_hook'], [['Space'], 'h_tight']] : [[['W'], 'h_go'], turn, [['S'], 'h_stop'], [['E'], 'h_use']];
+  const B = g.bout; if (B) return B.st === 'pin' ? [[['W', 'S'], B.by === 'me' ? 'h_press' : 'h_roll']] : [[['W', 'A', 'S', 'D'], 'h_pull'], [['R'], 'h_firm'], [['L'], 'h_throw']];
+  if (g.derby && g.part === 'derby' && g.stage === 2) return [turn, [['Space'], 'h_jump2'], [['L'], 'h_push'], [['S'], 'h_slow']];
+  if (g.ride && g.part === 'ride' && g.stage === 1) return [turn, [['Space'], 'h_jump2'], [['L'], 'h_hit1'], [['S'], 'h_slow']];
+  if (g.run && g.course) return g.part === 'thief' ? (g.stage === 2 ? [turn, [['Space'], 'h_jump'], [['S'], 'h_slide']] : []) : [[['W', 'A', 'S', 'D'], 'h_run'], [['Space'], 'h_jump']];
+  if (g.rath && g.course) return g.stage === 2 ? [turn, [['W'], 'h_urge'], [['S'], 'h_back'], [['L'], 'h_bow']] : [];
+  if (g.charge && g.course) return g.charge.st === 'go' ? [turn, [['L'], 'h_bow']] : [];
+  if (g.course || g.feat >= 0 || g.car?.on) return [];
+  if (g.part === 'archery' && g.stage <= 2) return [[['A', 'D'], 'h_step'], [['L'], 'h_bow'], [['R'], 'h_lower']];
+  if (g.job === 'bet') return [walk, [['L'], 'h_bow'], [['R'], 'h_lower']];
+  if (g.armed && !g.sim.sheath && (g.fights || g.duel || g.part === 'camp')) { const p = g.sim.player, L: Hint[] = p.weapon === 3 ? [walk, [['L'], 'h_bow'], [['Space'], 'h_dodge']] : [walk, [['L'], 'h_hit'], [['R'], 'h_block'], [['Space'], 'h_dodge']]; if (g.arms.length > 1) L.push([['F'], 'h_swap']); if (g.med) L.push([['Q'], 'med']); return L; }
+  return [walk, [['E'], 'h_use']];
+}
+/** One short order at the moment a key is needed. `left`: how much of the time is gone. */
+export function order(g: Gohar): { k: Key; hot: boolean; left: number } | null {
+  const lv = g.level, R = g.stage === 2 || g.part !== 'thief' ? g.run : null, D = g.stage === 2 ? g.derby : null;
+  if (R && !R.done && g.part !== 'over') { const v = Math.max(3, R.vd), c = R.c, o = c.low.find((q) => !q.hit && q.d > R.d && q.d - R.d < v * 0.95 && q.t >= 1.05 && Math.abs(q.u - R.u) < q.w), e = c.roofs.find(([, b], i) => i < c.roofs.length - 1 && b > R.d - 0.4 && b - R.d < v * 0.75), dd = o ? o.d - R.d : 99, de = e ? e[1] - R.d : 99, m = Math.min(dd, de); if (m < 90 && R.y <= 0.2 && R.st === 'run' && !(dd < de && o!.k === 'cloth' && R.slide > 0)) return { k: dd < de && o!.k === 'cloth' ? 'p_slide' : 'p_jump', hot: m < v * 0.42, left: 0 }; }
+  const Q = g.part === 'ride' && g.stage === 1 && g.ride?.st === 'ride' ? g.ride : null, S = D && D.st === 'ride' ? D : Q; if (S) { const n = hurdle(S.c, S.d, S.u, S.v * 1.1), foe = D ? D.rivals.some((q) => q.st === 'warn') : Q!.riders.some((q) => q.st === 'along' || q.st === 'warn'); if (foe) return { k: D ? 'p_push' : 'p_hit', hot: true, left: 0 }; if (n !== null && S.y <= 0.2) return { k: 'p_jump', hot: n - S.d < S.v * 0.7, left: 0 }; }
+  const H = g.hold, c = H && H.st === 'on' ? H.kick : null; if (c && !c.hit) return { k: c.dir ? (c.dir > 0 ? 'p_left' : 'p_right') : 'p_tight', hot: true, left: 1 - c.t / H!.warn };
+  const M = g.mahout; if (M && g.mount && M.st === 'wild') { if (M.shake && !M.shake.hit) return { k: 'p_tight', hot: true, left: Math.max(0, 1 - M.shake.t / 0.85) }; if (M.hook > 1) return { k: 'p_leth', hot: true, left: 0 }; if (M.goal && lv < 2) { const a = Math.atan2(M.goal.x - M.x, M.goal.z - M.z) - M.face, w = Math.atan2(Math.sin(a), Math.cos(a)); return { k: w > 0 ? 'p_turnr' : 'p_turnl', hot: Math.hypot(M.goal.x - M.x, M.goal.z - M.z) < 9, left: 0 }; } }
+  const B = g.bout; if (B) { const easy = B.lesson || lv === 0; if (B.st === 'open') return { k: 'p_throw', hot: true, left: B.lesson ? 0 : 1 - B.t / 1.9 }; if (B.st === 'pin' && B.rise) return { k: B.rise.w === 'up' ? 'p_up' : 'p_down', hot: true, left: 0 }; if (B.st === 'lock') { if (B.grab && (easy || (lv === 1 && B.his + B.my === 0) || B.grab.t > B.grab.full * 0.35) && lv < 2) return { k: 'p_firm', hot: true, left: 1 - B.grab.t / B.grab.full }; const l = B.lean; if (l && B.how !== 1 && lv < 2 && l.t > l.see * (easy ? 0.5 : 1)) return { k: l.w === 'in' ? 'p_in' : l.w === 'out' ? 'p_out' : l.w === 'up' ? 'p_up' : 'p_down', hot: true, left: 0 }; } }
+  const V = g.charge, C = g.part === 'rath' && g.stage === 2 ? g.rath : null; if (C && C.st === 'go' && C.spears.some((q) => !q.hit && q.t < q.full && Math.abs(q.u - C.u) < 1.7)) return { k: 'p_dodge4', hot: true, left: 0 }; if (V && V.st === 'go' && V.spears.some((q) => !q.hit && q.t < q.full && Math.abs(q.u - V.u) < 1.7)) return { k: 'p_dodge4', hot: true, left: 0 };
+  if (C && C.st === 'go' && C.phase && Math.abs(C.gap) < 6) return { k: C.foe.u < C.u ? 'p_raml' : 'p_ramr', hot: true, left: 0 };
+  return null;
+}

@@ -39,16 +39,16 @@ export class Khoj extends Agni {
   // ---------- starting each part ----------
   start(p: Part, stage = 0) {
     if (!chapter2(p)) { super.start(p, stage); return; }
-    this.clear(); this.chapter = 2; this.part = p; this.stage = 0; this.cp = stage; this.cowsAt = []; this.armed = true; this.sim.hurt = this.easy ? 0.4 : 0.7; this.sim.gear.tier[4] = this.iron ? 3 : 1; this.sim.player.weapon = 4; this.events.push({ k: 'cut' }, { k: 'save' }); const s = this.sim, again = (this.tries[p] ?? 0) > 0;
+    this.clear(); this.chapter = 2; this.part = p; this.stage = 0; this.cp = stage; this.cowsAt = []; this.armed = true; this.feel(); this.sim.hurt = this.lv(0.4, 0.7, 1); this.sim.gear.tier[4] = this.iron ? 3 : 1; this.sim.player.weapon = 4; this.events.push({ k: 'cut' }, { k: 'save' }); const s = this.sim, again = (this.tries[p] ?? 0) > 0;
     switch (p) {
       case 'tracks': {
-        this.land('van'); this.sky(8.2, 'cloudy'); s.rise(...VAN.start, 100, Math.PI); this.full = this.clock = RAIN * (this.easy ? 1.5 : 1); this.signs = VAN.signs.map(([x, z]) => ({ x, z, got: false, glow: 0 })); this.trail(0); const f = s.spawn('bandit', -17.5, 6.5, -2.2); f.tag = 'scout'; f.hp = f.max = 62; this.watch(f, 0, [[-17.5, 6.5]]); const go = () => { this.stage = 1; this.t = 0; this.events.push({ k: 'banner', a: 'b_tracks', b: 'b_rain0' }); this.sound('conch'); };
+        this.land('van'); this.sky(8.2, 'cloudy'); s.rise(...VAN.start, 100, Math.PI); this.full = this.clock = RAIN * this.lv(1.5, 1, 0.85); this.signs = VAN.signs.map(([x, z]) => ({ x, z, got: false, glow: 0 })); this.trail(0); const f = s.spawn('bandit', -17.5, 6.5, -2.2); f.tag = 'scout'; f.hp = f.max = 62; this.watch(f, 0, [[-17.5, 6.5]]); const go = () => { this.stage = 1; this.t = 0; this.events.push({ k: 'banner', a: 'b_tracks', b: 'b_rain0' }); this.sound('conch'); };
         if (again) go(); else { this.eye = { x: 0.6, z: 54 }; this.say([{ by: 'me', k: 'track1', g: 'point' }], () => { this.eye = null; go(); }); } break;
       }
       case 'hunter': this.land('van'); this.sky(8.6, 'rain'); s.rise(-6, -24, 100, 2.4); this.chaseGirl(); if (stage) { s.fighters.length = 1; s.rise(...VAN.glade, 100, 1.6); const v = this.actor('vanya')!; v.x = VAN.glade[0] - 1.6; v.z = VAN.glade[1] + 0.8; v.look = s.player; this.bow2 = true; s.player.weapon = 3; this.runner(this.spare()); this.shootOut(); } break;
       case 'camp': { this.land('dera'); this.sky(21.6); s.rise(...(DERA.marks[clamp(stage, 0, 2)] as [number, number, number]).slice(0, 2) as [number, number], 100, Math.PI); this.bow2 = true; s.player.weapon = 4; this.lamps = this.zone!.lamps.map(([x, z]) => ({ x, z, on: true })); for (const [y, sit, ...path] of GUARDS) if (y >= stage) { const f = s.spawn('bandit', ...path[0], 0); f.tag = 'guard'; f.hp = f.max = 64; this.watch(f, y, path, sit); } if (stage || again) { this.stage = 1; break; } const v = this.add('vanya', 20, 51.4, 1.8); v.look = s.player; this.say([{ by: 'vanya', k: 'camp1', g: 'point' }], () => { this.stage = 1; }); break; }
       case 'cages': this.land('dera'); this.sky(22.6); this.bow2 = true; this.prison(stage, again); break;
-      case 'ride': { const c = this.road('ride'); this.sky(4.7); this.ride = new Ride(c, clamp(stage, 0, RIDE_MARKS.length - 1), Math.max(0.86, 1 - 0.03 * (this.tries.ride ?? 0)) * (this.easy ? 0.92 : 1)); this.stage = 1; this.events.push({ k: 'banner', a: 'go' }); break; }
+      case 'ride': { const c = this.road('ride'); this.sky(4.7); this.ride = new Ride(c, clamp(stage, 0, RIDE_MARKS.length - 1), Math.max(0.86, 1 - 0.03 * (this.tries.ride ?? 0)) * this.lv(0.92, 1, 1.05)); this.stage = 1; this.events.push({ k: 'banner', a: 'go' }); break; }
       case 'hill': { const c = this.road('hill'); this.sky(6.35); this.run = new Runner(c); this.run.d = 3; const q = place(c, 1.4, 2.4); this.horse('brown', q.x, q.z, Math.PI - 0.5, ''); this.stage = 1; break; }
     }
   }
@@ -66,7 +66,7 @@ export class Khoj extends Agni {
   protected tickClock(end: () => void) { const was = this.clock; this.clock = Math.max(0, was - DT); if (Math.ceil(was) !== Math.ceil(this.clock) && this.clock < 20) this.events.push({ k: 'tick', left: Math.ceil(this.clock) }); if (this.clock <= 0) end(); }
   // ---------- the hunter girl ----------
   /** She runs round the clearing with three raiders behind her. */
-  protected chaseGirl() { const [gx, gz] = VAN.glade; this.full = this.clock = BREATH * (this.easy ? 1.5 : 1); this.ang = 2.2; this.add('vanya', gx + Math.sin(2.2) * 7.6, gz + Math.cos(2.2) * 7.6, 0, 'walk'); for (let i = 0; i < 3; i++) { const a = this.ang - 0.5 - i * 0.3, f = this.sim.spawn('bandit', gx + Math.sin(a) * 7.6, gz + Math.cos(a) * 7.6, 0); f.tag = `h${i}`; f.hp = f.max = 92; f.ai!.led = true; f.ai!.still = true; } this.sound('scream', gx, gz); this.stage = 0; }
+  protected chaseGirl() { const [gx, gz] = VAN.glade; this.full = this.clock = BREATH * this.lv(1.5, 1, 0.85); this.ang = 2.2; this.add('vanya', gx + Math.sin(2.2) * 7.6, gz + Math.cos(2.2) * 7.6, 0, 'walk'); for (let i = 0; i < 3; i++) { const a = this.ang - 0.5 - i * 0.3, f = this.sim.spawn('bandit', gx + Math.sin(a) * 7.6, gz + Math.cos(a) * 7.6, 0); f.tag = `h${i}`; f.hp = f.max = 92; f.ai!.led = true; f.ai!.still = true; } this.sound('scream', gx, gz); this.stage = 0; }
   private spare() { const f = this.sim.spawn('bandit', ...VAN.flee[0], 1.4); f.tag = 'last'; return f; }
   private runner(f: Fighter) { f.tag = 'last'; f.hp = f.max = 84; f.ai!.alert = false; f.ai!.led = true; f.ai!.token = false; if (f.st !== 'dead') { f.st = 'move'; f.atk = null; } this.leg = 0; this.rest = 0; }
   private shootOut() { this.stage = 3; this.t = 0; this.events.push({ k: 'banner', a: 'g_shoot' }); }
@@ -118,7 +118,7 @@ export class Khoj extends Agni {
   }
   // ---------- the prisoners ----------
   protected prison(cp: number, again: boolean) {
-    const s = this.sim; s.rise(cp ? 0 : 1.2, cp ? -48 : -52.6, 100, Math.PI); this.cages = DERA.cages.map(([x, z, ry]) => ({ x, z, ry, hp: LOCK, open: 0, who: [] })); this.full = this.clock = CAGES * (this.easy ? 1.4 : 1); this.lit = 0; this.spawnT = 1.5; const v = this.add('vanya', -1.4, -52.4, 2.8); v.look = s.player;
+    const s = this.sim; s.rise(cp ? 0 : 1.2, cp ? -48 : -52.6, 100, Math.PI); this.cages = DERA.cages.map(([x, z, ry]) => ({ x, z, ry, hp: LOCK, open: 0, who: [] })); this.full = this.clock = CAGES * this.lv(1.4, 1, 0.85); this.lit = 0; this.spawnT = 1.5; const v = this.add('vanya', -1.4, -52.4, 2.8); v.look = s.player;
     if (cp) { this.cages.forEach((c) => { c.hp = 0; c.open = 1; }); this.freed = 12; for (let i = 0; i < DERA.burn.length; i++) this.torch(i, 1); [v.x, v.z] = [4, -62]; this.boss(again); return; }
     let n = 0; this.cages.forEach((c, k) => { for (let i = 0; i < 4; i++) { const id: Who = k === 1 && i === 0 ? 'father' : (`p${++n}` as Who), lx = -1.15 + i * 0.77, lz = i % 2 ? -0.35 : 0.45, x = c.x + lx * Math.cos(c.ry) + lz * Math.sin(c.ry), z = c.z - lx * Math.sin(c.ry) + lz * Math.cos(c.ry), a = this.add(id, x, z, c.ry, i % 3 === 1 ? 'sit' : 'cower'); a.body = id === 'father' ? undefined : FOLK[n % FOLK.length]; if (id === 'father') a.act = 'idle'; c.who.push(id); } });
     const go = () => { this.stage = 1; this.t = 0; this.eye = null; this.events.push({ k: 'banner', a: 'b_free' }, { k: 'bell', x: DERA.bell[0], z: DERA.bell[1] }); }; if (again) go(); else { this.eye = { x: 0, z: -55 }; this.say([{ by: 'father', k: 'cage1', g: 'fear' }, { by: 'father', k: 'cage2', g: 'point' }, { by: 'vanya', k: 'cage3', g: 'fear' }], go); }

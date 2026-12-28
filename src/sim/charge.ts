@@ -1,15 +1,16 @@
 import { Rng, clamp, wrap } from './rng';
 import { DT, type Arrow, type Input } from './sim';
+import { Pull } from './grip';
 import { Helm, WALLS, WAR_LEN, type Course, type RoadEv } from './road';
 import type { Rath2, Spear } from './rath';
 /** The charge: your chariot runs by itself at the lines of Trigart. Three walls of shields; behind each stand drummers. No drum, no wall. Pure rules, no drawing. */
-export const CHARGE = { run: 15.6, side: 7.4, reload: 0.4, arrow: 56, /** how far you see a wall */ see: 108, hp: 6, /** how long a drummer stands open, and how long he hides */ open: 1.5, hide: 0.95 };
+export const CHARGE = { run: 15.6, side: 7.4, arrow: 56, /** how far you see a wall */ see: 108, hp: 6, /** how long a drummer stands open, and how long he hides */ open: 1.5, hide: 0.95 };
 export interface Drummer { u: number; hp: number; t: number; /** a shield is in front of him */ hid: boolean; st: 'up' | 'down'; flash: number; amp: number; w: number; x0: number }
 export interface Wall { d: number; st: 'shut' | 'open' | 'burst'; t: number; men: Drummer[]; told: boolean }
 export class Charge {
   d: number; u = 0; v = 10; vu = 0; face = Math.PI; lean = 0; spin = 0; st: 'wait' | 'go' | 'lost' | 'won' = 'wait'; t = 0; time = 0; hurt = 0; aim = Math.PI; shotT = 9; cool = 0; hp: number; arrows: Arrow[] = []; spears: Spear[] = []; guards: Rath2[] = []; walls: Wall[]; events: RoadEv[] = []; hits = 0; bumps = 0; /** the elephant that ends it: where it is on the road */ gaj: { d: number; u: number; v: number } | null = null; safe = 0;
-  private helm = new Helm(); private r: Rng; private id = 1; private bump = 0; private volley = 3; private sent: number; private men5: [number, 1 | -1, number][];
-  constructor(public c: Course, seed: number, /** how many walls are already behind you */ public from = 0, /** below 1: fewer spears, longer open drummers */ public ease = 1) {
+  pull = new Pull(0.4); /** the last arrow: 1 weak, 2 full, 3 at the best moment */ best = 0; private helm = new Helm(); private r: Rng; private id = 1; private bump = 0; private volley = 3; private sent: number; private men5: [number, 1 | -1, number][];
+  constructor(public c: Course, seed: number, /** how many walls are already behind you */ public from = 0, /** below 1: fewer spears, longer open drummers */ public ease = 1, /** how much the aim is helped, in radians */ public help = 0.14) {
     this.r = new Rng(seed * 7 + 5); const r = this.r; this.d = from ? WALLS[from - 1][0] + 24 : 10; this.hp = CHARGE.hp; for (const p of c.posts) if (p.d < this.d + 34) p.r = -9;
     this.walls = WALLS.map(([d, n], i) => ({ d, st: i < from ? 'open' : 'shut', t: 9, told: false, men: Array.from({ length: n }, (_, k) => { const x0 = n === 1 ? 0 : (k - (n - 1) / 2) * (n === 2 ? 8 : 6.2); return { u: x0, x0, hp: 2, t: r.range(0, 1.4) + k * 0.8, hid: false, st: i < from ? 'down' : 'up', flash: 0, amp: n === 1 ? 4.2 : n === 2 ? 2.4 : 1.3, w: r.range(0.7, 1) } as Drummer; }) }));
     // riders come at you between the walls
@@ -47,13 +48,13 @@ export class Charge {
   /** Everything an arrow may strike. */
   targets() { const c = this.c, L: { x: number; z: number; vx: number; vz: number; g: Rath2 | null; m: Drummer | null; r: number }[] = this.guards.filter((g) => g.st !== 'fall').map((g) => ({ x: c.X(g.d) + g.u, z: -g.d, vx: g.vu, vz: -g.v, g, m: null, r: 1.05 })); const w = this.walls[this.wall]; if (w && w.d - this.d < CHARGE.see) for (const m of w.men) if (m.st === 'up') L.push({ x: c.X(w.d + 2) + m.u, z: -(w.d + 2), vx: m.amp * m.w * Math.cos(m.t * m.w), vz: 0, g: null, m, r: 1.15 }); return L; }
   private shoot(i: Input) {
-    this.aim = Math.atan2(i.ax - this.x, i.az - this.z); if (!(i.attack || i.press) || this.cool > 0) return; this.cool = CHARGE.reload; this.shotT = 0; const S = CHARGE.arrow; let a = this.aim, best = 0.14; for (const q of this.targets()) { const D = Math.hypot(q.x - this.x, q.z - this.z), T = D / S, x = q.x + q.vx * T, z = q.z + (q.vz + this.v) * T; if (D > CHARGE.see) continue; const now = Math.abs(wrap(Math.atan2(q.x - this.x, q.z - this.z) - this.aim)); if (now < Math.max(best, 1.3 / D)) { best = now; a = Math.atan2(x - this.x, z - this.z); } }
-    this.arrows.push({ id: this.id++, x: this.x + Math.sin(a) * 1.4, z: this.z + Math.cos(a) * 1.4, vx: Math.sin(a) * S, vz: Math.cos(a) * S - this.v, h: 2.1, vh: 2.2, left: 1.7, dmg: 1, team: 0, from: 0, power: 1 }); this.ev('swing');
+    this.aim = Math.atan2(i.ax - this.x, i.az - this.z); const pw = this.pull.step(i.attack, i.press); if (!pw) return; this.best = pw; this.shotT = 0; const S = CHARGE.arrow; let a = this.aim + this.pull.shake, best = this.help * (pw === 3 ? 1.4 : pw === 1 ? 0.6 : 1); for (const q of this.targets()) { const D = Math.hypot(q.x - this.x, q.z - this.z), T = D / S, x = q.x + q.vx * T, z = q.z + (q.vz + this.v) * T; if (D > CHARGE.see) continue; const now = Math.abs(wrap(Math.atan2(q.x - this.x, q.z - this.z) - this.aim)); if (now < Math.max(best, 1.3 / D)) { best = now; a = Math.atan2(x - this.x, z - this.z); } }
+    this.arrows.push({ id: this.id++, x: this.x + Math.sin(a) * 1.4, z: this.z + Math.cos(a) * 1.4, vx: Math.sin(a) * S, vz: Math.cos(a) * S - this.v, h: 2.1, vh: 2.2, left: 1.7, dmg: pw === 3 ? 2 : 1, team: 0, from: 0, power: pw / 3 }); if (pw === 3) this.ev('good'); this.ev('swing');
   }
   private fly() {
     this.arrows = this.arrows.filter((a) => {
       a.left -= DT; for (let n = 0; n < 4; n++) { a.x += (a.vx * DT) / 4; a.z += (a.vz * DT) / 4; a.vh -= DT; a.h = Math.max(0.5, a.h + (a.vh * DT) / 4); if (this.st !== 'go') continue;
-        for (const q of this.targets()) if (Math.hypot(q.x - a.x, q.z - a.z) < q.r) { this.hits++; if (q.g) { q.g.flash = 1; if (--q.g.hp <= 0) { q.g.st = 'fall'; q.g.t = 0; this.ev('down', q.x, q.z); } else this.ev('pat', q.x, q.z); } else if (q.m) { if (q.m.hid) this.ev('miss', q.x, q.z); else { q.m.flash = 1; if (--q.m.hp <= 0) { q.m.st = 'down'; q.m.t = 0; this.ev('down', q.x, q.z); const w = this.walls[this.wall]; if (w && w.men.every((m) => m.st === 'down')) { w.st = 'open'; w.t = 0; this.ev('lap', q.x, q.z); } } else this.ev('good', q.x, q.z); } } return false; } }
+        for (const q of this.targets()) if (Math.hypot(q.x - a.x, q.z - a.z) < q.r) { this.hits++; if (q.g) { q.g.flash = 1; if ((q.g.hp -= a.dmg) <= 0) { q.g.st = 'fall'; q.g.t = 0; this.ev('down', q.x, q.z); } else this.ev('pat', q.x, q.z); } else if (q.m) { if (q.m.hid) this.ev('miss', q.x, q.z); else { q.m.flash = 1; if ((q.m.hp -= a.dmg) <= 0) { q.m.st = 'down'; q.m.t = 0; this.ev('down', q.x, q.z); const w = this.walls[this.wall]; if (w && w.men.every((m) => m.st === 'down')) { w.st = 'open'; w.t = 0; this.ev('lap', q.x, q.z); } } else this.ev('good', q.x, q.z); } } return false; } }
       return a.left > 0;
     });
   }

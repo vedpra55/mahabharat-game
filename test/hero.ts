@@ -16,7 +16,7 @@ export class Hero {
     }
     // fighting
     const f = g.sim.foes().sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; if (!f) return i; const d = Math.hypot(f.x - p.x, f.z - p.z); i.ax = f.x; i.az = f.z; const threat = g.sim.foes().find((q) => q.st === 'wind' && q.dur - q.t < 0.24 && Math.hypot(q.x - p.x, q.z - p.z) < 3.6);
-    if (threat && this.rnd() < this.skill * 0.9) { i.ax = threat.x; i.az = threat.z; if (p.stam > 45) i.block = true; else { i.dodge = this.t % 20 === 0; i.mx = -(threat.x - p.x); i.mz = -(threat.z - p.z); } return i; } if (d > 2.5 || !seeLine(p.x, p.z, f.x, f.z)) { this.walk(i, f.x, f.z); i.ax = f.x; i.az = f.z; return i; }
+    if (threat && this.rnd() < this.skill * 0.9) { i.ax = threat.x; i.az = threat.z; if (p.stam > 45 && !threat.atk?.red) i.block = true; else { i.dodge = this.t % 20 === 0; i.mx = -(threat.x - p.x); i.mz = -(threat.z - p.z); } return i; } if (d > 2.5 || !seeLine(p.x, p.z, f.x, f.z)) { this.walk(i, f.x, f.z); i.ax = f.x; i.az = f.z; return i; }
     if (this.skill <= 0) return i; if (f.kind === 'shield' && f.st !== 'stagger') { if (this.hold < 40) { i.press = this.hold === 0; i.attack = true; this.hold++; } else if (++this.hold > 95) this.hold = 0; return i; } this.hold = 0; if (this.t % Math.round(24 + (1 - this.skill) * 20) === 0 && p.stam > 14) i.press = true; return i;
   }
 }
