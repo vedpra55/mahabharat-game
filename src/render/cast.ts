@@ -47,7 +47,7 @@ export const WORN: Record<Piece, (dye: string) => Part[]> = {
   upper: (c) => [['upper', { cloth: c, trim: '#f0ad2c' }]], silk: (c) => [['shawl', { cloth: c, trim: '#ffc23a' }]], patka: (c) => [['upper', { cloth: c, trim: '#ffc23a' }], 'jewels'], cloak: () => [['cloak', { cloth: '#2b2430', trim: '#1a161c' }]],
   leather: () => [['leather', { leath: '#7a3d1c' }]], vest: (c) => [['leather', { leath: c }]], kavach: () => [['kavach', { plate: '#e0a032' }]], varma: () => [['kavach', { plate: '#8a96a4' }], ['greaves', { plate: '#8a96a4' }]],
   band: (c) => [['band', { extra: c }]], turban: (c) => [['turban', { cloth: c, trim: '#f0ad2c' }]], pagdi: (c) => [['pagdi', { cloth: c, trim: '#f0ad2c' }]], mukut: () => ['mukut'], shira: () => [['shira', { plate: '#8a96a4' }]],
-  wraps: (c) => [['bracer', { leath: c }]], bracers: () => [['bracer', { leath: '#5c3018' }]], armlet: () => [['cords', { extra: '#f0ad2c' }]], kada: () => [['bracer_metal', { plate: '#e0a032' }], ['cords', { extra: '#f0ad2c' }]], sandals: () => [['sandal', { leath: '#6b3a1c' }]], juti: () => [['shoe', { leath: '#8a2a1c', trim: '#f0ad2c' }]],
+  wraps: (c) => [['bracer', { leath: c }]], bracers: () => [['bracer', { leath: '#5c3018' }]], armlet: () => [['cords', { extra: '#f0ad2c' }]], kada: () => [['bracer_metal', { plate: '#e0a032' }], ['cords', { extra: '#f0ad2c' }]], bajuband: () => [['cords', { extra: '#ffc23a' }], ['bracer_metal', { plate: '#e8b23a' }]], sandals: () => [['sandal', { leath: '#6b3a1c' }]], juti: () => [['shoe', { leath: '#8a2a1c', trim: '#f0ad2c' }]],
 };
 const HEADS = [1, 2, 3, 10, 9], CUTS = [0, 1, 2, 3, 4, 7, 11];
 /** The hero, from the choices made on the face and clothes screens. */

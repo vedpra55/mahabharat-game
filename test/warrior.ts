@@ -3,8 +3,8 @@ import { Champion } from './champion'; import type { Gohar } from '../src/sim/go
 export class Warrior extends Champion {
   constructor(public w: Gohar, skill = 1, rnd = () => 0.5, public kill = false) { super(w, skill, rnd); }
   private err5 = 0; private way5 = 0; private seen5: unknown = null; private late5 = 0; private roll5 = 0; private old: unknown = null; plan = 0;
-  private spot(what: unknown, base: number) { if (what !== this.seen5) { this.seen5 = what; this.late5 = 0; } return (this.late5 += 1 / 60) > base + (1 - this.skill) * 0.5; }
-  private brawl(i: Input, f: Fighter) {
+  protected spot(what: unknown, base: number) { if (what !== this.seen5) { this.seen5 = what; this.late5 = 0; } return (this.late5 += 1 / 60) > base + (1 - this.skill) * 0.5; }
+  protected brawl(i: Input, f: Fighter) {
     const s = this.w.sim, p = s.player, d = Math.hypot(f.x - p.x, f.z - p.z); i.ax = f.x; i.az = f.z; const T = s.foes().find((q) => (q.st === 'wind' && q.kind !== 'archer') && q.ai!.mark === p.id && Math.hypot(q.x - p.x, q.z - p.z) < 4.6);
     if (T && T.dur - T.t < 0.26 - (1 - this.skill) * 0.1) { if (this.old !== T.atk) { this.old = T.atk; this.roll5 = this.rnd(); } if (this.roll5 < this.skill * 0.85) { i.ax = T.x; i.az = T.z; if (p.stam > 40 && !T.atk?.red) i.block = true; else if (p.st !== 'dodge' && this.t % 6 === 0) { i.dodge = true; i.mx = p.x - T.x; i.mz = p.z - T.z; } return; } } else if (!T) this.old = null;
     if (f.ai!.def.guard && f.st === 'block' && d < 3) { const c = this.t % 80; i.press = c === 0; i.attack = c < 45; return; }

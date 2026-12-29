@@ -81,7 +81,7 @@ export class Virat extends Khoj {
     if (j === 'cook') { this.stack = POTS; this.sway = [0, 0]; this.swayV = [0, 0]; this.wasV = [0, 0]; this.bumpT = 1; [p.x, p.z] = [-12.6, 29.6]; p.face = 1.6; this.events.push({ k: 'banner', a: 'b_cook' }); }
   }
   private dashT = 0;
-  private hang(i: number): Pot { const r = this.r3, row = i % 3, z = [28.4, 24.4, 20.6][row], gold = row === 2 && r.next() < 0.7; return { x0: N.range.x + (i < 3 ? -5 : 5) + r.range(-2, 2), x: 0, z, amp: r.range(1.6, 3.4) + (gold ? 1.6 : 0), w: r.range(0.9, 1.5) + row * 0.25, ph: r.range(0, 6), gold, gone: 0 }; }
+  protected hang(i: number): Pot { const r = this.r3, row = i % 3, z = [28.4, 24.4, 20.6][row], gold = row === 2 && r.next() < 0.7; return { x0: N.range.x + (i < 3 ? -5 : 5) + r.range(-2, 2), x: 0, z, amp: r.range(1.6, 3.4) + (gold ? 1.6 : 0), w: r.range(0.9, 1.5) + row * 0.25, ph: r.range(0, 6), gold, gone: 0 }; }
   private shotsOut = 0;
   /** The job is over: pay, and back to the street. */
   private finishJob(pay: number, why: Key) {

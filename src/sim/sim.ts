@@ -1,29 +1,29 @@
 import { Rng, clamp, lerp, turn, wrap } from './rng';
 import { Env } from './env';
 import { sweet, tremble } from './grip';
-import { ALLIES, BALANCE, BOW, BREAK, FOES, PLAYER, RAIDS, WEAPONS, type AllyKind, type Attack, type Foe, type FoeKind, type Kind } from './data';
+import { ALLIES, ANSWER, BALANCE, BOW, BREAK, FOES, KICK, PLAYER, RAIDS, WEAPONS, type AllyKind, type Attack, type Foe, type FoeKind, type Kind } from './data';
 import { DUMMIES, GURU, SPAWNS, TARGETS } from './world';
 import { clear, hitsTall, resolve, route, seeLine } from './nav';
 
 export type State = 'move' | 'wind' | 'hold' | 'strike' | 'recover' | 'draw' | 'block' | 'dodge' | 'stagger' | 'dead';
 export interface Fighter {
   id: number; kind: Kind; /** 0 the player, 1 raiders, 2 practice targets, 3 villagers who fight */ team: 0 | 1 | 2 | 3; down: boolean; x: number; z: number; vx: number; vz: number; kx: number; kz: number; face: number; radius: number;
-  hp: number; max: number; stam: number; poise: number; poiseMax: number; poiseT: number; guard: number;
+  hp: number; max: number; /** he cannot fall below this yet */ floor: number; stam: number; poise: number; poiseMax: number; poiseT: number; guard: number;
   st: State; t: number; dur: number; atk: Attack | null; hit: Set<number>; combo: number; comboT: number; weapon: number; safe: number; flash: number; gone: number;
   draw: number; /** balance left, out of `balMax` (0: he has no such bar), and seconds he still stands open */ bal: number; balMax: number; balT: number; broke: number; dodgeX: number; dodgeZ: number; regenT: number; staggerSafe: number;
-  ai: { alert: boolean; cool: number; dir: number; dirT: number; path: [number, number][]; pathT: number; gx: number; gz: number; token: boolean; def: Foe; leave: boolean; goal: [number, number]; there: boolean; rush: number; mark: number; still: boolean; /** the one he wants before all others */ prey?: number; /** stands and waits for his cue */ wait?: boolean; /** someone else decides where he walks, until he is alarmed */ led: boolean } | null; tag: string;
+  ai: { alert: boolean; cool: number; dir: number; dirT: number; path: [number, number][]; pathT: number; gx: number; gz: number; token: boolean; def: Foe; leave: boolean; goal: [number, number]; there: boolean; rush: number; mark: number; still: boolean; /** the one he wants before all others */ prey?: number; /** stands and waits for his cue */ wait?: boolean; /** someone else decides where he walks, until he is alarmed */ led: boolean; /** his mace is stuck in the ground */ stuck?: boolean } | null; tag: string;
 }
 export interface Arrow { id: number; x: number; z: number; vx: number; vz: number; h: number; vh: number; left: number; dmg: number; team: number; from: number; power: number }
 /** Things lying on the ground that the player picks up by walking over them. */
 export interface Loot { id: number; kind: 'arrow' | 'coin'; n: number; x: number; z: number; t: number }
 export interface Wave { kind: FoeKind; at: number; x: number; z: number; goal: [number, number]; tag: string; tough?: number; rush?: number }
 export interface Fruit { id: number; x: number; z: number; t: number }
-export interface Input { mx: number; mz: number; ax: number; az: number; attack: boolean; press: boolean; block: boolean; dodge: boolean; weapon: number; go: boolean; skip: boolean; sheath: boolean; /** Space is held down */ tight?: boolean }
+export interface Input { mx: number; mz: number; ax: number; az: number; attack: boolean; press: boolean; block: boolean; dodge: boolean; weapon: number; go: boolean; skip: boolean; sheath: boolean; /** Space is held down */ tight?: boolean; /** Part 2: the foot, the eye on one man, running fast */ kick?: boolean; lock?: boolean; run?: boolean }
 export const idle = (): Input => ({ mx: 0, mz: 0, ax: 0, az: 5, attack: false, press: false, block: false, dodge: false, weapon: -1, go: false, skip: false, sheath: false });
 export type Ev =
   | { k: 'swing'; f: number; a: string } | { k: 'hit'; f: number; by: number; dmg: number; heavy: boolean; x: number; z: number; dx: number; dz: number; back: boolean } | { k: 'block' | 'parry' | 'guardbreak'; f: number; by: number; x: number; z: number }
   | { k: 'sheath'; on: boolean } | { k: 'yield' | 'down' | 'up'; f: number; x: number; z: number } | { k: 'evade' | 'dodge' | 'alert' | 'windup' | 'charged' | 'weapon' | 'tired' | 'draw' | 'loose' | 'spawn'; f: number } | { k: 'slam'; f: number; x: number; z: number; r: number } | { k: 'die'; f: number; x: number; z: number; dx: number; dz: number }
-  | { k: 'stick'; x: number; z: number; h: number; vx: number; vz: number; target: boolean } | { k: 'fruit' | 'heal'; x: number; z: number } | { k: 'bolt' } | { k: 'broken' | 'finish'; f: number; x: number; z: number } | { k: 'best'; f: number } | { k: 'step'; i: number } | { k: 'raid'; i: number } | { k: 'cleared'; i: number } | { k: 'won' } | { k: 'lost' } | { k: 'loot'; what: 'arrow' | 'coin'; n: number; x: number; z: number } | { k: 'empty' };
+  | { k: 'stick'; x: number; z: number; h: number; vx: number; vz: number; target: boolean } | { k: 'fruit' | 'heal'; x: number; z: number } | { k: 'bolt' } | { k: 'broken' | 'finish'; f: number; x: number; z: number } | { k: 'best' | 'lock' | 'chain' | 'answer'; f: number } | { k: 'stuck' | 'ward'; f: number; x: number; z: number } | { k: 'step'; i: number } | { k: 'raid'; i: number } | { k: 'cleared'; i: number } | { k: 'won' } | { k: 'lost' } | { k: 'loot'; what: 'arrow' | 'coin'; n: number; x: number; z: number } | { k: 'empty' };
 export type Mode = 'title' | 'training' | 'ready' | 'raid' | 'rest' | 'won' | 'lost' | 'life';
 export const DT = 1 / 60;
 export const STEPS = 8;
@@ -34,14 +34,14 @@ const CANCEL = 0.45; // share of recovery after which moving or dodging may inte
 
 export class Sim {
   rng: Rng; env: Env; fighters: Fighter[] = []; arrows: Arrow[] = []; fruit: Fruit[] = []; events: Ev[] = [];
-  mode: Mode = 'title'; /** weapon put away */ sheath = false; /** how fast the player walks: less with someone on the shoulder */ pace = 1; /** a scene is playing: raiders wait */ hold = false; /** in a battle: how many raiders may go for the player at once, 0 for no limit */ crowd = 0; /** the player is crouched in cover */ cover = false; /** asked before a raider dies; true means they give up instead */ mercy: ((f: Fighter) => boolean) | null = null; /** story mode: gear, arrows, and fights that can start anywhere */ gear = { tier: [1, 1, 1, 1], armour: 0 }; ammo = Infinity; loot: Loot[] = []; waves: Wave[] = []; tokens = 1; step_ = 0; got = 0; raid = 0; restT = 0; queue: { kind: 'bandit' | 'shield' | 'archer'; at: number; from: number }[] = []; time = 0; stop = 0; slow = 0; nextId = 1; /** share of enemy damage the player takes */ hurt = 1; /** seconds in which a new block turns a blow back */ parry = PLAYER.parry; /** foes take this much longer to strike */ tell = 1; /** wind from the side, pushes arrows */ gust = 0;
-  stats = { kills: 0, parries: 0, hitsTaken: 0, time: 0, falls: 0 }; buffer: { what: 'attack' | 'dodge' | ''; t: number } = { what: '', t: 0 };
+  mode: Mode = 'title'; /** weapon put away */ sheath = false; /** how fast the player walks: less with someone on the shoulder */ pace = 1; /** a scene is playing: raiders wait */ hold = false; /** in a battle: how many raiders may go for the player at once, 0 for no limit */ crowd = 0; /** the player is crouched in cover */ cover = false; /** asked before a raider dies; true means they give up instead */ mercy: ((f: Fighter) => boolean) | null = null; /** story mode: gear, arrows, and fights that can start anywhere */ gear = { tier: [1, 1, 1, 1, 1, 1, 1], armour: 0 }; /** Part 2: kick, lock, fast run, chains and the quick answer */ arts = false; /** the man the eye is on */ lock = 0; /** running fast */ dash = false; private spent = false; /** seconds left for the quick answer, and who asked for it */ answer = 0; private asked = 0; big: Attack | null = null; /** has he learned this weapon? then he turns it away */ ward: ((f: Fighter) => boolean) | null = null; ammo = Infinity; loot: Loot[] = []; waves: Wave[] = []; tokens = 1; step_ = 0; got = 0; raid = 0; restT = 0; queue: { kind: 'bandit' | 'shield' | 'archer'; at: number; from: number }[] = []; time = 0; stop = 0; slow = 0; nextId = 1; /** share of enemy damage the player takes */ hurt = 1; /** seconds in which a new block turns a blow back */ parry = PLAYER.parry; /** foes take this much longer to strike */ tell = 1; /** wind from the side, pushes arrows */ gust = 0;
+  stats = { kills: 0, parries: 0, hitsTaken: 0, time: 0, falls: 0 }; buffer: { what: 'attack' | 'dodge' | 'kick' | ''; t: number } = { what: '', t: 0 };
   constructor(seed = 1) { this.rng = new Rng(seed); this.env = new Env(new Rng(seed + 999)); this.spawn('player', 0, 3.5, Math.PI); for (const [x, z] of DUMMIES) this.spawn('dummy', x, z, 0); for (const [x, z, r] of TARGETS) this.spawn('target', x, z, r); }
   get player() { return this.fighters[0]; }
   byId(id: number) { return this.fighters.find((f) => f.id === id); }
   spawn(kind: Kind, x: number, z: number, face = 0): Fighter {
     const ally = kind in ALLIES, def = ally ? ALLIES[kind as AllyKind] : kind in FOES ? FOES[kind as FoeKind] : null; const hp = def?.hp ?? (kind === 'player' ? PLAYER.hp : 1e6), poise = def?.poise ?? (kind === 'player' ? 12 : 1e9);
-    const f: Fighter = { id: this.nextId++, kind, team: kind === 'player' ? 0 : ally ? 3 : def ? 1 : 2, down: false, x, z, vx: 0, vz: 0, kx: 0, kz: 0, face, radius: def?.radius ?? (kind === 'target' ? 0.75 : 0.42), hp, max: hp, stam: 100, poise, poiseMax: poise, poiseT: 0, guard: def?.guard ?? 0, st: 'move', t: 0, dur: 0, atk: null, hit: new Set(), combo: 0, comboT: 0, weapon: kind === 'archer' ? 3 : kind === 'shield' || kind === 'bhaal' ? 2 : 0, safe: 0, flash: 0, gone: 0, draw: 0, bal: BALANCE[kind] ?? 0, balMax: BALANCE[kind] ?? 0, balT: 0, broke: 0, dodgeX: 0, dodgeZ: 0, regenT: 0, staggerSafe: 0,
+    const f: Fighter = { id: this.nextId++, kind, team: kind === 'player' ? 0 : ally ? 3 : def ? 1 : 2, down: false, x, z, vx: 0, vz: 0, kx: 0, kz: 0, face, radius: def?.radius ?? (kind === 'target' ? 0.75 : 0.42), hp, max: hp, floor: 0, stam: 100, poise, poiseMax: poise, poiseT: 0, guard: def?.guard ?? 0, st: 'move', t: 0, dur: 0, atk: null, hit: new Set(), combo: 0, comboT: 0, weapon: kind === 'archer' ? 3 : kind === 'shield' || kind === 'bhaal' ? 2 : 0, safe: 0, flash: 0, gone: 0, draw: 0, bal: BALANCE[kind] ?? 0, balMax: BALANCE[kind] ?? 0, balT: 0, broke: 0, dodgeX: 0, dodgeZ: 0, regenT: 0, staggerSafe: 0,
       ai: def ? { alert: false, cool: this.rng.range(0.3, 1), dir: this.rng.next() < 0.5 ? 1 : -1, dirT: 1, path: [], pathT: 0, gx: 0, gz: 0, token: false, def, leave: false, goal: this.mode === 'life' ? [x, z] : [0, 0], there: false, rush: 0.62, mark: 0, still: false, led: false } : null, tag: '' };
     this.fighters.push(f); if (def && !ally) this.events.push({ k: 'spawn', f: f.id }); return f;
   }
@@ -91,17 +91,22 @@ export class Sim {
     }
     if (this.mode === 'rest' && ((this.restT -= DT) <= 0 || (input.go && this.restT < 8))) this.startRaid(this.raid + 1);
   }
-  private remember(i: Input) { if (i.press) this.buffer = { what: 'attack', t: 0.28 }; if (i.dodge) this.buffer = { what: 'dodge', t: 0.28 }; }
+  private remember(i: Input) { if (i.press) this.buffer = { what: 'attack', t: 0.28 }; if (i.dodge) this.buffer = { what: 'dodge', t: 0.28 }; if (i.kick && this.arts) this.buffer = { what: 'kick', t: 0.28 }; }
   private set(f: Fighter, st: State, dur = 0) { f.st = st; f.t = 0; f.dur = dur; }
   private swing(f: Fighter, atk: Attack) { f.atk = atk; f.hit.clear(); this.set(f, 'wind', atk.wind * (f.team === 1 ? this.tell : 1)); }
   /** How the bow is held: the pull, and the time since it was full. */ get bow() { const p = this.player, on = p.st === 'draw'; return { on, k: on ? p.draw : 0, over: on ? Math.max(0, p.t - BOW.draw) : 0 }; }
   // ---------- player ----------
+  /** Tab: the eye goes to the man nearest the mouse; on the same man again, it lets go. When he falls it moves to the next. */
+  private eyeOn(p: Fighter, i: Input, aim: number): Fighter | null {
+    if (!this.arts) return null; const ok = (f?: Fighter): f is Fighter => !!f && f.team === 1 && f.st !== 'dead' && !f.ai!.leave && (!f.ai!.wait || f.kind === 'abhis') && Math.hypot(f.x - p.x, f.z - p.z) < 20, pick = (far: number, w: number) => { let b: Fighter | undefined, s = 1e9; for (const f of this.fighters) if (ok(f)) { const d = Math.hypot(f.x - p.x, f.z - p.z), k = d + w * Math.abs(wrap(Math.atan2(f.x - p.x, f.z - p.z) - aim)); if (d < far && k < s) { s = k; b = f; } } return b; };
+    if (i.lock) { const b = pick(16, 5); this.lock = b && b.id !== this.lock ? b.id : 0; this.events.push({ k: 'lock', f: this.lock }); } if (!this.lock) return null; let f = this.byId(this.lock); if (!ok(f)) { f = pick(9, 0); this.lock = f?.id ?? 0; if (f) this.events.push({ k: 'lock', f: f.id }); } return f ?? null;
+  }
   private playerTick(p: Fighter, i: Input) {
     this.remember(i); if (this.buffer.t > 0) this.buffer.t -= DT; else this.buffer.what = '';
     if (p.st === 'dead') { p.vx = p.vz = 0; return; }
-    const w = WEAPONS[p.weapon], aim = Math.atan2(i.ax - p.x, i.az - p.z), len = Math.hypot(i.mx, i.mz), mx = len > 0.01 ? i.mx / Math.max(1, len) : 0, mz = len > 0.01 ? i.mz / Math.max(1, len) : 0;
+    const eye = this.eyeOn(p, i, Math.atan2(i.ax - p.x, i.az - p.z)), w = WEAPONS[p.weapon], aim = eye ? Math.atan2(eye.x - p.x, eye.z - p.z) : Math.atan2(i.ax - p.x, i.az - p.z), len = Math.hypot(i.mx, i.mz), mx = len > 0.01 ? i.mx / Math.max(1, len) : 0, mz = len > 0.01 ? i.mz / Math.max(1, len) : 0;
     if ((p.regenT -= DT) <= 0 && p.st !== 'draw') p.stam = Math.min(100, p.stam + PLAYER.regen * DT * (p.st === 'block' ? 0.4 : 1));
-    if ((p.comboT -= DT) <= 0) p.combo = 0;
+    if ((p.comboT -= DT) <= 0) p.combo = 0; this.answer = Math.max(0, this.answer - DT); this.dash = false;
     const free = p.st === 'move' || p.st === 'block', late = p.st === 'recover' && p.t > p.dur * CANCEL;
     if (i.sheath && (p.st === 'move' || late)) { this.sheath = !this.sheath; this.set(p, 'move'); this.events.push({ k: 'sheath', on: this.sheath }); return; }
     if (this.sheath && (this.buffer.what === 'attack' || i.block || i.weapon >= 0) && p.st !== 'dodge' && p.st !== 'stagger') { this.sheath = false; this.events.push({ k: 'sheath', on: false }); }
@@ -112,16 +117,18 @@ export class Sim {
       else { this.spend(p, PLAYER.dodge.stam); const d = len > 0.01 ? Math.atan2(mx, mz) : p.face + Math.PI; p.dodgeX = Math.sin(d); p.dodgeZ = Math.cos(d); if (len > 0.01) p.face = d; p.draw = 0; p.safe = PLAYER.dodge.safe; this.set(p, 'dodge', PLAYER.dodge.t); this.events.push({ k: 'dodge', f: p.id }); return; }
     }
     if (i.attack && p.weapon === 3 && p.st === 'move' && !this.sheath && p.stam > 12 && !this.buffer.what) this.buffer = { what: 'attack', t: 0.1 }; // a held button always pulls the bow
+    if (this.buffer.what === 'kick' && (free || late) && !this.sheath) { this.buffer.what = ''; if (p.stam < 4) this.events.push({ k: 'tired', f: p.id }); else { p.face = this.assist(p, aim, KICK.reach + 1); this.held = false; this.swing(p, KICK); return; } }
+    if (this.answer > 0 && this.buffer.what === 'attack' && free && ANSWER[p.weapon]) { const o = this.byId(this.asked); this.buffer.what = ''; this.answer = 0; this.held = false; p.face = o ? Math.atan2(o.x - p.x, o.z - p.z) : aim; this.swing(p, ANSWER[p.weapon]!); this.events.push({ k: 'answer', f: p.id }); return; }
     if (this.buffer.what === 'attack' && (free || (p.st === 'recover' && p.t > p.dur * 0.35))) {
       this.buffer.what = '';
       if (p.stam < 4) this.events.push({ k: 'tired', f: p.id });
       else if (w.id === 'bow' && this.ammo < 1) this.events.push({ k: 'empty' });
       else if (w.id === 'bow') { p.draw = 0; this.set(p, 'draw'); this.events.push({ k: 'draw', f: p.id }); }
-      else { const n = p.combo % w.light.length; p.face = this.assist(p, aim, w.light[n].reach + w.light[n].lunge * 0.5); this.swing(p, w.light[n]); this.held = i.attack; return; }
+      else { const n = p.combo % w.light.length; p.face = this.assist(p, aim, w.light[n].reach + w.light[n].lunge * 0.5); const fast = this.arts && i.run && len > 0.3 && Math.hypot(p.vx, p.vz) > PLAYER.speed * 1.15; this.swing(p, fast ? { ...w.light[n], lunge: w.light[n].lunge + 2.6, dmg: Math.round(w.light[n].dmg * 1.3), poise: w.light[n].poise + 14 } : w.light[n]); this.held = i.attack; return; }
     }
     let speed = 0, face = aim, rate = 16;
     if (p.st === 'move' || late) { speed = PLAYER.speed * (this.sheath ? 1.06 : w.speed) * this.pace; if (late && len > 0.3) this.set(p, 'move'); if (i.block && p.stam > 5 && w.id !== 'bow' && p.st === 'move') { this.set(p, 'block'); }
-      const fight = this.foes().some((f) => Math.hypot(f.x - p.x, f.z - p.z) < 11) || p.comboT > 0; if (!fight && len > 0.05) { face = Math.atan2(mx, mz); rate = 12; } else if (!fight && len <= 0.05) { rate = 7; } }
+      const fight = !!eye || this.foes().some((f) => Math.hypot(f.x - p.x, f.z - p.z) < 11) || p.comboT > 0; if (this.arts) { if (p.stam < 2) this.spent = true; else if (p.stam > 30 || !i.run) this.spent = false; if (i.run && len > 0.3 && !this.spent && p.st === 'move' && this.pace >= 0.9) { this.dash = true; speed *= 1.42; if (fight) { p.stam = Math.max(0, p.stam - 15 * DT); p.regenT = 0.25; face = Math.atan2(mx, mz); rate = 13; } } } if (this.dash) { if (!fight) face = Math.atan2(mx, mz); } else if (!fight && len > 0.05) { face = Math.atan2(mx, mz); rate = 12; } else if (!fight && len <= 0.05) { rate = 7; } }
     else if (p.st === 'block') { speed = PLAYER.speed * 0.42; if (!i.block || w.id === 'bow') this.set(p, 'move'); }
     else if (p.st === 'draw') {
       speed = PLAYER.speed * 0.4; p.draw = Math.min(1, p.draw + DT / BOW.draw); if (p.draw >= 1 && p.draw - DT / BOW.draw < 1 && p.t < BOW.draw + DT * 1.5) this.events.push({ k: 'charged', f: p.id });
@@ -131,15 +138,15 @@ export class Sim {
     } else if (p.st === 'wind') { rate = 7;
       // a tap releases at once; keeping the button down turns the same swing into a heavy one
       if (!i.attack) this.held = false;
-      if (p.t >= p.dur) { if (!this.held) this.release(p); else if (p.t >= 0.18) this.set(p, 'hold', w.heavy.wind); } }
-    else if (p.st === 'hold') { rate = 8; speed = PLAYER.speed * 0.22; const was = p.t - DT < p.dur; if (p.t >= p.dur && was) { p.atk = w.heavy; this.events.push({ k: 'charged', f: p.id }); } if (!i.attack || p.t > p.dur + 1.1) { p.face = this.assist(p, aim, p.atk!.reach + p.atk!.lunge * 0.4); this.release(p); } }
+      if (p.t >= p.dur) { if (!this.held) this.release(p); else if (p.t >= 0.18) { this.big = this.arts && p.combo >= 2 && w.chain ? w.chain : w.heavy; if (this.big === w.chain) this.events.push({ k: 'chain', f: p.id }); this.set(p, 'hold', this.big.wind); } } }
+    else if (p.st === 'hold') { rate = 8; speed = PLAYER.speed * 0.22; const was = p.t - DT < p.dur; if (p.t >= p.dur && was) { p.atk = this.big ?? w.heavy; this.events.push({ k: 'charged', f: p.id }); } if (!i.attack || p.t > p.dur + 1.1) { p.face = this.assist(p, aim, p.atk!.reach + p.atk!.lunge * 0.4); this.release(p); } }
     if (p.st === 'move' || p.st === 'block' || p.st === 'draw' || p.st === 'hold' || p.st === 'wind') p.face = turn(p.face, face, rate * DT);
     const sp = p.st === 'dodge' ? 0 : speed, acc = 1 - Math.exp(-DT * (len > 0.01 ? 14 : 18)); if (p.st !== 'dodge' && p.st !== 'strike') { p.vx += (mx * sp - p.vx) * acc; p.vz += (mz * sp - p.vz) * acc; }
     if (p.st === 'move' && this.mode === 'training' && this.step_ === 0) this.progress(0, Math.hypot(p.vx, p.vz) * DT);
   }
   private held = false;
   private spend(p: Fighter, n: number) { p.stam = Math.max(0, p.stam - n); p.regenT = PLAYER.regenDelay; }
-  private release(p: Fighter) { const a = p.atk!; this.spend(p, a.stam); if (a.heavy) p.combo = 0; else p.combo++; p.comboT = 1.0; this.set(p, 'strike', a.active); this.events.push({ k: 'swing', f: p.id, a: a.id }); }
+  private release(p: Fighter) { const a = p.atk!; this.spend(p, a.stam); if (a.heavy) p.combo = 0; else if (a.id !== 'kick') p.combo++; p.comboT = 1.0; this.set(p, 'strike', a.active); this.events.push({ k: 'swing', f: p.id, a: a.id }); }
   /** Gentle aim help: turns a near miss into a hit without ever choosing a different target. */
   private assist(p: Fighter, aim: number, reach: number, cone = 0.5) {
     let best = aim, score = cone; for (const f of this.fighters) { if (f.team === 0 || f.team === 3 || f.st === 'dead' || (f.kind === 'target' && cone > 0.1)) continue; const dx = f.x - p.x, dz = f.z - p.z, d = Math.hypot(dx, dz); if (d > reach + f.radius) continue; const off = Math.abs(wrap(Math.atan2(dx, dz) - aim)); if (off < score) { score = off; best = Math.atan2(dx, dz); } } return best;
@@ -154,7 +161,7 @@ export class Sim {
     if (p.st === 'dead') return; want.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); if (this.crowd) { used = 0; for (const f of this.fighters) if (f.ai?.token && f.st !== 'dead' && f.ai.mark === p.id) used++; for (const f of want) if (f.ai!.mark !== p.id) f.ai!.token = true; else if (used < this.tokens) { f.ai!.token = true; used++; } return; } for (const f of want) if (used < max) { f.ai!.token = true; used++; }
   }
   /** Who a raider goes for: whoever is nearest and still standing. */
-  private target(f: Fighter) { const p = this.player; if (f.kind === 'student') return p; if (f.ai!.prey) { const o = this.byId(f.ai!.prey); if (o && !o.down && Math.hypot(p.x - f.x, p.z - f.z) > 2.6) { f.ai!.mark = o.id; return o; } } let full = false; if (this.crowd && f.ai!.mark !== p.id) { let n = 0; for (const o of this.fighters) if (o.team === 1 && o.st !== 'dead' && o.ai!.mark === p.id) n++; full = n >= this.crowd; } let best = p, bd = p.st === 'dead' || full ? (full ? 60 : 1e9) : Math.hypot(p.x - f.x, p.z - f.z) - (f.ai!.mark === p.id ? 1.2 : 0); for (const o of this.fighters) if (o.team === 3 && !o.down && o.st !== 'dead') { const d = Math.hypot(o.x - f.x, o.z - f.z) - (f.ai!.mark === o.id ? 1.2 : 0); if (d < bd) { bd = d; best = o; } } f.ai!.mark = best.id; return best; }
+  private target(f: Fighter) { const p = this.player; if (f.kind === 'student') return p; if (f.ai!.prey) { const o = this.byId(f.ai!.prey); if (o && !o.down && Math.hypot(p.x - f.x, p.z - f.z) > 2.6) { f.ai!.mark = o.id; return o; } } let full = false; if (this.crowd && f.ai!.mark !== p.id) { let n = 0; for (const o of this.fighters) if (o.team === 1 && o.st !== 'dead' && o.ai!.mark === p.id) n++; full = n >= this.crowd; } let best = p, bd = p.st === 'dead' || full ? (full ? 60 : 1e9) : Math.hypot(p.x - f.x, p.z - f.z) - (f.ai!.mark === p.id ? 1.2 : 0); for (const o of this.fighters) if (o.team === 3 && !o.down && o.st !== 'dead' && o.kind !== 'agni') { const d = Math.hypot(o.x - f.x, o.z - f.z) - (f.ai!.mark === o.id ? 1.2 : 0); if (d < bd) { bd = d; best = o; } } f.ai!.mark = best.id; return best; }
   /** Villagers: hold a place, and close with any raider who comes near it. */
   private allyTick(f: Fighter) {
     const ai = f.ai!, def = ai.def, slow = (k = 0.85) => { f.vx *= k; f.vz *= k; }; ai.cool -= DT; ai.pathT -= DT; if (f.st === 'stagger' || f.st === 'recover' || f.st === 'strike') { slow(f.st === 'stagger' ? 0.85 : 0.9); return; }
@@ -194,7 +201,7 @@ export class Sim {
     const guard = !!def.guard, wantBlock = guard && f.guard > 0 && d < 9; if (wantBlock && f.st === 'move') this.set(f, 'block'); if (!wantBlock && f.st === 'block') this.set(f, 'move');
     if (ai.token) {
       const a = def.attacks[guard ? (d < 1.9 ? 1 : 0) : 0], go = a.reach + a.lunge * 0.32;
-      if (d < go && Math.abs(wrap(to - f.face)) < 0.45 && clear(f.x, f.z, p.x, p.z)) this.start(f, def.attacks.length > 2 ? def.attacks[this.rng.next() < 0.45 ? 0 : f.hp < f.max * 0.6 && this.rng.next() < 0.5 ? 2 : 1] : (f.kind === 'bandit' || f.kind === 'chapal') && this.rng.next() < 0.35 ? def.attacks[1] : a);
+      if (d < go && Math.abs(wrap(to - f.face)) < 0.45 && clear(f.x, f.z, p.x, p.z)) this.start(f, def.attacks.length > 2 ? def.attacks[this.rng.next() < 0.45 ? 0 : f.hp < f.max * 0.6 && this.rng.next() < 0.5 ? 2 : 1] : (f.kind === 'bandit' || f.kind === 'chapal' || f.kind === 'naqab' || f.kind === 'abhis') && this.rng.next() < 0.35 ? def.attacks[1] ?? a : a);
       else if (d < 1.2) { slow(); f.face = turn(f.face, to, def.turn * DT); } else this.walk(f, p.x, p.z, def.speed, to);
     } else if (d > def.near + 2.2) this.walk(f, p.x, p.z, def.speed, d < 9 ? to : undefined);
     else { const out = d < def.near - 0.6 ? 1.1 : d > def.near + 0.8 ? -0.6 : 0; this.steer(f, to + (1.57 + out * 0.8) * ai.dir, def.speed * 0.46, to); }
@@ -226,10 +233,10 @@ export class Sim {
     if (f.st === 'strike') {
       const a = f.atk!, v = a.lunge / Math.max(a.active, 0.1) * 0.62; f.vx = Math.sin(f.face) * v; f.vz = Math.cos(f.face) * v; 
       const near = this.fighters.some((o) => o !== f && o.st !== 'dead' && o.team !== f.team && !(f.team % 3 === 0 && o.team % 3 === 0) && Math.hypot(o.x - f.x, o.z - f.z) < o.radius + f.radius + 0.35 && Math.abs(wrap(Math.atan2(o.x - f.x, o.z - f.z) - f.face)) < 1); if (near) f.vx = f.vz = 0;
-      this.sweep(f, a); if (f.t >= f.dur && f.st === 'strike') { if (a.arc >= 360) this.events.push({ k: 'slam', f: f.id, x: f.x + Math.sin(f.face) * 0.9, z: f.z + Math.cos(f.face) * 0.9, r: a.reach }); if (f.ai) this.done(f, a); else this.set(f, 'recover', a.rec); }
+      this.sweep(f, a); if (f.t >= f.dur && f.st === 'strike') { if (a.arc >= 360) this.events.push({ k: 'slam', f: f.id, x: f.x + Math.sin(f.face) * 0.9, z: f.z + Math.cos(f.face) * 0.9, r: a.reach }); if (f.ai) this.done(f, a); else this.set(f, 'recover', a.rec); if (f.kind === 'danav' && !f.hit.has(this.player.id)) { this.stagger(f, 3.3); f.ai!.stuck = true; this.events.push({ k: 'stuck', f: f.id, x: f.x, z: f.z }); } }
     }
     if (f.st === 'recover' && f.t >= f.dur) this.set(f, 'move');
-    if (f.st === 'stagger' && f.t >= f.dur) { this.set(f, 'move'); if (f.down) { f.down = false; f.hp = Math.round(f.max * 0.45); this.events.push({ k: 'up', f: f.id, x: f.x, z: f.z }); } if (f.ai?.def.guard && f.guard <= 0) f.guard = f.ai.def.guard; }
+    if (f.st === 'stagger' && f.t >= f.dur) { this.set(f, 'move'); if (f.ai) f.ai.stuck = false; if (f.down) { f.down = false; f.hp = Math.round(f.max * 0.45); this.events.push({ k: 'up', f: f.id, x: f.x, z: f.z }); } if (f.ai?.def.guard && f.guard <= 0) f.guard = f.ai.def.guard; }
     if (f.team === 2) return;
     const decay = Math.exp(-DT * 9); f.x += (f.vx + f.kx) * DT; f.z += (f.vz + f.kz) * DT; f.kx *= decay; f.kz *= decay; resolve(f, f.radius);
   }
@@ -246,9 +253,11 @@ export class Sim {
     if (o.team === 2) { this.events.push({ k: 'hit', f: o.id, by: id, dmg: Math.round(dmg), heavy, x: mid.x, z: mid.z, dx: nx, dz: nz, back: false }); o.flash = 1; if (o.kind === 'dummy') { const w = this.player.weapon; if (w === 0) this.progress(heavy ? 2 : 1); if (w === 2) this.progress(4); if (w === 1 && heavy) this.progress(5); } else this.progress(6); if (!arrow) this.stop = heavy ? 0.07 : 0.035; return; }
     if (o.team === 0) dmg *= this.hurt * (1 - ARMOUR[this.gear.armour]) * (by?.ai ? 1 + 0.7 * (by.max / by.ai.def.hp - 1) : 1); else if (by?.team === 0 && !arrow) dmg *= TIER[this.gear.tier[this.player.weapon]];
     const front = Math.abs(wrap(Math.atan2(-nx, -nz) - o.face)) < 1.25;
+    if (o.kind === 'danav' && !(o.st === 'stagger' && !front)) { o.hp = Math.max(o.floor, 1, o.hp - dmg * 0.05); this.events.push({ k: 'block', f: o.id, by: id, ...mid }); this.stop = 0.04; if (by && !arrow) { by.kx -= nx * 4; by.kz -= nz * 4; } return; } // stone in front: only the back is soft, and only while his mace is stuck
+    if (this.ward && by?.team === 0 && !arrow && front && o.st !== 'stagger' && this.ward(o)) { if (by.atk?.id === 'kick') { this.events.push({ k: 'guardbreak', f: o.id, by: id, ...mid }); this.stagger(o, 1.2); this.stop = 0.07; return; } this.events.push({ k: 'ward', f: o.id, ...mid }, { k: 'block', f: o.id, by: id, ...mid }); this.stop = 0.05; by.kx -= nx * 5; by.kz -= nz * 5; if (o.ai) o.ai.cool = Math.min(o.ai.cool, 0.1); return; }
     if (o.st === 'block' && front && !(o.team === 0 && by?.atk?.red)) {
       if (o.team === 0) {
-        if (o.t < this.parry) { this.events.push({ k: 'parry', f: o.id, by: id, ...mid }); this.stats.parries++; o.stam = Math.min(100, o.stam + 22); o.t = 0; this.stop = 0.09; this.slow = 0.28; this.progress(7); if (by && !arrow) { this.stagger(by, 1.35); by.guard = Math.min(by.guard, 0); if (by.balMax) { by.balT = BREAK.wait; if ((by.bal -= BREAK.parry) <= 0) this.unbalance(by); } } return; } if (by?.balMax && !arrow) { by.balT = BREAK.wait; by.bal = Math.max(1, by.bal - BREAK.block); }
+        if (o.t < this.parry) { this.events.push({ k: 'parry', f: o.id, by: id, ...mid }); this.stats.parries++; o.stam = Math.min(100, o.stam + 22); o.t = 0; this.stop = 0.09; this.slow = 0.28; this.progress(7); if (this.arts && by && !arrow) { this.answer = 0.9; this.asked = by.id; } if (by && !arrow) { this.stagger(by, 1.35); by.guard = Math.min(by.guard, 0); if (by.balMax) { by.balT = BREAK.wait; if ((by.bal -= BREAK.parry) <= 0) this.unbalance(by); } } return; } if (by?.balMax && !arrow) { by.balT = BREAK.wait; by.bal = Math.max(1, by.bal - BREAK.block); }
         if (breaks) dmg *= 3; o.stam -= dmg * 1.35; o.regenT = PLAYER.regenDelay; o.kx += nx * knock * 0.6; o.kz += nz * knock * 0.6; this.progress(7);
         if (o.stam <= 0) { o.stam = 0; this.events.push({ k: 'guardbreak', f: o.id, by: id, ...mid }); this.stagger(o, 0.8); o.hp -= dmg * (breaks ? 0.2 : 0.4); } else { o.hp -= dmg * 0.12; this.events.push({ k: 'block', f: o.id, by: id, ...mid }); this.stop = 0.04; }
         if (o.hp <= 0) this.kill(o, nx, nz); return;
@@ -259,7 +268,7 @@ export class Sim {
       return;
     }
     if (o.team === 3 && (o.down || o.safe > 0)) return; const end = o.broke > 0 && by?.team === 0 && !arrow, back = o.team === 1 && o.ai !== null && !o.ai.alert, k = end ? BREAK.finish : back ? (arrow ? 1.3 : 1.75) : o.st === 'stagger' && o.team === 1 ? 1.3 : 1; dmg = Math.round(dmg * k);
-    if (o.kind !== 'student') o.hp -= dmg; o.flash = 1; o.kx += nx * knock; o.kz += nz * knock; if (o.team === 0) this.stats.hitsTaken++; o.poise -= poise; o.poiseT = 2.6; if (end) { o.broke = 0; o.bal = o.balMax; heavy = true; knock *= 1.8; this.events.push({ k: 'finish', f: o.id, x: o.x, z: o.z }); this.slow = Math.max(this.slow, 0.3); o.kx += nx * 4; o.kz += nz * 4; }
+    if (o.kind !== 'student') { o.hp -= dmg; if (o.floor && o.hp < o.floor) o.hp = o.floor; } o.flash = 1; o.kx += nx * knock; o.kz += nz * knock; if (o.team === 0) this.stats.hitsTaken++; o.poise -= poise; o.poiseT = 2.6; if (end) { o.broke = 0; o.bal = o.balMax; heavy = true; knock *= 1.8; this.events.push({ k: 'finish', f: o.id, x: o.x, z: o.z }); this.slow = Math.max(this.slow, 0.3); o.kx += nx * 4; o.kz += nz * 4; }
     this.events.push({ k: 'hit', f: o.id, by: id, dmg, heavy: heavy || back, ...mid, dx: nx, dz: nz, back }); if (by?.team !== 3 && o.team !== 3) this.stop = heavy ? 0.085 : o.team === 0 ? 0.06 : 0.045;
     if (o.ai && !o.ai.alert) this.alert(o);
     if (o.hp > 0 && o.balMax && !end && !o.broke && o.ai?.alert) { o.balT = BREAK.wait; o.bal -= poise * (by?.team === 3 ? 0.25 : arrow ? 0.7 : 1); if (o.bal <= 0) { this.unbalance(o); return; } }

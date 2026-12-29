@@ -59,8 +59,9 @@ export class Ranga extends Virat {
     else if (this.stage === 4) { const to: P2 = [0, 34.6]; this.guide(live, to); if (live && p.z < 36.6 && Math.abs(p.x) < 4) { this.stage = 5; this.cut(() => this.start('archery')); } }
   }
   /** Runs the wrestling and passes on what happened. */
-  private grapple(i: Input) {
-    const b = this.bout!, x = this.part === 'arena' ? N.pit[0] + b.off : b.off, z = this.part === 'arena' ? N.pit[1] : 0; b.step(i); for (const e of b.events.splice(0)) {
+  /** where the two wrestle */ get mat(): P2 { return this.part === 'arena' ? N.pit : [0, 0]; }
+  protected grapple(i: Input) {
+    const b = this.bout!, x = this.mat[0] + b.off, z = this.mat[1]; b.step(i); for (const e of b.events.splice(0)) {
       if (e === 'good') this.sound('push', x, z); if (e === 'ask') this.sound('tap', x, z); if (e === 'miss') { this.sound('ouch', x, z); this.cheer = Math.max(this.cheer, 0.25); } if (e === 'grab' || e === 'stood') this.sound('grab', x, z); if (e === 'grip') this.sound('swing', x, z); if (e === 'stood') this.pop(x - 0.6, z, 'stood'); if (e === 'caught') { this.sound('ouch', x, z); this.pop(x - 0.6, z, 'caught4', false); } if (e === 'loose') { this.sound('charge', x, z); this.cheer = Math.max(this.cheer, 0.6); } if (e === 'slipped') this.pop(x + 0.7, z, 'slipped', false); if (e === 'free') this.pop(x, z, b.by === 'him' ? 'gotfree' : 'hefree', b.by === 'him'); if (e === 'taught') this.sound('step_done'); if (e === 'count') this.sound('beat4', x, z);
       if (e === 'throw') this.sound('grunt', x, z); if (e === 'land') { const [fx, fz] = b.kind === 'shoulder' ? [-1.5, 0.3] : b.kind === 'hip' ? [0.35, 1] : [1.45, 0]; this.events.push({ k: 'stomp', x: x + (b.by === 'me' ? fx : -fx), z: z + fz }); this.sound('slam4', x, z); if (b.by === 'me') this.roar(0.8); else { this.cheer = 0.5; this.sound('gasp'); } }
       if (e === 'out' && !b.lesson) { if (b.by === 'me') { this.roar(1); if (b.my < b.need) this.events.push({ k: 'banner', a: 'b_throw1' }); } else { this.sound('gasp'); if (b.his < b.need) this.events.push({ k: 'banner', a: 'b_thrown1' }); } }
