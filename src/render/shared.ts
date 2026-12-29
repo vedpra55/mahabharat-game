@@ -21,26 +21,26 @@ vec3 airy(vec3 col,vec3 w){float d=length(w.xz-uPlayer.xz);float far=1.-exp(-max
  float roll=fbm(w.xz*.07+vec2(uTime*.05,-uTime*.03));float mist=uFog.y*smoothstep(3.2,-.4,w.y)*smoothstep(.28,.72,roll)*smoothstep(3.,13.,d)*.78;
  float grit=uFog.z*smoothstep(.35,.75,fbm(w.xz*.05+vec2(-uTime*.55,uTime*.12)))*.42*smoothstep(2.,14.,d);
  col=mix(col,uFogC,clamp(max(far,mist),0.,.9));return mix(col,uFogC*vec3(1.05,.86,.62),grit);}`;
-export interface Opts { wind?: number; fade?: boolean; rim?: number; double?: boolean; rough?: number; skin?: boolean; /** a part of the same light for walls in the shade */ lift?: number; /** people on benches: they sway, and jump when they cheer */ crowd?: boolean; terrain?: boolean; flash?: boolean; hide?: boolean; /** the fine roughness of clay, wood and stone; only for things that stand still */ grain?: number; /** takes a colour: only the near-white parts are dyed, trim keeps its own */ tint?: boolean }
+export interface Opts { wind?: number; fade?: boolean; rim?: number; double?: boolean; rough?: number; skin?: boolean; /** a part of the same light for walls in the shade */ lift?: number; /** people on benches: they sway, and jump when they cheer */ crowd?: boolean; terrain?: boolean; flash?: boolean; hide?: boolean; /** the fine roughness of clay, wood and stone; only for things that stand still */ grain?: number; /** takes a colour: only the near-white parts are dyed, trim keeps its own */ tint?: boolean; /** knows skin, hair and cloth from each other by the paint's alpha */ people?: boolean }
 export function material(o: Opts = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.rough ?? 0.86, metalness: 0, side: o.double ? THREE.DoubleSide : THREE.FrontSide });
   G.uGrain.value ??= grain(); const own = { uFlash: { value: new THREE.Color(0, 0, 0) }, uHide: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) } }; (m as any).own = own;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, G, own);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform float uTime,uWind,uCheer;${o.terrain ? 'attribute vec3 aMask;varying vec3 vMask;' : ''}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform float uTime,uWind,uCheer;${o.people ? 'varying vec3 vP;' : ''}${o.terrain ? 'attribute vec3 aMask;varying vec3 vMask;' : ''}`)
       .replace('#include <project_vertex>', /* glsl */ `
       #ifdef USE_INSTANCING
         mat4 wM=modelMatrix*instanceMatrix;
       #else
         mat4 wM=modelMatrix;
       #endif
-      ${o.terrain ? 'vMask=aMask;' : ''}
+      ${o.terrain ? 'vMask=aMask;' : ''}${o.people ? 'vP=position;' : ''}
       ${o.crowd ? `{float q=fract(sin(dot(vec2(wM[3].x,wM[3].z),vec2(12.98,78.23)))*43758.5);float k=clamp(uCheer*1.5-q*.7,0.,1.);transformed.y+=max(0.,sin(uTime*(8.+q*3.)+q*6.28))*.3*k;transformed.x+=sin(uTime*(1.1+q)+q*9.)*(.035+.05*k)*transformed.y;transformed.z+=sin(uTime*(.8+q*.6)+q*5.)*.03*transformed.y;}` : ''}
       ${o.wind ? `{vec3 b=vec3(wM[3].x,0.,wM[3].z);float k=max(0.,transformed.y-.25)*${o.wind.toFixed(3)};float g=sin(uTime*(1.1+uWind*1.6)+b.x*.25+b.z*.18)*.6+sin(uTime*2.7+b.x*.7+transformed.x*1.3)*.25+uWind*.55;transformed.x+=g*k*(.25+uWind);transformed.z+=sin(uTime*1.7+b.z*.4+transformed.z)*k*.3*(.25+uWind);
         transformed+=objectNormal*sin(uTime*5.+transformed.x*4.+transformed.y*3.)*.014*(.4+uWind*1.6);}` : ''}
       vW=(wM*vec4(transformed,1.)).xyz;
       #include <project_vertex>`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform vec3 uFlash,uTint;uniform float uHide;${o.terrain ? 'varying vec3 vMask;' : ''}${COMMON}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform vec3 uFlash,uTint;uniform float uHide;${o.people ? 'varying vec3 vP;' : ''}${o.terrain ? 'varying vec3 vMask;' : ''}${COMMON}`)
       .replace('#include <clipping_planes_fragment>', o.fade ? /* glsl */ `{vec3 a=uPlayer+vec3(0,1.,0),r=a-uCam;float t=clamp(dot(vW-uCam,r)/dot(r,r),0.,1.);float d=length(vW-(uCam+r*t));float cut=(1.-smoothstep(1.7,3.1,d))*step(t,.965)*uFade*step(.6,vW.y);
         vec2 p=mod(gl_FragCoord.xy,4.);float bay=fract((p.x*2.+p.y*3.)*.3125+floor(p.x*.5)*.125+floor(p.y*.5)*.1875);${o.hide ? 'if(uHide>bay)discard;' : ''}if(cut*.86>bay)discard;}` : '')
       .replace('#include <roughnessmap_fragment>', o.terrain ? TERRAIN : /* glsl */ `float roughnessFactor=roughness;
@@ -49,7 +49,7 @@ export function material(o: Opts = {}) {
         #else
           float mtl=0.,glw=0.,pane=0.;
         #endif
-        ${o.tint ? '{float hi=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),lo=min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));diffuseColor.rgb=mix(diffuseColor.rgb*uTint,diffuseColor.rgb,max(smoothstep(.30,.5,(hi-lo)/max(hi,.001)),1.-smoothstep(.02,.06,hi)));}' : ''}roughnessFactor=mix(roughnessFactor,.36,mtl);roughnessFactor=mix(roughnessFactor,.42,uWet*.7);diffuseColor.rgb*=1.-.22*uWet*(1.-mtl);${o.grain ? GRAIN(o.grain) : ''}`)
+        ${o.tint ? '{float hi=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),lo=min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));diffuseColor.rgb=mix(diffuseColor.rgb*uTint,diffuseColor.rgb,max(smoothstep(.30,.5,(hi-lo)/max(hi,.001)),1.-smoothstep(.02,.06,hi)));}' : ''}${o.people ? PEOPLE : ''}roughnessFactor=mix(roughnessFactor,.36,mtl);roughnessFactor=mix(roughnessFactor,.42,uWet*.7);diffuseColor.rgb*=1.-.22*uWet*(1.-mtl);${o.grain ? GRAIN(o.grain) : ''}`)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mtl*.55;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*mix(glw,14.*uNight,pane)*uGlow*2.6;')
       .replace('#include <normal_fragment_begin>', o.double ? '#include <normal_fragment_begin>\nnormal=normalize(vNormal);' : o.terrain ? '#include <normal_fragment_begin>\n{vec2 b=(gA.ba-.5)*2.+(gB.ba-.5)*1.4;vec3 q=vec3(b.x,0.,b.y)*(.5+.35*path)*(1.-pudd)*gK;normal=normalize(normal+(viewMatrix*vec4(q,0.)).xyz);}' : o.grain ? `#include <normal_fragment_begin>\n{vec3 q=gX>.5?vec3(0.,gA.a-.5,gA.b-.5):gY>.5?vec3(gA.b-.5,0.,gA.a-.5):vec3(gA.b-.5,gA.a-.5,0.);normal=normalize(normal+(viewMatrix*vec4(q,0.)).xyz*${(1.1 * o.grain).toFixed(2)}*gK);}` : '#include <normal_fragment_begin>') // leaves and blades are lit by their painted normals on both sides
@@ -61,12 +61,16 @@ export function material(o: Opts = {}) {
         ${o.wind ? 'float back=max(dot(-wv,uSunDir),0.);outgoingLight+=diffuseColor.rgb*uSun*pow(back,2.)*.35;' : ''}
         ${o.terrain ? 'outgoingLight+=mix(uHor,uSky,.35)*pudd*(.16+.8*fres);' : ''}
 ${o.lift ? `outgoingLight+=diffuseColor.rgb*(uHor*.5+uSky*.3)*${(o.lift * 0.35).toFixed(2)};` : ''}${o.skin ? 'outgoingLight+=diffuseColor.rgb*(uHor*.5+uSun*.12+uSky*.2+.04)*(.2+.8*max(dot(wn,wv),0.))*(1.-mtl*.5)*mix(.34,.75,uNight);' : ''} // a little light from the camera, so faces are never lost
-        outgoingLight+=uFlash;
+        ${o.people ? 'outgoingLight+=diffuseColor.rgb*sk*(vec3(1.,.36,.2)*uSun*smoothstep(-.45,.25,dot(wn,uSunDir))*(1.-smoothstep(.1,.6,dot(wn,uSunDir)))*.16);outgoingLight+=env*fres*(hr*.16+cl*.16)*mix(vec3(1.),diffuseColor.rgb*3.,cl);' : ''}outgoingLight+=uFlash;
         #include <opaque_fragment>`)
       .replace('#include <fog_fragment>', 'gl_FragColor.rgb=airy(gl_FragColor.rgb,vW);');
   };
   m.customProgramCacheKey = () => JSON.stringify(o); return m;
 }
+/** Skin is warm and a little shiny, hair has a sheen, cloth shows its threads when you stand close. */
+const PEOPLE = /* glsl */ `float pA=vColor.a,sk=1.-smoothstep(.008,.015,abs(pA-.97)),hr=1.-smoothstep(.008,.015,abs(pA-.94)),cl=smoothstep(.835,.845,pA)*(1.-smoothstep(.918,.925,pA));float pN=1.-smoothstep(2.5,9.,length(vW-cameraPosition)*.8);
+ {float t=sin(vP.y*1500.)*sin((vP.x+vP.z)*1500.);float s=vn(vP.xy*34.+vP.z*21.);diffuseColor.rgb*=1.+cl*(t*.06*pN+(s-.5)*.12)+hr*(vn(vec2((vP.x+vP.z*.7)*420.,vP.y*18.))-.5)*.55*pN;diffuseColor.rgb*=mix(vec3(1.),mix(vec3(1.03,.97,.95),vec3(.97,1.,1.01),s),sk);}
+ roughnessFactor=mix(roughnessFactor,.55,sk);roughnessFactor=mix(roughnessFactor,.62,hr);roughnessFactor=mix(roughnessFactor,.93,cl);`;
 const GRAIN = (k: number) => /* glsl */ `vec3 gN=abs(normalize(cross(dFdx(vW),dFdy(vW))));float gX=step(gN.y,gN.x)*step(gN.z,gN.x),gY=(1.-gX)*step(gN.z,gN.y),gK=1.-smoothstep(16.,46.,length(vW-cameraPosition)*.6);vec4 gA=texture2D(uGrain,(gX>.5?vW.zy:gY>.5?vW.xz:vW.xy)*.42);float gS=texture2D(uGrain,(gX>.5?vW.zy:gY>.5?vW.xz:vW.xy)*.071+.3).r;diffuseColor.rgb*=1.+((gA.r-.5)*.5+(gS-.5)*.55)*${k.toFixed(2)};`;
 const TERRAIN = /* glsl */ `
  float mtl=0.,glw=0.,pane=0.;vec4 gA=texture2D(uGrain,vW.xz*.31),gB=uFine>.5?texture2D(uGrain,(RT*vW.xz)*1.13+.4):gA;float gK=1.-smoothstep(18.,60.,length(vW-cameraPosition)*.6);float n1=fbm(vW.xz*.09),n2=fbm(vW.xz*.55+9.),n3=vn(RT*vW.xz*7.3)*.6+vn(RT*RT*vW.xz*15.1)*.4;

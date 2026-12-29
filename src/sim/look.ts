@@ -6,7 +6,7 @@ export const PIECES: Record<Piece, { slot: Slot; dye: boolean; col: number }> = 
 /** Pieces sold in the city, and what they cost. */ export const WARES: { p: Piece | 'saddle'; cost: number }[] = [{ p: 'saddle', cost: 60 }, { p: 'pagdi', cost: 30 }, { p: 'silk', cost: 40 }, { p: 'zari', cost: 40 }, { p: 'vest', cost: 35 }, { p: 'armlet', cost: 25 }, { p: 'juti', cost: 15 }];
 export const DYES = ['#f3e6c8', '#b9a37e', '#e8761e', '#b3261c', '#e5aa2b', '#3f7a3a', '#1f6f86', '#2c4488', '#6a2f7a', '#3a2c28'];
 export const SKINS = ['#d3a583', '#bd8a66', '#a5714e', '#86583b', '#67422c', '#4b3022'], HAIRS = ['#1a100c', '#38200f', '#6a4526', '#8c8378'];
-export const COUNT = { face: 3, skin: SKINS.length, hair: 5, hairc: HAIRS.length, beard: 4, tilak: 4 }; export type Trait = keyof typeof COUNT;
+export const COUNT = { face: 5, skin: SKINS.length, hair: 7, hairc: HAIRS.length, beard: 4, tilak: 4 }; export type Trait = keyof typeof COUNT;
 export interface Look { face: number; skin: number; hair: number; hairc: number; beard: number; tilak: number; own: Piece[]; wear: Record<Slot, Piece | ''>; dye: Partial<Record<Piece, number>> }
 export const fresh = (): Look => ({ face: 0, skin: 2, hair: 4, hairc: 0, beard: 0, tilak: 0, own: ['torn'], wear: { head: '', upper: '', armour: '', dhoti: 'torn', arms: '', feet: '' }, dye: {} });
 /** Adds a piece. Puts it on when asked. Returns false if it was owned already. */
