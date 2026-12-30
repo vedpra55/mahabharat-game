@@ -1,4 +1,4 @@
-# Makes the menu pictures. 1: node tools/menu/shapes.cjs DIR   2: put eight 1920x1080 pictures of the game in DIR (s_load, s_c1 .. s_c7 .png; the camera is view.pose on a page opened with ?test)   3: python3 tools/menu/carve.py DIR public/art
+# Makes the menu pictures. 1: node tools/menu/shapes.cjs DIR   2: put nine 1920x1080 pictures of the game in DIR (s_load, s_c1 .. s_c8 .png; the camera is view.pose on a page opened with ?test)   3: python3 tools/menu/carve.py DIR public/art
 import sys,numpy as np
 from PIL import Image
 from scipy.ndimage import distance_transform_edt as edt, gaussian_filter as gf, zoom, binary_fill_holes
@@ -47,7 +47,7 @@ c=np.array([50,11,18.])*(1+.10*(w-.5)+.045*no+.16*big)[...,None]; r=gf(m[...,0],
 c=c*(1-r)+np.array([92,28,26.])*(1+.25*(w-.5))[...,None]*r; c=c*(1-g*.75)+np.array([176,112,44.])*(1+.3*(w-.5))[...,None]*g*.75
 Image.fromarray(np.clip(c,0,255).astype('uint8')).save(A+'silk.webp',quality=82,method=6)
 # the pictures: warmer light, deeper dark, soft edges
-for n,o,q in (('s_load','load',80),('s_c1','c1',74),('s_c2','c2',74),('s_c3','c3',74),('s_c4','c4',74),('s_c5','c5',74),('s_c6','c6',74),('s_c7','c7',74)):
+for n,o,q in (('s_load','load',80),('s_c1','c1',74),('s_c2','c2',74),('s_c3','c3',74),('s_c4','c4',74),('s_c5','c5',74),('s_c6','c6',74),('s_c7','c7',74),('s_c8','c8',74)):
     c=np.asarray(Image.open(S+n+'.png').convert('RGB').resize((1600,900),Image.LANCZOS)).astype(float)/255; H,W=c.shape[:2]; Y,X=np.mgrid[0:H,0:W]
     glow=np.stack([gf(np.clip(c[...,i]-.62,0,1),28) for i in range(3)],-1); c=c+glow*1.1*np.array([1.1,.9,.6]); c=c+(c*c*(3-2*c)-c)*.36
     v=1-.42*np.clip(((X/W-.5)**2*1.5+(Y/H-.5)**2*2.1)*1.6,0,1); L=c.mean(-1,keepdims=True); c=L+(c-L)*1.02; c=c*v[...,None]; c=c+rng.normal(size=(H,W,1))*.008

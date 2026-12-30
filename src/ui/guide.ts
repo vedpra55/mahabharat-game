@@ -1,5 +1,5 @@
 import type { Key } from '../text';
-import type { Hastina } from '../sim/hastina';
+import type { Kuru } from '../sim/kuru';
 import { sweet } from '../sim/grip';
 import { hurdle } from '../sim/road';
 import { GANGA } from '../sim/hastinamap';
@@ -11,7 +11,7 @@ export interface Meter { /** `mid`: green in the middle, -1..1. `one`: red on th
 export type Code = 'W' | 'A' | 'S' | 'D' | 'Space' | 'L' | 'R' | 'E' | 'F' | 'Q' | 'C' | /** the letter R; plain R is the right mouse button */ 'KR' | 'Tab' | 'Shift' | 'T';
 export type Hint = [Code[], Key];
 const pullOf = (k: number, over: number) => (sweet(over) || (k >= 1 && over <= 0) ? 1 : k < 1 ? k * 0.8 : Math.max(0.12, 0.92 - (over - 0.45) * 0.4));
-export function meter(g: Hastina): Meter | null {
+export function meter(g: Kuru): Meter | null {
   const C = g.part === 'cart' && g.stage === 1 ? g.cart : null; if (C) { const a = Math.abs(C.tilt), slow = C.st === 'go' && C.ahead > 0.3 && C.v > 5.6, turn = C.st === 'go' && a > 0.5; return { kind: 'mid', v: C.tilt, k: turn ? (C.tilt < 0 ? 'leftT' : 'rightT') : slow ? 'bend' : C.mired ? 'mudT' : 'tilt', hot: turn || slow, bad: a > 0.62 }; }
   const H = g.hold; if (H && g.mount) return { kind: 'mid', v: H.tilt, k: 'tilt', v2: H.hands, k2: 'hands3', bad: Math.abs(H.tilt) > 0.72 };
   const M = g.mahout; if (M && g.stage === 4) return { kind: 'one', v: M.calm, k: M.shake && !M.shake.hit ? 'shakes3' : M.hook > 1 ? 'toolong3' : 'anger3', hot: (!!M.shake && !M.shake.hit) || M.hook > 1, v2: M.hands, k2: 'hands3', bad: M.calm < 0.2 };
@@ -27,7 +27,7 @@ export function meter(g: Hastina): Meter | null {
   if ((g.part === 'archery' && g.stage <= 2) || (g.part === 'work' && g.job === 'bet')) { const b = g.sim.bow; return { kind: 'one', v: b.on ? pullOf(b.k, b.over) : 0, k: b.on && b.k >= 1 ? (b.over > 0.85 ? 'shaky' : 'letgo') : 'pull', hot: b.on && b.k >= 1, bad: b.over > 1.5, wind: g.sim.gust }; }
   return null;
 }
-export function guideOf(g: Hastina): Hint[] {
+export function guideOf(g: Kuru): Hint[] {
   const turn: Hint = [['A', 'D'], 'h_turn'], walk: Hint = [['W', 'A', 'S', 'D'], 'h_walk']; if (g.wait) return [];
   if (g.cart && g.part === 'cart') return g.stage === 1 ? [turn, [['W'], 'h_fast'], [['S'], 'h_brake']] : [];
   if (g.hold && g.mount) return [[['A', 'D'], 'h_lean'], [['Space'], 'h_tight']];
@@ -44,17 +44,19 @@ export function guideOf(g: Hastina): Hint[] {
   if (g.job === 'bet') return [walk, [['L'], 'h_bow'], [['R'], 'h_lower']];
   if (g.act6 === 'lamps') return [[['A', 'D'], 'h_step'], [['L'], 'h_bow'], [['R'], 'h_lower']]; if (g.part === 'yard' && g.stage >= 1 && g.stage <= 4) return [[], [[['Tab'], 'h_lock']], [[['KR'], 'h_kick']], [[['L'], 'h_hit']], [[['R'], 'h_block'], [['L'], 'h_hit']]][g.stage] as Hint[];
   if (g.act7 === 'dice') return [[['E'], 'h_catch7']]; if (g.chapter === 7 && !g.armed) return g.part === 'gate7' || g.part === 'boats' ? [] : [walk, [['Shift'], 'h_run'], [['E'], 'h_use']];
+  if (g.chapter === 8) { if (g.conch8 || (g.eye && !g.near) || (g.part === 'walk8' && g.stage === 3)) return []; if (g.me8) { const L: Hint[] = [[['W', 'A', 'S', 'D'], g.me8.k === 2 ? 'h_drive8' : 'h_ride8'], [['Shift'], 'h_fast8']]; if (g.armed) L.push([['L'], g.sim.player.weapon === 3 ? 'h_bow' : 'h_hit']); if (g.arms.length > 1) L.push([['F'], 'h_swap']); if (g.near?.k === 'down8') L.push([['E'], 'h_off8']); return L; } if (g.armed && g.near?.k.startsWith('up8')) return [[['E'], 'h_on8'], [['L'], 'h_hit'], [['R'], 'h_block'], [['Space'], 'h_dodge'], [['F'], 'h_swap']]; }
   if (g.chapter >= 6 && g.armed && !g.sim.sheath) { const L: Hint[] = [[['L'], 'h_hit'], [['R'], 'h_block'], [['Space'], 'h_dodge'], [['KR'], 'h_kick'], [['Tab'], 'h_lock']]; if (g.arms.length === 2) L.push([['F'], 'h_swap']); if (g.orders) L.push([['T'], 'h_order']); if (g.near) L.push([['E'], 'h_use']); return L; }
   if (g.armed && !g.sim.sheath && (g.fights || g.duel || g.part === 'camp')) { const p = g.sim.player, L: Hint[] = p.weapon === 3 ? [walk, [['L'], 'h_bow'], [['Space'], 'h_dodge']] : [walk, [['L'], 'h_hit'], [['R'], 'h_block'], [['Space'], 'h_dodge']]; if (g.arms.length > 1) L.push([['F'], 'h_swap']); if (g.med) L.push([['Q'], 'med']); return L; }
   return [walk, [['E'], 'h_use']];
 }
 /** One short order at the moment a key is needed. `left`: how much of the time is gone. */
-export function order(g: Hastina): { k: Key; hot: boolean; left: number } | null {
+export function order(g: Kuru): { k: Key; hot: boolean; left: number } | null {
   const lv = g.level, R = g.stage === 2 || g.part !== 'thief' ? g.run : null, D = g.stage === 2 ? g.derby : null;
   if (R && !R.done && g.part !== 'over') { const v = Math.max(3, R.vd), c = R.c, o = c.low.find((q) => !q.hit && q.d > R.d && q.d - R.d < v * 0.95 && q.t >= 1.05 && Math.abs(q.u - R.u) < q.w), e = c.roofs.find(([, b], i) => i < c.roofs.length - 1 && b > R.d - 0.4 && b - R.d < v * 0.75 && !c.slides.some(([a]) => a === b)), dd = o ? o.d - R.d : 99, de = e ? e[1] - R.d : 99, m = Math.min(dd, de); if (R.y > 0 && !R.kicked && c.walls.some(([a, b]) => R.d > a - 0.6 && R.d < b)) return { k: 'p_wall6', hot: true, left: 0 }; const low = !!o && (o.k === 'cloth' || o.k === 'teer'); if (m < 90 && R.y <= 0.2 && R.st === 'run' && !(dd < de && low && R.slide > 0)) return { k: dd < de && low ? 'p_slide' : 'p_jump', hot: m < v * 0.42, left: 0 }; }
   const Q = g.part === 'ride' && g.stage === 1 && g.ride?.st === 'ride' ? g.ride : null, S = D && D.st === 'ride' ? D : Q; if (S) { const n = hurdle(S.c, S.d, S.u, S.v * 1.1), foe = D ? D.rivals.some((q) => q.st === 'warn') : Q!.riders.some((q) => q.st === 'along' || q.st === 'warn'); if (foe) return { k: D ? 'p_push' : 'p_hit', hot: true, left: 0 }; if (n !== null && S.y <= 0.2) return { k: 'p_jump', hot: n - S.d < S.v * 0.7, left: 0 }; }
   if (g.part === 'groom' && D && D.st === 'ride' && !D.dash && D.breath > 0.7 && D.d < 260 && D.d > 14) return { k: 'p_dash6', hot: false, left: 0 };
   if (g.chapter === 7 && !g.talk && g.failT < 0 && g.sim.mode !== 'lost') { const o = order7(g); if (o) return o; }
+  if (g.chapter === 8 && !g.talk && g.failT < 0 && g.sim.mode !== 'lost') { const o = order8(g); if (o) return o; }
   const s = g.sim, p = s.player; if (g.chapter >= 6 && g.armed && !s.sheath && !g.course && s.mode !== 'lost' && !g.talk) { if (s.answer > 0) return { k: 'p_answer6', hot: true, left: 0 }; if (g.part === 'yard') { const f = g.duel; if (g.stage === 1) return { k: 'p_lock6', hot: true, left: 0 }; if (g.stage === 2 && f && Math.hypot(f.x - p.x, f.z - p.z) < 2.6) return { k: 'p_kick6', hot: true, left: 0 }; if (g.stage === 4 && f?.st === 'wind' && f.t > f.dur - 0.34) return { k: 'p_block6', hot: true, left: 0 }; } if (g.giant?.ai?.stuck) return { k: 'p_back6', hot: true, left: 0 }; if (g.part === 'river' && g.stage === 1 && g.knows >= 0 && p.weapon === g.knows) return { k: 'p_swap6', hot: true, left: 0 }; if (g.part === 'gate7' && g.stage === 4 && p.weapon === g.knows) return { k: 'p_swap6', hot: true, left: 0 }; if (lv === 0 && s.foes().some((f) => f.st === 'wind' && f.t > f.dur - 0.32 && !f.atk?.red && Math.hypot(f.x - p.x, f.z - p.z) < 3)) return { k: 'p_block6', hot: true, left: 0 }; }
   const H = g.hold, c = H && H.st === 'on' ? H.kick : null; if (c && !c.hit) return { k: c.dir ? (c.dir > 0 ? 'p_left' : 'p_right') : 'p_tight', hot: true, left: 1 - c.t / H!.warn };
   const M = g.mahout; if (M && g.mount && M.st === 'wild') { if (M.shake && !M.shake.hit) return { k: 'p_tight', hot: true, left: Math.max(0, 1 - M.shake.t / 0.85) }; if (M.hook > 1) return { k: 'p_leth', hot: true, left: 0 }; if (M.goal && lv < 2) { const a = Math.atan2(M.goal.x - M.x, M.goal.z - M.z) - M.face, w = Math.atan2(Math.sin(a), Math.cos(a)); return { k: w > 0 ? 'p_turnr' : 'p_turnl', hot: Math.hypot(M.goal.x - M.x, M.goal.z - M.z) < 9, left: 0 }; } }
@@ -65,8 +67,14 @@ export function order(g: Hastina): { k: Key; hot: boolean; left: number } | null
   return null;
 }
 
+/** What to do on the field of the great war. */
+function order8(g: Kuru): { k: Key; hot: boolean; left: number } | null {
+  const p = g.sim.player, say = (k: Key, hot = true, left = 0) => ({ k, hot, left }), b = g.boss8; if (g.part === 'walk8' && g.stage === 3) return say('p_still8', false, 1 - Math.min(1, g.calm8 / 3.4)); if (!b || g.stage !== 40 || b.away) return null; const D = (o: { x: number; z: number }) => Math.hypot(o.x - p.x, o.z - p.z), q = g.storm8, u = g.burst8;
+  if (q && q.st !== 'open' && D(q) > q.r) return say('p_light8', true, q.st === 'gather' ? Math.min(1, q.t / 3) : 0); if (u && D(u) < u.r + 1.5) return say('p_red8', true, u.t / u.full); for (const l of g.lanes8) { if (l.t > l.full) continue; const dx = p.x - l.x, dz = p.z - l.z, fw = dx * Math.sin(l.f) + dz * Math.cos(l.f), sd = dx * Math.cos(l.f) - dz * Math.sin(l.f); if (fw > 0 && fw < l.len + 1 && Math.abs(sd) < l.w / 2 + 0.6) return say('p_line8', true, l.t / l.full); }
+  if (b.step === 1 && b.m) { if (b.st === 'aim' || (b.st === 'charge' && !b.hit && D(b.m) < 20)) return say('p_charge8'); if (b.st === 'turn' && D(b.m) < 16) return say('p_turn8'); } return b.step === 3 && q?.st === 'open' && q.t < 2 ? say('p_open8', true, q.t / 2) : null;
+}
 /** What to press in the enemy city. */
-function order7(g: Hastina): { k: Key; hot: boolean; left: number } | null {
+function order7(g: Kuru): { k: Key; hot: boolean; left: number } | null {
   const s = g.sim, p = s.player, say = (k: Key, hot = true, left = 0) => ({ k, hot, left });
   if (g.part === 'boats' && g.armed) { if (!g.onBoat) for (const f of g.fires7) if (f.st !== 'off' && (f.st === 'stuck' || f.t > f.full * 0.62) && Math.hypot(p.x - f.side * GANGA.w, p.z - (f.st === 'stuck' ? f.z : f.tz)) < 2.9 && Math.abs(f.x) < GANGA.rail + 1.7) return say('p_kickoff7'); const r = g.goal()?.r; if ((r === 'r_jump7' || (r === 'r_back7' && g.onBoat)) && !s.foes().some((f) => Math.hypot(f.x - p.x, f.z - p.z) < 2)) return say('p_jump7', r === 'r_jump7' ? Math.abs(p.x) > 1.1 : true); return null; }
   const d = g.dice7; if (d) return d.st === 'turn' && (g.level === 0 || (g.level === 1 && !d.caught)) ? say('p_turned7', true, Math.min(1, d.t / 1.4)) : null;
