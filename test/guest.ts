@@ -1,6 +1,7 @@
-import { Warrior } from './warrior'; import { EVE_AT, type Vivah } from '../src/sim/vivah'; import { SABHA } from '../src/sim/vivahmap'; import { idle, type Fighter, type Input } from '../src/sim/sim'; import { wrap } from '../src/sim/rng'; import { WAYS } from '../src/sim/bout';
+import { Warrior } from './warrior'; import { EVE_AT, type Vivah } from '../src/sim/vivah'; import { SABHA } from '../src/sim/vivahmap'; import { idle, type Fighter, type Input } from '../src/sim/sim'; import { wrap } from '../src/sim/rng'; import { Wrestler } from './wrestler';
 /** The test player for Part 2, Chapter 1. Same reaction time and care as before; the new moves are learnt, not known. */
 export class Guest extends Warrior {
+  private grip6: Wrestler | null = null;
   constructor(public b: Vivah, skill = 1, rnd = () => 0.5) { super(b, skill, rnd); }
   private wound: unknown = null; private luck = 0; private kickT = 0; private turnT = 0; private hot = 0;
   /** One man, or several. Blocks late, kicks a shield, turns to another weapon when he is known. */
@@ -16,7 +17,7 @@ export class Guest extends Warrior {
     const g = this.b, s = g.sim, p = s.player; if (g.chapter !== 6) return super.step(); const i = idle(); this.t++; if (g.wait === 'weapon') { if (this.spot('weapon', 1)) g.arm(this.plan % 2 ? 5 : 6); return i; } if (g.talk) { i.dodge = g.talk.t > 1.8; return i; } if (g.cutT >= 0 || !g.busy || g.failT >= 0) return i;
     if (g.derby) { this.race(i, g.derby); i.press = false; const r = g.derby, S = r.c.short!; if (this.skill > 0.6 && r.d > S[0] - 40 && r.d < S[1]) i.mx = Math.max(-1, Math.min(1, 5 - r.u)); this.hot = r.breath > 0.6 ? 1 : r.breath < 0.15 ? 0 : this.hot; i.run = !!this.hot && this.skill > 0.3; return i; }
     if (g.run) { this.roofs(i, g.run); const r = g.run, w = r.c.walls.find(([a, b]) => r.d > a - 0.4 && r.d < b); if (w && r.y > 0 && !r.kicked && r.d > w[0] + 1.4 + (1 - this.skill) * 1.2) i.dodge = true; return i; }
-    if (g.bout) { const b = g.bout; if (b.st === 'open') { if (this.spot('open' + b.my, 0.3)) i.press = this.t % 8 === 0; } else if (b.st === 'pin') { if (b.rise && this.spot(b.rise, 0.2)) i.mz = b.rise.w === 'up' ? -1 : 1; } else if (b.grab) { if (this.spot(b.grab, 0.3)) i.block = true; } else if (b.lean && this.spot(b.lean.w, 0.35)) [i.mx, i.mz] = WAYS[b.lean.w]; return i; }
+    if (g.bout) return (this.grip6 ??= new Wrestler(this.skill, this.rnd)).step(g.bout, i);
     if (g.act6 === 'lamps') { const q = g.pots.find((o) => o.gone <= 0); if (!q) return i; if (p.st !== 'draw') this.hot = (this.rnd() + this.rnd() - 1) * (0.3 + (1 - this.skill) * 1.2); const T = (p.z - q.z) / 38, at = (g as any).actT + T; i.ax = q.x0 + Math.sin(at * q.w * 1.5 + q.ph) * q.amp * 0.7 + this.hot; i.az = q.z; i.attack = !(p.st === 'draw' && p.draw >= 1 && s.bow.over > 0.06); i.press = i.attack && p.st === 'move' && this.t % 20 === 0; return i; }
     if (g.act6 === 'sweets') { if (g.near) { i.go = this.t % 8 === 0; return i; } if (g.looks) return i; this.walk(i, ...g.goal()!.at[0]); return i; }
     if (g.part === 'yard') {

@@ -1,12 +1,13 @@
-import { Contender } from './contender'; import type { Ranga } from '../src/sim/ranga'; import { idle, type Input } from '../src/sim/sim'; import { wrap } from '../src/sim/rng'; import { sweet } from '../src/sim/grip'; import { WAYS } from '../src/sim/bout';
+import { Contender } from './contender'; import type { Ranga } from '../src/sim/ranga'; import { idle, type Input } from '../src/sim/sim'; import { wrap } from '../src/sim/rng'; import { sweet } from '../src/sim/grip'; import { Wrestler } from './wrestler';
 /** The test player for Chapter 4. Same reaction time and care as before. */
 export class Champion extends Contender {
+  private grip4: Wrestler | null = null;
   constructor(public a: Ranga, skill = 1, rnd = () => 0.5) { super(a, skill, rnd); }
   private since = 0; private was: unknown = null; private blank = false; private err = 0; private pick4 = 0; private roll = 0; private steer = 0;
   private ready(what: unknown, base: number) { if (what !== this.was) { this.was = what; this.since = 0; this.blank = this.rnd() > 0.88 + this.skill * 0.11; } return (this.since += 1 / 60) > base + (1 - this.skill) * 0.55 && !this.blank; }
   step(): Input {
     const g = this.a, s = g.sim, p = s.player; if (g.chapter !== 4) return super.step(); const i = idle(); this.t++; if (g.talk) { i.dodge = g.talk.t > 1.8; return i; } if (g.cutT >= 0 || !g.busy || g.failT >= 0) return i;
-    if (g.bout) { const b = g.bout; if (b.st === 'open') { if (this.ready('open' + b.my, 0.3)) i.press = this.t % 8 === 0; } else if (b.st === 'pin') { if (b.rise && this.ready(b.rise, 0.2)) i.mz = b.rise.w === 'up' ? -1 : 1; } else if (b.grab) { if (this.ready(b.grab, 0.3)) i.block = true; } else if (b.lean && this.ready(b.lean.w, 0.35)) [i.mx, i.mz] = WAYS[b.lean.w]; return i; }
+    if (g.bout) return (this.grip4 ??= new Wrestler(this.skill, this.rnd)).step(g.bout, i);
     if (g.part === 'archery') { const b = g.boards[g.marks.length]; if (!b || b.st !== 'up') return i; if (p.st !== 'draw') this.err = (this.rnd() + this.rnd() - 1) * (0.45 + (1 - this.skill) * 1.7); const T = (p.z - b.z) / 40, x = b.x0 + Math.sin(b.ph + b.w * T) * b.amp + this.err - 0.5 * s.gust * T * T * this.skill; i.ax = x; i.az = b.z; i.attack = b.up > 0.9 && !(p.st === 'draw' && sweet(s.bow.over) && s.bow.over > 0.05 + (1 - this.skill) * 0.5 * this.rnd()) && !(s.bow.over > 0.6); i.press = i.attack && p.st === 'move' && this.t % 20 === 0; return i; }
     if (g.rath && !g.run) {
       const R = g.rath, L = R.targets(); if (this.t % 30 === 0) { this.err = (this.rnd() + this.rnd() - 1) * (0.05 + (1 - this.skill) * 0.22); this.pick4 = this.rnd(); } const w = L.filter((q) => q.g || R.phase).sort((a, b) => Math.hypot(a.x - R.x, a.z - R.z) - Math.hypot(b.x - R.x, b.z - R.z))[0]; if (w) { const a = Math.atan2(w.x - R.x, w.z - R.z) + this.err; i.ax = R.x + Math.sin(a) * 20; i.az = R.z + Math.cos(a) * 20; i.attack = !(R.pull.on && R.pull.k >= 1 && R.pull.over > 0.05 + (1 - this.skill) * 0.4); } i.mz = R.breath.v > 0.3 && R.gap > 9 ? -1 : 0; if (R.phase && Math.abs(R.gap) < 4 && !this.steer) i.mx = Math.sign(R.foe.u - R.u);

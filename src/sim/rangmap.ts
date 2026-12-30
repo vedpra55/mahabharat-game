@@ -43,7 +43,7 @@ export function ranga(): Zone {
   for (const s of [-1, 1]) { add('', s * 38, 52, 0, 1, { box: [1, 24] }); add('', s * 23.5, 30.5, 0, 1, { box: [14, 1.6] }); } add('', 0, 72.4, 0, 1, { box: [40, 1] });
   const lamps: P2[] = [...[2, 4, 6, 14, 16, 18].map((i) => at((i + 0.5) * PIECE, 16.4)), [-4.6, 17.4], [4.6, 17.4], [-3.9, 53.6], [3.9, 44.8], [-3.9, 36], [3.9, 36], [-14.4, 57.6], [13.6, 49.4]]; for (const [x, z] of lamps) add('torch', x, z, 0, 1, { r: 0.22, low: true });
   const avenue = (x: number, z: number) => Math.min(Math.abs(x) - 5, 0) + (z > 30 ? 0 : 9);
-  const h = (x: number, z: number) => 6 * smooth(70, 96, Math.max(Math.abs(x), Math.abs(z))) + 0.25 * Math.sin(x * 0.13) * Math.cos(z * 0.12) * smooth(33, 42, Math.hypot(x, z)) * smooth(4, 9, Math.abs(x));
+  const h = (x: number, z: number) => 6 * smooth(70, 96, Math.max(Math.abs(x), Math.abs(z))) + 0.25 * Math.sin(x * 0.13) * Math.cos(z * 0.12) * smooth(33, 42, Math.hypot(x, z)) * smooth(4, 9, Math.abs(x)) * smooth(7, 11, Math.hypot(x - N.pit[0], z - N.pit[1]));
   const mask = (x: number, z: number) => { const d = Math.hypot(x, z); if (d < 34) return 0.94; const q = Math.min(Math.abs(x) - 5, Math.hypot(x + 19.5, z - 50) - 8, Math.max(Math.abs(z - 51) - 3, Math.abs(x) - 26), Math.hypot(x - 17, z - 50) - 9, Math.hypot(x - 15.6, z - 60) - 5); void avenue; return z > 26 && Math.abs(x) < 38 ? clamp(0.95 - 0.8 * smooth(0, 4, q + Math.sin(x * 0.9) * Math.cos(z * 0.7)), 0.12, 0.95) : 1 - smooth(1, 6, d - 34); };
   return { id: 'ranga', props: P, nav: makeNav(P), h, mask, reeds: [], lamps, hearths: [N.altar], horses: [[23.4, 40.4, 2.4], [-23.4, 63.4, 0.6]], asleep: [], flags: [[-5.6, 65.6], [5.6, 65.6], [-5.6, 34.8], [5.6, 34.8], [-13.6, 41.4], [13.4, 55.6]], box: [-74, 74, -74, 74] };
 }
