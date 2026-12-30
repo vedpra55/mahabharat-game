@@ -11,19 +11,19 @@ export interface Fighter {
   hp: number; max: number; /** he cannot fall below this yet */ floor: number; stam: number; poise: number; poiseMax: number; poiseT: number; guard: number;
   st: State; t: number; dur: number; atk: Attack | null; hit: Set<number>; combo: number; comboT: number; weapon: number; safe: number; flash: number; gone: number;
   draw: number; /** balance left, out of `balMax` (0: he has no such bar), and seconds he still stands open */ bal: number; balMax: number; balT: number; broke: number; dodgeX: number; dodgeZ: number; regenT: number; staggerSafe: number;
-  ai: { alert: boolean; cool: number; dir: number; dirT: number; path: [number, number][]; pathT: number; gx: number; gz: number; token: boolean; def: Foe; leave: boolean; goal: [number, number]; there: boolean; rush: number; mark: number; still: boolean; /** the one he wants before all others */ prey?: number; /** stands and waits for his cue */ wait?: boolean; /** someone else decides where he walks, until he is alarmed */ led: boolean; /** his mace is stuck in the ground */ stuck?: boolean } | null; tag: string;
+  ai: { alert: boolean; cool: number; dir: number; dirT: number; path: [number, number][]; pathT: number; gx: number; gz: number; token: boolean; def: Foe; leave: boolean; goal: [number, number]; there: boolean; rush: number; mark: number; still: boolean; /** the one he wants before all others */ prey?: number; /** stands and waits for his cue */ wait?: boolean; /** someone else decides where he walks, until he is alarmed */ led: boolean; /** his mace is stuck in the ground */ stuck?: boolean; /** ordered to hold a place: x, z and how far he goes from it */ post?: [number, number, number] | null } | null; tag: string;
 }
 export interface Arrow { id: number; x: number; z: number; vx: number; vz: number; h: number; vh: number; left: number; dmg: number; team: number; from: number; power: number }
 /** Things lying on the ground that the player picks up by walking over them. */
 export interface Loot { id: number; kind: 'arrow' | 'coin'; n: number; x: number; z: number; t: number }
 export interface Wave { kind: FoeKind; at: number; x: number; z: number; goal: [number, number]; tag: string; tough?: number; rush?: number }
 export interface Fruit { id: number; x: number; z: number; t: number }
-export interface Input { mx: number; mz: number; ax: number; az: number; attack: boolean; press: boolean; block: boolean; dodge: boolean; weapon: number; go: boolean; skip: boolean; sheath: boolean; /** Space is held down */ tight?: boolean; /** Part 2: the foot, the eye on one man, running fast */ kick?: boolean; lock?: boolean; run?: boolean }
+export interface Input { mx: number; mz: number; ax: number; az: number; attack: boolean; press: boolean; block: boolean; dodge: boolean; weapon: number; go: boolean; skip: boolean; sheath: boolean; /** Space is held down */ tight?: boolean; /** Part 2: the foot, the eye on one man, running fast */ kick?: boolean; lock?: boolean; run?: boolean; /** Chapter 2 of Part 2: an order to the friends */ order?: boolean }
 export const idle = (): Input => ({ mx: 0, mz: 0, ax: 0, az: 5, attack: false, press: false, block: false, dodge: false, weapon: -1, go: false, skip: false, sheath: false });
 export type Ev =
   | { k: 'swing'; f: number; a: string } | { k: 'hit'; f: number; by: number; dmg: number; heavy: boolean; x: number; z: number; dx: number; dz: number; back: boolean } | { k: 'block' | 'parry' | 'guardbreak'; f: number; by: number; x: number; z: number }
   | { k: 'sheath'; on: boolean } | { k: 'yield' | 'down' | 'up'; f: number; x: number; z: number } | { k: 'evade' | 'dodge' | 'alert' | 'windup' | 'charged' | 'weapon' | 'tired' | 'draw' | 'loose' | 'spawn'; f: number } | { k: 'slam'; f: number; x: number; z: number; r: number } | { k: 'die'; f: number; x: number; z: number; dx: number; dz: number }
-  | { k: 'stick'; x: number; z: number; h: number; vx: number; vz: number; target: boolean } | { k: 'fruit' | 'heal'; x: number; z: number } | { k: 'bolt' } | { k: 'broken' | 'finish'; f: number; x: number; z: number } | { k: 'best' | 'lock' | 'chain' | 'answer'; f: number } | { k: 'stuck' | 'ward'; f: number; x: number; z: number } | { k: 'step'; i: number } | { k: 'raid'; i: number } | { k: 'cleared'; i: number } | { k: 'won' } | { k: 'lost' } | { k: 'loot'; what: 'arrow' | 'coin'; n: number; x: number; z: number } | { k: 'empty' };
+  | { k: 'stick'; x: number; z: number; h: number; vx: number; vz: number; target: boolean } | { k: 'fruit' | 'heal'; x: number; z: number } | { k: 'bolt' } | { k: 'broken' | 'finish'; f: number; x: number; z: number } | { k: 'best' | 'lock' | 'chain' | 'answer'; f: number } | { k: 'stuck' | 'ward'; f: number; x: number; z: number } | { k: 'behind'; f: number; x: number; z: number } | { k: 'step'; i: number } | { k: 'raid'; i: number } | { k: 'cleared'; i: number } | { k: 'won' } | { k: 'lost' } | { k: 'loot'; what: 'arrow' | 'coin'; n: number; x: number; z: number } | { k: 'empty' };
 export type Mode = 'title' | 'training' | 'ready' | 'raid' | 'rest' | 'won' | 'lost' | 'life';
 export const DT = 1 / 60;
 export const STEPS = 8;
@@ -34,7 +34,7 @@ const CANCEL = 0.45; // share of recovery after which moving or dodging may inte
 
 export class Sim {
   rng: Rng; env: Env; fighters: Fighter[] = []; arrows: Arrow[] = []; fruit: Fruit[] = []; events: Ev[] = [];
-  mode: Mode = 'title'; /** weapon put away */ sheath = false; /** how fast the player walks: less with someone on the shoulder */ pace = 1; /** a scene is playing: raiders wait */ hold = false; /** in a battle: how many raiders may go for the player at once, 0 for no limit */ crowd = 0; /** the player is crouched in cover */ cover = false; /** asked before a raider dies; true means they give up instead */ mercy: ((f: Fighter) => boolean) | null = null; /** story mode: gear, arrows, and fights that can start anywhere */ gear = { tier: [1, 1, 1, 1, 1, 1, 1], armour: 0 }; /** Part 2: kick, lock, fast run, chains and the quick answer */ arts = false; /** the man the eye is on */ lock = 0; /** running fast */ dash = false; private spent = false; /** seconds left for the quick answer, and who asked for it */ answer = 0; private asked = 0; big: Attack | null = null; /** has he learned this weapon? then he turns it away */ ward: ((f: Fighter) => boolean) | null = null; ammo = Infinity; loot: Loot[] = []; waves: Wave[] = []; tokens = 1; step_ = 0; got = 0; raid = 0; restT = 0; queue: { kind: 'bandit' | 'shield' | 'archer'; at: number; from: number }[] = []; time = 0; stop = 0; slow = 0; nextId = 1; /** share of enemy damage the player takes */ hurt = 1; /** seconds in which a new block turns a blow back */ parry = PLAYER.parry; /** foes take this much longer to strike */ tell = 1; /** wind from the side, pushes arrows */ gust = 0;
+  mode: Mode = 'title'; /** weapon put away */ sheath = false; /** how fast the player walks: less with someone on the shoulder */ pace = 1; /** a scene is playing: raiders wait */ hold = false; /** in a battle: how many raiders may go for the player at once, 0 for no limit */ crowd = 0; /** the player is crouched in cover */ cover = false; /** asked before a raider dies; true means they give up instead */ mercy: ((f: Fighter) => boolean) | null = null; /** story mode: gear, arrows, and fights that can start anywhere */ gear = { tier: [1, 1, 1, 1, 1, 1, 1], armour: 0 }; /** Part 2: kick, lock, fast run, chains and the quick answer */ arts = false; /** the man the eye is on */ lock = 0; /** running fast */ dash = false; private spent = false; /** seconds left for the quick answer, and who asked for it */ answer = 0; private asked = 0; big: Attack | null = null; /** father's move: a late jump goes round the enemy. `vaultT`: how early it still counts */ vault = false; vaultT = 0.36; private round: { f: number; a: number; d: number; s: number } | null = null; /** has he learned this weapon? then he turns it away */ ward: ((f: Fighter) => boolean) | null = null; ammo = Infinity; loot: Loot[] = []; waves: Wave[] = []; tokens = 1; step_ = 0; got = 0; raid = 0; restT = 0; queue: { kind: 'bandit' | 'shield' | 'archer'; at: number; from: number }[] = []; time = 0; stop = 0; slow = 0; nextId = 1; /** share of enemy damage the player takes */ hurt = 1; /** seconds in which a new block turns a blow back */ parry = PLAYER.parry; /** foes take this much longer to strike */ tell = 1; /** wind from the side, pushes arrows */ gust = 0;
   stats = { kills: 0, parries: 0, hitsTaken: 0, time: 0, falls: 0 }; buffer: { what: 'attack' | 'dodge' | 'kick' | ''; t: number } = { what: '', t: 0 };
   constructor(seed = 1) { this.rng = new Rng(seed); this.env = new Env(new Rng(seed + 999)); this.spawn('player', 0, 3.5, Math.PI); for (const [x, z] of DUMMIES) this.spawn('dummy', x, z, 0); for (const [x, z, r] of TARGETS) this.spawn('target', x, z, r); }
   get player() { return this.fighters[0]; }
@@ -55,7 +55,7 @@ export class Sim {
     this.queue = r.foes.map((kind, n) => ({ kind, from: r.from[n % r.from.length], at: 0.4 + n * 0.55 })); this.events.push({ k: 'raid', i });
   }
   /** Puts the player back on their feet somewhere, with no fight going on. */
-  rise(x: number, z: number, hp: number, face = 0) { this.calm(); Object.assign(this.player, { x, z, vx: 0, vz: 0, kx: 0, kz: 0, hp, stam: 100, st: 'move', t: 0, atk: null, gone: 0, safe: 1, face, draw: 0, flash: 0, poise: this.player.poiseMax }); this.arrows = []; this.slow = this.stop = 0; this.mode = 'life'; }
+  rise(x: number, z: number, hp: number, face = 0) { this.calm(); Object.assign(this.player, { x, z, vx: 0, vz: 0, kx: 0, kz: 0, hp, floor: 0, stam: 100, st: 'move', t: 0, atk: null, gone: 0, safe: 1, face, draw: 0, flash: 0, poise: this.player.poiseMax }); this.round = null; this.arrows = []; this.slow = this.stop = 0; this.mode = 'life'; }
   calm() { this.clearFoes(); this.waves = []; }
   retry() { const p = this.player; Object.assign(p, { x: 0, z: 3.5, vx: 0, vz: 0, kx: 0, kz: 0, hp: PLAYER.hp, stam: 100, st: 'move', t: 0, atk: null, gone: 0, safe: 1.5, face: Math.PI, poise: p.poiseMax }); this.arrows = []; this.fruit = []; this.startRaid(this.raid); }
   private clearFoes() { this.fighters = this.fighters.filter((f) => f.team !== 1); this.queue = []; }
@@ -103,7 +103,7 @@ export class Sim {
   }
   private playerTick(p: Fighter, i: Input) {
     this.remember(i); if (this.buffer.t > 0) this.buffer.t -= DT; else this.buffer.what = '';
-    if (p.st === 'dead') { p.vx = p.vz = 0; return; }
+    if (p.st === 'dead') { p.vx = p.vz = 0; return; } if (this.round) { this.circle(p); return; }
     const eye = this.eyeOn(p, i, Math.atan2(i.ax - p.x, i.az - p.z)), w = WEAPONS[p.weapon], aim = eye ? Math.atan2(eye.x - p.x, eye.z - p.z) : Math.atan2(i.ax - p.x, i.az - p.z), len = Math.hypot(i.mx, i.mz), mx = len > 0.01 ? i.mx / Math.max(1, len) : 0, mz = len > 0.01 ? i.mz / Math.max(1, len) : 0;
     if ((p.regenT -= DT) <= 0 && p.st !== 'draw') p.stam = Math.min(100, p.stam + PLAYER.regen * DT * (p.st === 'block' ? 0.4 : 1));
     if ((p.comboT -= DT) <= 0) p.combo = 0; this.answer = Math.max(0, this.answer - DT); this.dash = false;
@@ -112,7 +112,7 @@ export class Sim {
     if (this.sheath && (this.buffer.what === 'attack' || i.block || i.weapon >= 0) && p.st !== 'dodge' && p.st !== 'stagger') { this.sheath = false; this.events.push({ k: 'sheath', on: false }); }
     if (i.weapon >= 0 && i.weapon !== p.weapon && (free || late || p.st === 'draw')) { p.weapon = i.weapon; p.combo = 0; p.draw = 0; this.set(p, 'move'); this.events.push({ k: 'weapon', f: p.id }); return; }
     if (this.buffer.what === 'dodge' && (free || p.st === 'recover' || p.st === 'wind' || p.st === 'hold' || p.st === 'draw')) {
-      this.buffer.what = '';
+      this.buffer.what = ''; if (this.vault) { const o = this.striker(p); if (o) { const a = Math.atan2(p.x - o.x, p.z - o.z), off = wrap(Math.atan2(mx, mz) - a - Math.PI); this.round = { f: o.id, a, d: Math.hypot(p.x - o.x, p.z - o.z), s: len > 0.01 && off > 0.1 ? -1 : 1 }; p.draw = 0; p.atk = null; p.dodgeX = p.dodgeZ = 0; this.set(p, 'dodge', 0.3); p.safe = 0.5; this.slow = 0.3; this.events.push({ k: 'dodge', f: p.id }); return; } }
       if (p.stam < 6) this.events.push({ k: 'tired', f: p.id });
       else { this.spend(p, PLAYER.dodge.stam); const d = len > 0.01 ? Math.atan2(mx, mz) : p.face + Math.PI; p.dodgeX = Math.sin(d); p.dodgeZ = Math.cos(d); if (len > 0.01) p.face = d; p.draw = 0; p.safe = PLAYER.dodge.safe; this.set(p, 'dodge', PLAYER.dodge.t); this.events.push({ k: 'dodge', f: p.id }); return; }
     }
@@ -145,6 +145,10 @@ export class Sim {
     if (p.st === 'move' && this.mode === 'training' && this.step_ === 0) this.progress(0, Math.hypot(p.vx, p.vz) * DT);
   }
   private held = false;
+  /** Who is about to strike the player, late enough for father's move. */
+  striker(p: Fighter) { let b: Fighter | null = null, bd = 9; for (const f of this.fighters) { if (f.team !== 1 || !f.atk || f.kind === 'archer' || f.kind === 'wheel' || !((f.st === 'wind' && f.dur - f.t < this.vaultT) || (f.st === 'strike' && !f.hit.has(p.id)))) continue; const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < Math.min(bd, f.atk.reach + f.atk.lunge * 0.55 + 0.7) && Math.abs(wrap(Math.atan2(p.x - f.x, p.z - f.z) - f.face)) < 1.4) { bd = d; b = f; } } return b; }
+  /** Round him in three tenths of a second, and there is his back. */
+  private circle(p: Fighter) { const q = this.round!, o = this.byId(q.f); if (!o || o.st === 'dead' || p.st !== 'dodge') { this.round = null; return; } const k = Math.min(1, (p.t + DT) / p.dur), e = k * k * (3 - 2 * k), a = q.a + q.s * Math.PI * 0.94 * e, d = lerp(Math.max(q.d, 1.15), 1.35, e), x = o.x + Math.sin(a) * d, z = o.z + Math.cos(a) * d; p.vx = (x - p.x) / DT; p.vz = (z - p.z) / DT; p.x = x; p.z = z; p.safe = 0.35; p.face = Math.atan2(o.x - x, o.z - z); resolve(p, p.radius); p.vx = p.vz = 0; if (k >= 1) { this.round = null; if (this.buffer.what === 'dodge') this.buffer.what = ''; this.set(p, 'move'); this.stagger(o, o.kind === 'kaal' || o.kind === 'karna' ? 1.15 : 1.6); o.guard = Math.min(o.guard, 0); this.stats.parries++; this.events.push({ k: 'behind', f: o.id, x: o.x, z: o.z }); } }
   private spend(p: Fighter, n: number) { p.stam = Math.max(0, p.stam - n); p.regenT = PLAYER.regenDelay; }
   private release(p: Fighter) { const a = p.atk!; this.spend(p, a.stam); if (a.heavy) p.combo = 0; else if (a.id !== 'kick') p.combo++; p.comboT = 1.0; this.set(p, 'strike', a.active); this.events.push({ k: 'swing', f: p.id, a: a.id }); }
   /** Gentle aim help: turns a near miss into a hit without ever choosing a different target. */
@@ -165,7 +169,7 @@ export class Sim {
   /** Villagers: hold a place, and close with any raider who comes near it. */
   private allyTick(f: Fighter) {
     const ai = f.ai!, def = ai.def, slow = (k = 0.85) => { f.vx *= k; f.vz *= k; }; ai.cool -= DT; ai.pathT -= DT; if (f.st === 'stagger' || f.st === 'recover' || f.st === 'strike') { slow(f.st === 'stagger' ? 0.85 : 0.9); return; }
-    let e: Fighter | null = null, bd = this.crowd ? 40 : 26; for (const o of this.fighters) if (o.team === 1 && o.st !== 'dead' && o.kind !== 'student' && !o.ai!.wait && !o.ai!.leave && (o.ai!.alert || Math.hypot(o.x - f.x, o.z - f.z) < 13)) { const d = Math.hypot(o.x - f.x, o.z - f.z) - (ai.mark === o.id ? 1.5 : 0); if (d < bd) { bd = d; e = o; } } ai.mark = e?.id ?? 0; ai.alert = !!e;
+    let e: Fighter | null = null, bd = this.crowd ? 40 : 26; for (const o of this.fighters) if (o.team === 1 && o.st !== 'dead' && o.kind !== 'student' && !o.ai!.wait && !o.ai!.leave && (!ai.post || Math.hypot(o.x - ai.post[0], o.z - ai.post[1]) < ai.post[2]) && (o.ai!.alert || Math.hypot(o.x - f.x, o.z - f.z) < 13)) { const d = Math.hypot(o.x - f.x, o.z - f.z) - (ai.mark === o.id ? 1.5 : 0); if (d < bd) { bd = d; e = o; } } ai.mark = e?.id ?? 0; ai.alert = !!e;
     if (!e) { const [x, z] = ai.goal, d = Math.hypot(x - f.x, z - f.z); if (d > 1.6) this.walk(f, x, z, def.speed * 0.8); else slow(); if (f.st === 'wind') this.set(f, 'move'); return; }
     const dx = e.x - f.x, dz = e.z - f.z, d = Math.hypot(dx, dz), to = Math.atan2(dx, dz), a = def.attacks[0]; if (f.st === 'wind') { slow(); if (f.t < f.dur * 0.75) f.face = turn(f.face, to, def.turn * DT); if (def.bow && f.t >= f.dur) { this.shoot(f, f.face + this.rng.range(-0.03, 0.03), 0.7, a.dmg, 27, 27); this.done(f, a); return; } if (f.t >= f.dur) { this.set(f, 'strike', a.active); this.events.push({ k: 'swing', f: f.id, a: a.id }); } return; }
     if (!e.ai!.alert && d < 9) this.alert(e); if ((ai.dirT -= DT) <= 0) { ai.dirT = this.rng.range(1.2, 3); if (this.rng.next() < 0.5) ai.dir *= -1; }
@@ -206,6 +210,7 @@ export class Sim {
     } else if (d > def.near + 2.2) this.walk(f, p.x, p.z, def.speed, d < 9 ? to : undefined);
     else { const out = d < def.near - 0.6 ? 1.1 : d > def.near + 0.8 ? -0.6 : 0; this.steer(f, to + (1.57 + out * 0.8) * ai.dir, def.speed * 0.46, to); }
   }
+  /** Holds a man still for some seconds: blinded, or thrown off his feet. */ stun(f: Fighter, t: number) { this.stagger(f, t); }
   /** A quick step out of reach, for foes who know how. */
   hop(f: Fighter, dir: number) { if (f.st !== 'move' && f.st !== 'block') return false; f.dodgeX = Math.sin(dir); f.dodgeZ = Math.cos(dir); f.safe = 0.26; f.ai!.token = false; this.set(f, 'dodge', 0.4); this.events.push({ k: 'dodge', f: f.id }); return true; }
   private lead(f: Fighter, p: Fighter, to: number, d: number) { if (f.kind !== 'archer') return to; const t = (d / 21) * 0.75; return Math.atan2(p.x + p.vx * t - f.x, p.z + p.vz * t - f.z); }
@@ -259,7 +264,7 @@ export class Sim {
       if (o.team === 0) {
         if (o.t < this.parry) { this.events.push({ k: 'parry', f: o.id, by: id, ...mid }); this.stats.parries++; o.stam = Math.min(100, o.stam + 22); o.t = 0; this.stop = 0.09; this.slow = 0.28; this.progress(7); if (this.arts && by && !arrow) { this.answer = 0.9; this.asked = by.id; } if (by && !arrow) { this.stagger(by, 1.35); by.guard = Math.min(by.guard, 0); if (by.balMax) { by.balT = BREAK.wait; if ((by.bal -= BREAK.parry) <= 0) this.unbalance(by); } } return; } if (by?.balMax && !arrow) { by.balT = BREAK.wait; by.bal = Math.max(1, by.bal - BREAK.block); }
         if (breaks) dmg *= 3; o.stam -= dmg * 1.35; o.regenT = PLAYER.regenDelay; o.kx += nx * knock * 0.6; o.kz += nz * knock * 0.6; this.progress(7);
-        if (o.stam <= 0) { o.stam = 0; this.events.push({ k: 'guardbreak', f: o.id, by: id, ...mid }); this.stagger(o, 0.8); o.hp -= dmg * (breaks ? 0.2 : 0.4); } else { o.hp -= dmg * 0.12; this.events.push({ k: 'block', f: o.id, by: id, ...mid }); this.stop = 0.04; }
+        if (o.stam <= 0) { o.stam = 0; this.events.push({ k: 'guardbreak', f: o.id, by: id, ...mid }); this.stagger(o, 0.8); o.hp -= dmg * (breaks ? 0.2 : 0.4); } else { o.hp = Math.max(o.floor, o.hp - dmg * 0.12); this.events.push({ k: 'block', f: o.id, by: id, ...mid }); this.stop = 0.04; }
         if (o.hp <= 0) this.kill(o, nx, nz); return;
       }
       o.guard -= breaks ? 999 : poise * (arrow ? 0.55 : 0.62);
@@ -283,6 +288,7 @@ export class Sim {
   private kill(f: Fighter, dx: number, dz: number) {
     if (f.team === 3) { f.hp = 1; f.down = true; f.atk = null; this.set(f, 'stagger', 8); this.events.push({ k: 'down', f: f.id, x: f.x, z: f.z }); return; }
     if (f.team === 1 && this.mercy?.(f)) { f.hp = 1; f.st = 'dead'; f.gone = 99; f.atk = null; this.stats.kills++; this.slow = 0.9; this.events.push({ k: 'yield', f: f.id, x: f.x, z: f.z }); return; }
+    if (f.team === 0 && f.floor) { f.hp = f.floor; return; }
     f.hp = 0; f.atk = null; f.draw = 0; this.set(f, 'dead'); this.events.push({ k: 'die', f: f.id, x: f.x, z: f.z, dx, dz }); if (f.ai) f.ai.token = false;
     if (f.team === 1) { this.stats.kills++; if (this.rng.next() < (this.player.hp < 45 ? 0.55 : 0.28)) { const m = { x: f.x + this.rng.range(-0.6, 0.6), z: f.z + this.rng.range(-0.6, 0.6) }; resolve(m, 0.4); this.fruit.push({ id: this.nextId++, ...m, t: 0 }); this.events.push({ k: 'fruit', ...m }); } if (this.mode === 'life' && f.kind !== 'student') this.drop('coin', this.rng.pick([3, 4, 5, 6, 7]) + (f.kind === 'shield' ? 4 : 0), f.x, f.z); if (!this.queue.length && !this.waves.length && !this.foes().length) this.slow = 0.7; }
     else { this.mode = 'lost'; this.stats.falls++; this.slow = 0.9; this.events.push({ k: 'lost' }); }

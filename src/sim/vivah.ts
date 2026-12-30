@@ -27,7 +27,7 @@ const AREAS: { tell: Key; at: P2; dark: P2; spots: [number, number, number][]; b
 ];
 const NIGHT: Streets = { nodes: [[0, 45], [0, 34], [0, 28], [0, 17], [0, 6], [-9, -2], [9, -1], [-6, -13], [6, -13], [0, -26], [0, -35], [-13, -34], [13, -34], [-20, 2], [-30, 2], [16, 35.4], [17.6, 16], [18, -13]], edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [4, 6], [5, 7], [6, 8], [7, 8], [8, 9], [7, 9], [9, 10], [10, 11], [10, 12], [5, 13], [13, 14], [1, 15], [15, 16], [16, 17], [8, 17]],
   stand: [['vanik', 7.7, 39, -1.57, 'sell'], ['trader', 7.7, 24, -1.57, 'sell'], ['farmer', -7.7, 39, 1.57, 'sell'], ['potter', -7.7, 19, 1.57, 'sell'], ['vanik', 7.7, 14, -1.57, 'sell'], ['mother', 4.4, 20.6, 1.7, 'chat'], ['mother', 5.4, 19.6, -1.2, 'chat'], ['child', -3.6, 1, 0.6, 'play'], ['child', -2.6, 2, -2.6, 'play'], ['drummer', 3.4, 7.6, -2.4, 'drum'], ['mother', -3.4, 9.4, 1.4, 'cheer'], ['child', -4, 10.6, 1.6, 'cheer'], ['priest', -5.4, -36.6, 0.4, 'pray']] };
-const atk = (id: string, wind: number, active: number, rec: number, dmg: number, reach: number, arc: number, lunge: number, poise: number, knock: number, red = false): Attack => ({ id, wind, active, rec, dmg, reach, arc, lunge, stam: 0, poise, knock, red });
+export const atk = (id: string, wind: number, active: number, rec: number, dmg: number, reach: number, arc: number, lunge: number, poise: number, knock: number, red = false): Attack => ({ id, wind, active, rec, dmg, reach, arc, lunge, stam: 0, poise, knock, red });
 /** Kaalketu: he looks at you, he has learnt you, he is angry. */
 export const KAAL: Partial<Foe>[] = [
   { speed: 3.9, near: 3.7, cool: [1.2, 2], attacks: [atk('slash', 0.6, 0.13, 0.6, 14, 2.6, 120, 2.6, 16, 4), atk('double', 0.7, 0.13, 0.66, 18, 2.7, 150, 4.4, 26, 6)] },

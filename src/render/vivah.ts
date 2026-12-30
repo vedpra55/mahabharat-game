@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { COOK, EVE_AT, TRAY, type Vivah } from '../sim/vivah';
+import type { Hastina } from '../sim/hastina';
 import { GHAT6, SABHA } from '../sim/vivahmap';
 import { clamp, lerp, smooth } from '../sim/rng';
 import { flat, material } from './shared';
@@ -32,11 +33,11 @@ export class Wedding {
   /** The river: a sheet of water that knows how deep it is. */
   private water(h: (x: number, z: number) => number) { const g = new THREE.PlaneGeometry(156, 78, 104, 60).rotateX(-Math.PI / 2).translate(0, WATER, -18), q = g.attributes.position, d = new Float32Array(q.count); for (let i = 0; i < q.count; i++) d[i] = WATER - h(q.getX(i), q.getZ(i)); g.setAttribute('aD', new THREE.BufferAttribute(d, 1)); return brook(g); }
   /** How high the deck of the boat is. */ static deck = WATER + 0.28;
-  update(g: Vivah, dt: number, t: number, hero: At & { y: number }, seen: (o: any) => At, gy: (x: number, z: number) => number, fx: Fx, fire: (x: number, y: number, z: number, k: number) => void) {
+  update(g: Hastina, dt: number, t: number, hero: At & { y: number }, seen: (o: any) => At, gy: (x: number, z: number) => number, fx: Fx, fire: (x: number, y: number, z: number, k: number) => void) {
     { const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), U = new THREE.Vector3(0, 1, 0); this.stain = this.stain.filter((s) => (s.t += dt) < 26); this.stain.forEach((s, i) => { const k = s.s * smooth(0, 0.25, s.t) * (1 - smooth(20, 26, s.t)); this.stains.setMatrixAt(i, M.compose(P.set(s.x, gy(s.x, s.z) + 0.035 + i * 0.0004, s.z), Q.setFromAxisAngle(U, s.r), S.set(k, 1, k))); }); this.stains.count = g.course ? 0 : this.stain.length; this.stains.visible = this.stains.count > 0; this.stains.instanceMatrix.needsUpdate = true; }
     // the man you watch
     { const f = !g.course && g.sim.lock ? g.sim.byId(g.sim.lock) : null, U = (this.ring.material as THREE.ShaderMaterial).uniforms, on = !!f && f.st !== 'dead' && !g.talk; U.a.value += ((on ? 1 : 0) - U.a.value) * (1 - Math.exp(-dt * 12)); this.ring.visible = U.a.value > 0.02; const shut = on && !!g.sim.ward?.(f!); U.k.value += ((shut ? 1 : 0) - U.k.value) * (1 - Math.exp(-dt * 9)); if (on) { const q = seen(f), s = (f!.radius + 0.62) * (1.5 - 0.5 * Math.min(1, U.a.value)); this.ring.position.set(q.x, gy(q.x, q.z) + 0.06, q.z); this.ring.scale.set(s, 1, s); }
-      const b = g.boss6, V = (this.ward.material as THREE.ShaderMaterial).uniforms, up = !!b && b.st !== 'dead' && b.st !== 'stagger' && !!g.sim.ward?.(b); this.aura += ((up ? 1 : 0) - this.aura) * (1 - Math.exp(-dt * 6)); V.a.value = this.aura; this.ward.visible = this.aura > 0.02; if (b) { const q = seen(b); this.ward.position.set(q.x, gy(q.x, q.z), q.z); this.ward.scale.set(0.95, 1.7, 0.95); } }
+      const b = g.boss6 ?? g.boss7, V = (this.ward.material as THREE.ShaderMaterial).uniforms, up = !!b && b.st !== 'dead' && b.st !== 'stagger' && !!g.sim.ward?.(b); this.aura += ((up ? 1 : 0) - this.aura) * (1 - Math.exp(-dt * 6)); V.a.value = this.aura; this.ward.visible = this.aura > 0.02; if (b) { const q = seen(b); this.ward.position.set(q.x, gy(q.x, q.z), q.z); this.ward.scale.set(0.95, 1.7, 0.95); } }
     const id = g.chapter === 6 ? g.zone?.id ?? '' : '', p = g.part; this.hall.visible = id === 'sabha' && !g.course; this.street.visible = id === 'nagar' && !g.course; this.ghat.visible = id === 'ghat'; this.torch.visible = this.sun.visible = this.rath.g.visible = false;
     if (g.chapter !== 6) return;
     if (g.course) { const D = g.derby; if (p === 'groom' && D) { const c = g.course, q = seen(D), k = D.rivals[0], x = q.x + c.X(k.d) - c.X(D.d) + k.u - D.u, z = q.z - (k.d - D.d), a = Math.atan((c.X(k.d + 1) - c.X(k.d - 1)) / 2); this.spin += k.v * dt; this.rath.pose(x, gy(x, z) + k.y, z, Math.PI - a - k.vu * 0.05, this.spin, -k.vu * 0.02, k.v, t); if (k.v > 5 && Math.random() < dt * 40) fx.dust(x + (Math.random() - 0.5) * 2, z + 1.2, 1, 0.7, 0.9); } return; }

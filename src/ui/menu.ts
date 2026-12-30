@@ -1,8 +1,8 @@
 /** The look of the menus: the words and buttons for each screen, the loading screen and its sparks. */
-import { ALL, PARTS, PARTS2, PARTS3, PARTS4, PARTS5, PARTS6, type Part } from '../sim/agni';
+import { ALL, PARTS, PARTS2, PARTS3, PARTS4, PARTS5, PARTS6, PARTS7, type Part } from '../sim/agni';
 import { t, th, type Key } from '../text';
 const $ = (id: string) => document.getElementById(id)!;
-export const BOOKS = [PARTS, PARTS2, PARTS3, PARTS4, PARTS5, PARTS6] as readonly (readonly Part[])[];
+export const BOOKS = [PARTS, PARTS2, PARTS3, PARTS4, PARTS5, PARTS6, PARTS7] as readonly (readonly Part[])[];
 export const bookOf = (p?: string | null) => Math.max(0, BOOKS.findIndex((b) => (b as readonly string[]).includes(p ?? '')));
 const cx = (n: number, k: 'a' | 'b') => t(`c${n + 1}${k}` as Key), part = (p: string) => t(('p_' + p) as Key);
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1.5v11h-13V10zm2.4 0h5.2V8a2.6 2.6 0 0 0-5.2 0z"/></svg>';

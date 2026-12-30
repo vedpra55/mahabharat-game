@@ -114,6 +114,18 @@ export const CAST: Record<string, Person> = {
   pita: man(1.13, { w: 1.06, m: 1.06 }, '#86512f', 1, 0, 0, ['dhoti', 'leather', 'hood', 'mask_plain', 'bracer', 'sandal'], { hair: GREY, cloth: '#26222a', trim: '#3a3440', extra: '#4a4038', leath: '#2f241e' }),
   naqab: man(1.1, { w: 1.02, m: 1.03 }, '#7d4a2c', 3, 0, 0, ['dhoti_short', 'hood', 'mask_plain', 'bracer', 'sandal'], { cloth: '#1e1b24', trim: '#3a3440', extra: '#7a1018', leath: '#2f241e' }),
   gadadhar: man(1.52, { w: 1.38, m: 1.52, b: 1.0, h: 0.98 }, '#6b3a22', 9, 0, 0, ['dhoti_short', 'kavach', 'hood', 'mask_plain', 'bracer_metal', 'greaves', 'sandal'], { cloth: '#1e1b24', trim: '#7a1018', extra: '#7a1018', plate: '#34363f', leath: '#2f241e' }),
+  // Part 2, Chapter 2: Hastinapur
+  kuru: man(1.15, { w: 1.08, m: 1.08 }, '#8f5634', 10, 0, 2, ['dhoti_short', 'kavach', 'helm', 'bracer_metal', 'greaves', 'sandal'], { cloth: '#2c3f86', trim: '#e6e0d0', extra: '#e6e0d0', plate: '#8a93a0' }),
+  kurus: man(1.24, { w: 1.14, m: 1.14 }, '#9c5f39', 2, 0, 3, ['dhoti', 'kavach', ['cloak', { cloth: '#23336e', trim: '#d9a02a' }], 'helm', 'bracer_metal', 'greaves', 'shoe'], { cloth: '#23336e', trim: '#d9a02a', extra: '#d9a02a', plate: '#b8862e', leath: '#2a2026' }),
+  gadhar: man(1.36, { w: 1.28, m: 1.36, b: 0.9 }, '#6f3f26', 2, 3, 2, ['dhoti_short', ['cords', { extra: '#d9a02a' }], 'beads', 'bracer_metal', 'tilak1', 'sandal'], { cloth: '#2c3f86', trim: '#f0ad2c', extra: '#f0ad2c', plate: BRZ }),
+  mashal7: man(1.12, { w: 1.04, m: 1.04 }, '#7d4a2c', 3, 0, 0, ['dhoti_short', 'hood', 'mask_plain', 'bracer', 'sandal'], { cloth: '#2a1f22', trim: '#5a2a1c', extra: '#7a1018', leath: '#2f241e' }),
+  raja7: man(1.12, { w: 1.06, b: 0.7 }, '#b9804f', 6, 5, 4, ['dhoti_zari', ['shawl', { cloth: '#5a2a6a', trim: '#f0ad2c' }], 'jewels', 'raj', 'bracer_metal', 'shoe'], { hair: '#f2ede2', cloth: '#f3e6c8', trim: '#f0ad2c', extra: '#5a2a6a', plate: GOLD, leath: '#4a1f1c' }),
+  karna: man(1.27, { w: 1.16, m: 1.14 }, '#b98050', 1, 7, 1, ['dhoti_zari', ['kavach', { plate: '#ffb52a' }], ['cloak', { cloth: '#e2571a', trim: '#ffd467' }], 'jewels', ['mukut', {}], ['bracer_metal', { plate: '#ffb52a' }], ['greaves', { plate: '#ffb52a' }], 'shoe', 'tilak2'], { hair: '#1f130c', cloth: '#fff0cc', trim: '#ffb52a', extra: '#e2571a', plate: '#ffb52a', leath: '#8a2a1c' }),
+  duryodhan: man(1.3, { w: 1.24, m: 1.22, b: 0.3 }, '#94572f', 9, 2, 5, ['dhoti_zari', 'kavach', ['cloak', { cloth: '#5c0f2a', trim: '#f0ad2c' }], 'jewels', 'raj', 'bracer_metal', 'greaves', 'shoe', 'tilak1'], { hair: '#120c0a', cloth: '#7a1433', trim: '#f0ad2c', extra: '#f0ad2c', plate: '#c98a24', leath: '#2a1016' }),
+  vidura: man(1.12, { w: 0.98, m: 0.94 }, '#a56a42', 6, 8, 3, ['dhoti_long', ['shawl', { cloth: '#f7f1e2', trim: '#7a8a5a' }], 'beads', 'thread', 'tilak3', 'sandal'], { hair: '#e8e2d6', cloth: '#fffaf0', trim: '#7a8a5a', extra: '#c9b98a' }),
+  dharan: man(1.13, { w: 1.06, m: 1.06 }, '#86512f', 1, 2, 3, ['dhoti', ['upper', { cloth: '#a8713c', trim: '#5a3a20' }], 'cords', 'sandal'], { hair: GREY, cloth: '#c9b68a', trim: '#6b4a2a', extra: '#a8321f', leath: '#4a3020' }),
+  dharan0: man(1.14, { w: 1.06, m: 1.07 }, '#86512f', 1, 2, 2, ['dhoti', 'leather', ['band', { extra: '#a8321f' }], 'bracer', 'sandal', 'sun'], { hair: '#1c120d', cloth: '#6b4a38', trim: '#c9702a', extra: '#a8321f', leath: '#5a2f1a' }),
+  cheat: man(1.07, { w: 1.0, m: 0.96, b: 0.9 }, '#a86d44', 3, 0, 2, ['dhoti_long', ['shawl', { cloth: '#1f7a5c', trim: '#ffc23a' }], ['pagdi', { cloth: '#a8286a', trim: '#ffc23a' }], 'jewels', 'shoe'], { cloth: '#ffe9bd', trim: '#a8286a', extra: '#ffc23a' }),
 };
 /** The model a name stands for; anyone unknown is drawn as a bandit. */
 export const castOf = (k: string) => CAST[k] ?? CAST.bandit;
