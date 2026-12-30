@@ -3,6 +3,8 @@
     <string name="app_name">कुरुक्षेत्र</string>
     <string name="old_title">अपडेट चाहिए</string>
     <string name="old_text">इस फ़ोन का “Android System WebView” बहुत पुराना है। प्ले स्टोर से उसे अपडेट करो, फिर खेल दोबारा खोलो।</string>
+    <string name="gone_title">खेल खुल नहीं पाया</string>
+    <string name="gone_text">फ़ोन ने खेल को तीन बार बंद कर दिया। दूसरे ऐप बंद करो, प्ले स्टोर से “Android System WebView” अपडेट करो, फिर खेल दोबारा खोलो। तुम्हारा सेव किया खेल सुरक्षित है।</string>
     <string name="old_go">अपडेट करो</string>
     <string name="old_no">बंद करो</string>
 </resources>

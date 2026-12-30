@@ -3,6 +3,8 @@
     <string name="app_name">Kurukshetra</string>
     <string name="old_title">Update needed</string>
     <string name="old_text">This phone\'s “Android System WebView” is too old for the game. Update it in the Play Store, then open the game again.</string>
+    <string name="gone_title">The game could not open</string>
+    <string name="gone_text">The phone closed the game\'s picture three times. Close other apps, update “Android System WebView” in the Play Store, then open the game again. Your saved game is safe.</string>
     <string name="old_go">Update</string>
     <string name="old_no">Close</string>
 </resources>

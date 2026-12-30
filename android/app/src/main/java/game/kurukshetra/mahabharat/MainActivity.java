@@ -8,8 +8,10 @@ import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
@@ -30,9 +32,10 @@ import java.util.regex.Pattern;
 /** One full-screen page that holds the whole game. Everything is inside the app; nothing is fetched from the internet. */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net", START = "https://" + HOST + "/index.html?app";
-    /** the oldest browser part that can run the game */ private static final int OLDEST = 94;
+    /** the oldest browser part that can run the game */ private static final int OLDEST = 105;
     private WebView web;
     private boolean drawn;
+    /** when the picture last closed by itself, and how often in a short time */ private static long goneAt; private static int gone;
 
     @Override protected void onCreate(Bundle state) {
         SplashScreen splash = SplashScreen.installSplashScreen(this);
@@ -44,7 +47,7 @@ public class MainActivity extends Activity {
             getWindow().setAttributes(p);
         }
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        if (tooOld()) { drawn = true; askUpdate(); return; }
+        if (tooOld()) { drawn = true; say(R.string.old_title, R.string.old_text); return; }
         splash.setKeepOnScreenCondition(() -> !drawn);
         getWindow().getDecorView().postDelayed(() -> drawn = true, 6000);
         open();
@@ -77,7 +80,13 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest q) { return !HOST.equals(q.getUrl().getHost()); }
             @Override public void onPageCommitVisible(WebView v, String url) { drawn = true; }
             /** The phone ran out of memory and closed the picture: open the game again. It continues from its last save. */
-            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { if (v == web) { web = null; v.destroy(); recreate(); } return true; }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { 
+                if (v != web) return true;
+                long now = SystemClock.elapsedRealtime(); gone = now - goneAt < 90_000 ? gone + 1 : 1; goneAt = now;
+                web = null; if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v); v.destroy();
+                if (gone < 3) recreate(); else { gone = 0; drawn = true; say(R.string.gone_title, R.string.gone_text); }
+                return true;
+            }
         });
         setContentView(web);
         web.loadUrl(START);
@@ -90,8 +99,10 @@ public class MainActivity extends Activity {
         return m.find() && Integer.parseInt(m.group(1)) < OLDEST;
     }
 
-    private void askUpdate() {
-        new AlertDialog.Builder(this).setTitle(R.string.old_title).setMessage(R.string.old_text).setCancelable(false)
+    /** A short message with a way to update the phone's web part. */
+    private void say(int title, int text) {
+        if (isFinishing() || isDestroyed()) return;
+        new AlertDialog.Builder(this).setTitle(title).setMessage(text).setCancelable(false)
             .setPositiveButton(R.string.old_go, (d, w) -> {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.webview"))); }
                 catch (ActivityNotFoundException e) { /* no store on this phone */ }
