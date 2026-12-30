@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+
+// The signing key stays out of the repository: android/key.properties and android/release.keystore are ignored by git.
+def key = new Properties(), keyFile = rootProject.file('key.properties')
+if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
+
+android {
+    namespace 'game.kurukshetra.mahabharat'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'game.kurukshetra.mahabharat'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs { if (keyFile.exists()) release { storeFile rootProject.file(key.file); storePassword key.password; keyAlias key.alias; keyPassword key.password } }
+    buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'); if (keyFile.exists()) signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    dependenciesInfo { includeInApk false }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'androidx.core:core-splashscreen:1.0.1'
+}
+
+// The game itself: what `npm run build` puts in dist/.
+abstract class Game extends DefaultTask {
+    @InputDirectory abstract DirectoryProperty getFrom()
+    @OutputDirectory abstract DirectoryProperty getInto()
+    @Inject abstract FileSystemOperations getFs()
+    @TaskAction void run() { fs.sync { from(getFrom()) { exclude '**/*.woff' }; into(getInto()) } }
+}
+def game = tasks.register('game', Game) { from = rootProject.file('../dist') }
+androidComponents { onVariants(selector().all()) { it.sources.assets.addGeneratedSourceDirectory(game, { t -> t.into }) } }

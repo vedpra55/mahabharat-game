@@ -8,7 +8,7 @@ import { flat, material } from './shared';
 import { blades } from './land';
 /** The two maps of Chapter 2 drawn from the same list the rules use, plus the marks that only make sense there: signs, hoof prints, pools of light, what a guard sees, cages. */
 /** ground covered with stone slabs */ const PAVED = /hasti|rajpath|darbar|dyut/;
-const LEAFY = /mango|neem|palash|banyan|palm|bush|reed|ganna|kela/, TALL = /tent|mango|neem|palash|banyan|stakes|reed|chariot|cart|ghar|kot|dwar|ashva|khamb|frame|ganna|mahal|dwaja|gate|line|shamiana|singh|shastra|mancha|jhula|dhvaj|dundubhi|toota|^ot$|dhancha|bhitti|sthambh|mandap|jhar|mahadwar|prasad|bhavan|airavat|chattri|khamb7|kiwad/, UP = new THREE.Vector3(0, 1, 0);
+const LEAFY = /mango|neem|palash|banyan|palm|bush|reed|ganna|kela/, TALL = /tent|mango|neem|palash|banyan|stakes|reed|chariot|cart|ghar|kot|dwar|ashva|khamb|frame|ganna|mahal|dwaja|gate|line|shamiana|singh|shastra|mancha|jhula|dhvaj|dundubhi|toota|^ot$|dhancha|bhitti|sthambh|mandap|jhar|mahadwar|prasad|bhavan|airavat|chattri|khamb7|kiwad|stall|banner|rack|smithy|hut|house|toran|jhandi|dhwaj|kela|latkan|saree|stand|watch|naubat|kiln|raja/, UP = new THREE.Vector3(0, 1, 0);
 type Many = { leaf: number; im: THREE.InstancedMesh; m: Float32Array; c: Float32Array | null; at: number[][] };
 const INST = 'vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;';
 const SEG = 16, ROW = 4;

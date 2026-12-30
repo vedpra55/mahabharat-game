@@ -1,6 +1,6 @@
 /** The look of the menus: the words and buttons for each screen, the loading screen and its sparks. */
 import { ALL, PARTS, PARTS2, PARTS3, PARTS4, PARTS5, PARTS6, PARTS7, PARTS8, type Part } from '../sim/agni';
-import { t, th, type Key } from '../text';
+import { capHtml, t, th, type Key } from '../text';
 const $ = (id: string) => document.getElementById(id)!;
 export const BOOKS = [PARTS, PARTS2, PARTS3, PARTS4, PARTS5, PARTS6, PARTS7, PARTS8] as readonly (readonly Part[])[];
 export const bookOf = (p?: string | null) => Math.max(0, BOOKS.findIndex((b) => (b as readonly string[]).includes(p ?? '')));
@@ -20,7 +20,7 @@ export function pauseHtml(p: string, goal: { g: Key; r: Key } | null) {
 }
 // ---------- the loading screen ----------
 let tip = Math.floor(Math.random() * 100), tipT = 0, from = 0;
-const nextTip = () => { const L = t('tips').split('|'), e = $('loadTip'); e.classList.remove('in'); void e.offsetWidth; e.innerHTML = L[tip++ % L.length].replace(/\[(.*?)\]/g, '<kbd>$1</kbd>'); e.classList.add('in'); };
+const nextTip = () => { const L = t('tips').split('|'), e = $('loadTip'); e.classList.remove('in'); void e.offsetWidth; e.innerHTML = L[tip++ % L.length].replace(/\[(.*?)\]/g, (_, q) => capHtml(q)); e.classList.add('in'); };
 /** Shows the loading screen: the first one with the name of the game, or one chapter with its picture and part. */
 export function showLoad(p: Part | null) {
   const e = $('load'), n = p ? bookOf(p) : -1; e.className = p ? 'chapter' : 'first'; e.style.setProperty('--pic', p ? `var(--c${n + 1})` : 'var(--c0)'); $('loadA').textContent = p ? cx(n, 'a') : ''; $('loadB').textContent = p ? cx(n, 'b') : ''; $('loadC').textContent = p ? part(p) : ''; $('loadT').textContent = t('loading'); e.hidden = false; progress(0); nextTip(); clearInterval(tipT); tipT = window.setInterval(nextTip, 7000); from = performance.now(); sparks(true);

@@ -33,3 +33,13 @@ How the actions work: you win by watching and choosing the moment, never by pres
 - `sounds/` holds the recordings, all CC0 and by real people; see `sounds/CREDITS.md`. `tools/pack.mjs` packs them with the models.
 - `test/hero.ts` is a virtual player; `test/seeker.ts`, `test/contender.ts` and `test/champion.ts` are the ones for Chapters 2, 3 and 4. `test/agni.test.ts`, `test/khoj.test.ts`, `test/virat.test.ts` and `test/ranga.test.ts` use them to win, lose and retry every part. `test/warrior.ts` and `test/gohar.test.ts` do the same for Chapter 5.
 - The village life (`life.ts`, `people.ts`, `talk.ts`, `goods.ts`, `jobs.ts`) and the older story (`story.ts`, `scene.ts`, `chapters*.ts`) are kept with their tests. Village life will be used again in later chapters; neither is reachable in the game now.
+
+## Phone and Android app
+
+The same game runs with touch: left thumb walks, right thumb turns the camera, round buttons act. It switches by itself on a touch screen; `?touch` forces it.
+
+To make the app: `npm run build`, then `cd android && gradle assembleRelease` (or `bundleRelease` for the Play Store). It needs JDK 17 or newer and the Android SDK (platform 36).
+
+The signing key is not in this repository. Put `release.keystore` and `key.properties` (`file=`, `alias=`, `password=`) into `android/`. Every update must be signed with the same key, or phones refuse it. Raise `versionCode` in `android/app/build.gradle` for every new version.
+
+Icons, splash and store pictures come from the game's own art: `python3 tools/icon/make.py`.

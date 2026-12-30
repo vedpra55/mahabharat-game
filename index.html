@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Kurukshetra</title>
-<meta name="claude:search" content="A 3D action role-playing game set in the age of the Mahabharata. Raiders burn a poor young man's village and ride off with his little brother. Chapter 1: make your hero, race, fight with a stick, carry people out of burning houses, chase a horse on foot, and drive a cart of wounded people down a stony hill. Chapter 2: follow tracks through a wet forest, save a hunter girl, creep through the raiders' camp at night, free the prisoners, fight the camp chief, and ride out on horseback. Chapter 3: chase a thief over the roofs of a great city, earn your entry money, ride a wild horse, guard a stable at night, race five riders, and stop a mad elephant. Chapter 4: enter the king's great contest, shoot at the eye of a turning fish, wrestle a giant, win sword matches in front of the whole kingdom, and chase the raider's chariot through the night rain. Chapter 5: fight in the battle for the king's cows and bring your brother home. Clothes you can change and dye. Three difficulty levels. Simple English or Hindi in Devanagari. Keyboard and mouse. Saves in the browser.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="A 3D action role-playing game set in the age of the Mahabharata. Raiders burn a poor young man's village and ride off with his little brother. Chapter 1: make your hero, race, fight with a stick, carry people out of burning houses, chase a horse on foot, and drive a cart of wounded people down a stony hill. Chapter 2: follow tracks through a wet forest, save a hunter girl, creep through the raiders' camp at night, free the prisoners, fight the camp chief, and ride out on horseback. Chapter 3: chase a thief over the roofs of a great city, earn your entry money, ride a wild horse, guard a stable at night, race five riders, and stop a mad elephant. Chapter 4: enter the king's great contest, shoot at the eye of a turning fish, wrestle a giant, win sword matches in front of the whole kingdom, and chase the raider's chariot through the night rain. Chapter 5: fight in the battle for the king's cows and bring your brother home. Clothes you can change and dye. Three difficulty levels. Simple English or Hindi in Devanagari. Keyboard and mouse, or touch on a phone. Saves in the browser.">
+<link rel="icon" href="./art/icon.webp"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="stylesheet" href="./src/ui/style.css">
 <link rel="stylesheet" href="./src/ui/menu.css">
+<link rel="stylesheet" href="./src/ui/touch.css">
 </head>
 <body>
 <canvas id="view" aria-label="Game view"></canvas><canvas id="over" aria-hidden="true"></canvas>
@@ -30,10 +31,11 @@
 <div id="banner" aria-live="polite"><h2></h2><p></p></div>
 <aside id="ward" hidden aria-labelledby="wardT"><h2 id="wardT"></h2><div id="wardB"></div><footer id="wardF"></footer></aside>
 <p id="turn" hidden></p>
-<main id="title" class="off"><div><h1><img class="logo" id="gameT" src="./art/logo-en.webp" alt="Kurukshetra" width="1256" height="192"></h1><p class="sub" id="gameS"></p><nav id="menu" class="list"></nav><p id="touch" hidden></p></div><footer><div class="row lang" data-set="lang" id="langs"></div><p id="hints"></p></footer></main>
+<main id="title" class="off"><div><h1><img class="logo" id="gameT" src="./art/logo-en.webp" alt="Kurukshetra" width="1256" height="192"></h1><p class="sub" id="gameS"></p><nav id="menu" class="list"></nav></div><footer><div class="row lang" data-set="lang" id="langs"></div><p id="hints"></p></footer></main>
 <section id="card" hidden><small></small><h2></h2><h1></h1><img src="./art/rule.webp" alt="" width="800" height="96"><p></p><nav></nav></section>
-<div id="sheet" hidden><div class="panel" id="panel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sheetT"><h2 id="sheetT"></h2><div id="sheetB"></div></div></div>
+<div id="sheet" hidden><div class="panel" id="panel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sheetT"><h2 id="sheetT"></h2><button id="sheetX" data-do="back" tabindex="-1" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button><div id="sheetB"></div></div></div>
 <section id="load" class="first" aria-live="polite"><i class="pic"></i><i class="shade"></i><div class="who"><img class="logo" id="loadL" src="./art/logo-en.webp" alt="Kurukshetra" width="1256" height="192"><h2 id="loadA"></h2><h1 id="loadB"></h1><img class="rule" src="./art/rule.webp" alt="" width="800" height="96"><h3 id="loadC"></h3></div><footer><img class="wheel" src="./art/wheel.webp" alt="" width="540" height="540"><div><p class="tipline" id="loadTip"></p><p class="barline"><span id="loadT">Loading</span><i><u id="loadBar"></u></i><b id="loadN"></b></p></div></footer><p id="loadGo"></p></section>
+<div id="turnit" aria-hidden="true"><i></i><p></p></div>
 <canvas id="sparks" hidden aria-hidden="true"></canvas>
 <script type="module" src="./src/main.ts"></script>
 </body>

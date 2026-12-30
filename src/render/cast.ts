@@ -24,8 +24,8 @@ export function compose(p: Person, parts: Map<string, THREE.SkinnedMesh>): Body 
     const name = typeof q === 'string' ? q : q[0], src = parts.get(name); if (!src) throw new Error('missing part ' + name); const T: Tints = { ...BASE, ...p.tints, ...(typeof q === 'string' ? {} : q[1]) }, tint = CODE.map(([c, k]) => { lin.set(T[k]); return [c, lin.r, lin.g, lin.b]; });
     const g = src.geometry, a = g.attributes, ix = g.index!, n = a.position.count, to = src.skeleton.bones.map((o) => bones.indexOf(o.name)), at = new Int32Array(n).fill(-1), main = new Uint8Array(n), arms = new Float32Array(n);
     for (let i = 0; i < n; i++) { let best = -1; for (let k = 0; k < 4; k++) { const v = a.skinWeight.getComponent(i, k), j = to[a.skinIndex.getComponent(i, k)]; if (v > best) { best = v; main[i] = j; } if (arm[j]) arms[i] += v; } }
-    const skin = name.startsWith('body'), hairy = hat && name.startsWith('hair');
-    const gone = (i: number) => { const y = a.position.getY(i), z = a.position.getZ(i); if (skin) return arms[i] < 0.35 && hide.some(([lo, hi]) => y > lo && y < hi); return hairy && y > 1.725 + z * 0.5 - (z > 0.02 ? 0.02 : 0); };
+    const skin = name.startsWith('body'), hairy = hat && name.startsWith('hair'), /* its side plates cover the ears */ closed = names.includes('shira');
+    const gone = (i: number) => { const y = a.position.getY(i), z = a.position.getZ(i); if (skin) return arms[i] < 0.35 && hide.some(([lo, hi]) => y > lo && y < hi); return hairy && (y > 1.725 + z * 0.5 - (z > 0.02 ? 0.02 : 0) || (closed && z > -0.075)); };
     const put = (i: number) => {
       if (at[i] >= 0) return at[i]; const id = (at[i] = P.length / 3); let x = a.position.getX(i), y = a.position.getY(i), z = a.position.getZ(i), nx = a.normal.getX(i), nz = a.normal.getZ(i); const s = x < 0 ? -1 : 1, A = Math.min(1, arms[i]), rise = (lo: number, hi: number) => { const t = Math.min(1, Math.max(0, (y - lo) / (hi - lo))); return t * t * (3 - 2 * t); }, off = woman ? 0.032 : 0;
       const up = rise(1.5, 1.62); // the head keeps its own size

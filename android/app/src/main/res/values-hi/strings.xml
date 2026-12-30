@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">कुरुक्षेत्र</string>
+    <string name="old_title">अपडेट चाहिए</string>
+    <string name="old_text">इस फ़ोन का “Android System WebView” बहुत पुराना है। प्ले स्टोर से उसे अपडेट करो, फिर खेल दोबारा खोलो।</string>
+    <string name="old_go">अपडेट करो</string>
+    <string name="old_no">बंद करो</string>
+</resources>
