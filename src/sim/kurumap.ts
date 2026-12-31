@@ -1,7 +1,7 @@
 import { makeNav } from './nav';
 import { Rng, clamp, smooth } from './rng';
 import type { Prop } from './world';
-import type { Zone } from './zones';
+import type { Zone } from './zones'; import type { Pair } from './veer';
 /** The places of the great war: the field of Kurukshetra in the morning, the same field in the battle and in the evening, our camp at night, and the dice hall of Draupadi's memory. */
 type P2 = [number, number];
 const maker = (P: Prop[]) => ({ add: (m: string, x: number, z: number, ry = 0, s = 1, e: Partial<Prop> = {}) => P.push({ m, x, z, ry, s, ...e }), pile: (m: string, x: number, z: number, q: number, s = 1, ry = 0) => P.push({ m, x, z, ry, s, r: q * s, low: true }) });
@@ -13,7 +13,11 @@ export const KURU = {
   /** Arjun's chariot in the middle */ mid: [0, 0] as P2,
   /** what hangs in the still air while Krishna speaks */ still: [[-15, 7], [-20, -9], [0, -14], [19, -7], [14, 8]] as P2[],
 };
-export const RAN = { start: [0, 24] as P2, /** where the three captains stand with their flags */ captains: [[-46, -16], [4, -21], [50, -15]] as P2[], /** friends in a ring of enemies */ ring: [-80, -2] as P2, /** where Uttar meets Shalya */ uttar: [78, -10] as P2, R: 19, /** where Bhishma drives */ bhishma: [-6, 2] as P2, BR: 24, depot: [[-24, 40], [30, 41], [-70, 42], [74, 40]] as P2[] };
+export const RAN = { start: [0, 24] as P2, /** where the three captains stand with their flags */ captains: [[-46, -16], [4, -21], [50, -15]] as P2[], /** friends in a ring of enemies */ ring: [-80, -2] as P2, /** where Uttar meets Shalya */ uttar: [78, -10] as P2, R: 19, /** where Bhishma drives */ bhishma: [-6, 2] as P2, BR: 24, depot: [[-24, 40], [30, 41], [-70, 42], [74, 40]] as P2[],
+  /** the great pairs of the first day, as the old book names them, and where they fight: x, z, how wide */ pairs: {
+    morning: [['bheem', 'duryodhan', 24, -8, 6.5, 'gada'], ['satyaki', 'kritavarma', -20, -8, 6, 'asi'], ['arjun', 'bhishma', -20, -43, 12.5, 'rath'], ['dhrishta', 'drona', 30, -46, 12, 'rath'], ['yudhishthir', 'shalya', -74, -44, 12, 'rath']] as Pair[],
+    noon: [['bheem', 'duryodhan', 16, -14, 6.5, 'gada'], ['satyaki', 'kritavarma', -50, -8, 6, 'asi'], ['arjun', 'bhishma', -18, -24, 12.5, 'rath'], ['dhrishta', 'drona', 44, -34, 12, 'rath']] as Pair[],
+    evening: [['bheem', 'duryodhan', 34, -16, 6.5, 'gada'], ['arjun', 'drona', -48, -18, 12, 'rath'], ['satyaki', 'kritavarma', 16, -42, 6, 'asi']] as Pair[] } };
 function edge(P: Prop[], r: Rng) { // dry trees around the whole field: only to look at
   for (let i = 0; i < 620; i++) { const a = r.next() < 0.5, x = a ? r.range(-190, 190) : (r.next() < 0.5 ? -1 : 1) * r.range(FIELD + 1, 190), z = a ? (r.next() < 0.5 ? -1 : 1) * r.range(FIELD - 8, 175) : r.range(-170, 170); const big = r.next() < 0.7; if (P.some((q) => Math.hypot(q.x - x, q.z - z) < (big ? 5 : 2.4))) continue; P.push({ m: r.pick(big ? ['neem', 'palash', 'neem', 'palm0', 'banyan', 'mango0'] : ['bush0', 'bush1', 'rock0', 'rock1']), x, z, ry: r.range(0, 6.28), s: r.range(1, 1.7) }); }
 }
@@ -34,7 +38,7 @@ export function kuru(): Zone {
 export function ran(): Zone {
   const r = new Rng(807), P: Prop[] = [], A = maker(P), { add, pile } = A; camps(P, r, A, true); camps(P, r, A, false);
   // what the morning has left on the field
-  const free = (x: number, z: number, d: number) => !P.some((q) => q.m && Math.hypot(q.x - x, q.z - z) < d) && Math.hypot(x - RAN.uttar[0], z - RAN.uttar[1]) > RAN.R + 2 && Math.hypot(x - RAN.bhishma[0], z - RAN.bhishma[1]) > RAN.BR && Math.hypot(x - RAN.ring[0], z - RAN.ring[1]) > 11 && RAN.captains.every(([a, b]) => Math.hypot(x - a, z - b) > 11);
+  const free = (x: number, z: number, d: number) => !P.some((q) => q.m && Math.hypot(q.x - x, q.z - z) < d) && Math.hypot(x - RAN.uttar[0], z - RAN.uttar[1]) > RAN.R + 2 && Math.hypot(x - RAN.bhishma[0], z - RAN.bhishma[1]) > RAN.BR && Math.hypot(x - RAN.ring[0], z - RAN.ring[1]) > 11 && RAN.captains.every(([a, b]) => Math.hypot(x - a, z - b) > 11) && Object.values(RAN.pairs).every((L) => L.every((q) => Math.hypot(x - q[2], z - q[3]) > q[4] + 2));
   for (let i = 0, n = 0; i < 400 && n < 22; i++) { const x = r.range(-112, 112), z = r.range(-52, 46); if (!free(x, z, 13)) continue; add(n % 2 ? 'toota1' : 'toota0', x, z, r.range(0, 6.28), 1.05, { r: 1.5, low: true }); n++; }
   for (let i = 0; i < 520; i++) { const x = r.range(-122, 122), z = r.range(-60, 52); if (P.some((q) => q.m && Math.hypot(q.x - x, q.z - z) < 2.4)) continue; add(`bikhra${i % 4}`, x, z, r.range(0, 6.28), r.range(0.9, 1.25)); }
   for (const [x, z] of RAN.depot) { add('shamiana1', x + 5, z + 7, Math.PI, 0.9, { box: [2.6, 2.6] }); pile('jars', x + 1.4, z + 4.4, 0.7); pile('hay', x - 5, z + 6, 1.1); add('dhvaj0', x - 2.6, z + 3.4, 0, 1.1, { r: 0.2, low: true }); add('trough', x - 3.4, z + 1.4, 0.2, 1, { r: 0.9, low: true }); }

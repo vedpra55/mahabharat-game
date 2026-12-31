@@ -4,7 +4,7 @@ import { clamp, smooth, wrap } from '../sim/rng';
 import { material } from './shared';
 import type { Gesture } from '../sim/scene';
 import { ready, clinch, overhead, triumph, type Hold } from './holds'; import { gait, stride } from './gait';
-import { fresh, type Look } from '../sim/look'; import { castOf, compose, hero, type Person } from './cast';
+import { fresh, type Look } from '../sim/look'; import { castOf, coarse, compose, hero, type Person } from './cast';
 /** Procedural pose animation. Poses are joint angles in degrees [x, y, z]; the simulation's own timers drive them, so what you see is exactly when a blow lands. */
 export type Pose = Partial<Record<Bone, [number, number, number]>>;
 export const BONES = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'sash'] as const; type Bone = (typeof BONES)[number];
@@ -277,6 +277,8 @@ this.phase += dt * (sp < 0.1 ? 0 : (sp / stride(sp, this.group.scale.x)) * Math.
     v3.set(side === 'L' ? 1 : -1, -0.9, -0.25).applyQuaternion(this.group.quaternion); v3.addScaledVector(v2, -v3.dot(v2)).normalize(); const ca = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1), sa = Math.sqrt(1 - ca * ca); const elbow = v4.copy(v1).addScaledVector(v2, a * ca).addScaledVector(v3, a * sa); this.aim(A, v0.copy(elbow).sub(v1).normalize(), w); A.updateMatrixWorld(true); F.getWorldPosition(v1); v2.copy(v1).negate().add(to); this.aim(F, v2.normalize(), w); F.updateMatrixWorld(true); H.quaternion.slerp(ID, 0.6 * w); H.updateMatrixWorld(true);
   }
   private aim(b: THREE.Bone, dir: THREE.Vector3, w: number) { const p = b.parent!; p.getWorldQuaternion(q1); q2.copy(q1).invert(); const local = dir.clone().applyQuaternion(q2); q0.setFromUnitVectors(new THREE.Vector3(0, -1, 0), local); b.quaternion.slerp(q0, w); }
+  private fine: THREE.BufferGeometry | null = null; /** Few triangles for someone far away. */
+  far(on: boolean) { if (on === !!this.fine) return; if (on) { this.fine = this.mesh.geometry; this.mesh.geometry = coarse(this.fine); } else { this.mesh.geometry = this.fine!; this.fine = null; } }
   dispose() { this.string.geometry.dispose(); this.mat.dispose(); this.mesh.skeleton.dispose(); }
 }
 void m0;
