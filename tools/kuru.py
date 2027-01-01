@@ -111,6 +111,73 @@ def dhwaj(k): # the flag of a great chariot, on a tall pole behind the seat. 0 o
         m.join(q,off=(.02*s,top-h/2,-2.0),ry=s*PI/2)
     return m
 for k in range(6): reg(f'dhwaj{k}',dhwaj(k),ground=False,ao=.3,aodist=.3,rays=8); OWN.add(f'dhwaj{k}')
+# ---------- Chapter 2, "The Grandfather" ----------
+def hauda9(): # the tower of an enemy elephant with one archer: it slides off when the straps are cut. The same origin as the elephant's body
+    s=S8[1]; m=M(); m.box((0,3.02,-.15),(1.62,.12,1.9),'#5a3420',bev=.03)
+    for x,z,sx,sz in((0,.78,1.62,.07),(0,-1.08,1.62,.07),(.78,-.15,.07,1.9),(-.78,-.15,.07,1.9)): m.box((x,3.36,z),(sx,.6,sz),RED8,bev=.02,colf=lambda p:lin(BRZ8) if abs(p[1]-3.36)<.07 else lin(RED8)); m.box((x,3.68,z),(sx+.07,.08,sz+.07),BRZ8,METAL,bev=.02)
+    for x in(-.74,.74):
+        for z in(-1.04,.74): m.tube([(x,3.05,z),(x,4.95,z)],.045,6,BRZ8,METAL)
+        for z in(-.7,-.15,.4): m.ball((x*1.07,3.36,z),(.04,.17,.17),BRZ8,METAL,n=10,m=5)
+    m.loft([(0,4.86,-.15,1.12,1.24),(0,5.1,-.15,.8,.9),(0,5.55,-.15,.12,.14),(0,5.62,-.15,.03,.03)],12,RED8,colf=lambda p:lin(BRZ8) if p[1]<4.93 else lin(RED8 if (math.floor(math.atan2(p[0],p[2]+.15)*12/PI)%2) else DARK8)); m.ball((0,5.72,-.15),(.08,.16,.08),BRZ8,METAL,n=8,m=5)
+    for z in(-.72,.42): # the straps: this is what one cuts
+        m.tube([(-.8,3.05,z),(-1.02,2.4,z),(-1.1,1.9,z),(-.98,1.35,z),(-.5,.98,z),(0,.9,z),(.5,.98,z),(.98,1.35,z),(1.1,1.9,z),(1.02,2.4,z),(.8,3.05,z)],.055,5,'#e2b04a',colf=lambda p:lin('#7a4a1c') if math.floor(p[1]*7)%3==0 else lin('#e2b04a')); [m.ball((q*1.1,1.95,z),(.05,.12,.12),BRZ8,METAL,n=8,m=4) for q in(-1,1)]
+    body8(m,s,2,SK8[0],True,2.66,-.3,False); m.tube([(-.2,4.02,-.3),(-.38,3.95,0),(-.42,4.06,.32)],[.06,.05,.04],5,SK8[0]); m.tube([(.2,4.02,-.3),(.3,3.9,-.05),(-.05,4.06,.05)],[.06,.05,.04],5,SK8[0]); m.tube([(-.42,3.42,.2),(-.46,3.75,.4),(-.44,4.06,.42),(-.46,4.4,.4),(-.42,4.72,.2)],.022,5,'#4a2a18')
+    return m
+def zirah9(): # red cloth with gold borders, bronze plates and bells over the back of a war elephant
+    m=M(); vs=[];fs=[];n=41; Z=[-1.25+i*2.4/22 for i in range(23)]; rad=lambda z:1.19-.19*abs((z+.02)/1.25)**2.4
+    for z in Z:
+        for i in range(n): a=(i/(n-1)-.5)*3.9; r=rad(z); vs.append((math.sin(a)*r,1.98+math.cos(a)*r,z))
+    for j in range(len(Z)-1):
+        for i in range(n-1): a=j*n+i; fs+=[(a,a+1,a+n+1,a+n),(a+n,a+n+1,a+1,a)]
+    def col(p):
+        a=abs(math.atan2(p[0],p[1]-1.98)); z=p[2]
+        if a>1.84 or z<-1.17 or z>1.07: return lin('#ffc23a')
+        if a>1.68 or z<-1.05 or z>.95: return lin(DARK8)
+        if 1.5<a<=1.6 or -1.0<z<-.93 or .84<z<.91: return lin('#ffc23a')
+        return lin(RED8 if a<.5 else '#8a1016')
+    m.add(vs,fs,RED8,MATTE,colf=col)
+    for q in(-1,1):
+        for z in(-.62,-.05,.5): a=1.02; r=rad(z)+.02; x,y=math.sin(a)*r*q,1.98+math.cos(a)*r; m.ball((x,y,z),(.06,.2,.2),BRZ8,METAL,n=14,m=6); m.ball((x+.05*q,y+.02,z),(.05,.08,.08),'#ffc23a',METAL,n=9,m=5); [m.ball((x+.03*q*math.cos(b),y+math.cos(b)*.15,z+math.sin(b)*.15),(.03,.03,.03),'#ffc23a',METAL,n=6,m=4) for b in [k*PI/4 for k in range(8)]]
+        for i in range(9): z=-1.08+i*.26; r=rad(z); m.ball((q*math.sin(1.95)*r,1.98+math.cos(1.95)*r-.08,z),(.045,.085,.045),'#ffc23a',METAL,n=7,m=5)
+    return m
+def jhanda9(): # the flag of one of the ten brothers, stuck in the ground: blue, with a golden bird
+    m=M(); m.tube([(0,0,0),(0,4.5,0)],[.05,.032],7,'#7a3018'); kalash(m,(0,4.45,0),.45,METAL,'#ffc23a'); cl='#1f5fc4'; tr='#ffc23a'; n=8; vs=[];fs=[]
+    for j in range(n+1): z=-.03-j*.24; w=.09*math.sin(j*1.2)*min(1,j/3); a=4.3-j*.05; b=3.05+j*.07; vs+=[(w,a,z),(w*1.3,(a+b)/2,z-(0 if j<n else -.3)),(w,b,z)]
+    for j in range(n):
+        for i in range(2): q=j*3+i; fs+=[(q,q+3,q+4,q+1),(q+1,q+4,q+3,q)]
+    m.add(vs,fs,cl,MATTE,colf=lambda p:lin(tr) if p[1]>4.16+.2*p[2] or p[1]<3.19-.28*p[2] else lin(cl))
+    for q in(-1,1): m.ball((.03*q,3.7,-.75),(.03,.13,.2),tr,n=8,m=5); m.ball((.03*q,3.86,-.55),(.03,.08,.08),tr,n=7,m=4); [m.tube([(.03*q,3.72,-.75),(.035*q,3.95+.06*k,-.85-.1*k),(.03*q,3.98+.1*k,-1.05-.16*k)],[.04,.035,.01],4,tr) for k in range(3)]
+    return m
+def sun9(m,x,y,z,r,whole,col='#c8401c'): # a painted sun on a flat face that looks to +z. Aruna never finishes one ray
+    m.ball((x,y,z),(r*.44,r*.44,.02),col,n=16,m=4); m.ring((x,y,z),r*.56,.016,col,MATTE,n=20,m=3,sq=1) if False else None
+    for i in range(12):
+        a=i*PI/6; l=r if whole or i!=1 else r*.72; c=[(x+math.sin(a-.13)*r*.52,y+math.cos(a-.13)*r*.52,z+.012),(x+math.sin(a+.13)*r*.52,y+math.cos(a+.13)*r*.52,z+.012),(x+math.sin(a)*l,y+math.cos(a)*l,z+.012)]
+        if whole or i!=1: m.add(c,[(0,1,2),(2,1,0)],col)
+        else: # broken: a short stump, a gap, and a crooked tip
+            m.add([c[0],c[1],(x+math.sin(a+.05)*r*.66,y+math.cos(a+.05)*r*.66,z+.012),(x+math.sin(a-.09)*r*.7,y+math.cos(a-.09)*r*.7,z+.012)],[(0,1,2,3),(3,2,1,0)],col); b=a+.3; m.add([(x+math.sin(b-.06)*r*.8,y+math.cos(b-.06)*r*.8,z+.012),(x+math.sin(b+.09)*r*.78,y+math.cos(b+.09)*r*.78,z+.012),(x+math.sin(b+.1)*r*1.02,y+math.cos(b+.1)*r*1.02,z+.012)],[(0,1,2),(2,1,0)],col)
+def slab9(whole): # a standing stone with a white face and a painted sun
+    m=M(); m.box((0,1.05,0),(1.9,2.1,.34),'#8d8378',bev=.12,taper=.9); m.box((0,1.12,.16),(1.56,1.56,.06),'#f1e6cf',bev=.05); sun9(m,0,1.16,.2,.66,whole); [m.ball((x,.1,z),(r,r*.7,r),'#7d7468',n=7,m=5) for x,z,r in((-.95,.2,.26),(.9,.25,.2),(.6,-.2,.28),(-.4,.34,.13))]
+    for q in(-1,1): m.tube([(q*1.6,0,.6),(q*1.6,.32,.6)],[.1,.05],6,'#7a4a26'); m.ball((q*1.6,.35,.6),(.11,.05,.11),'#b5602c',n=8,m=4)
+    return m
+def pahiya9(): # the broken wheel of a chariot against a stone, and Aruna's sun on it, an elephant, and an arrow
+    m=M(); m.box((0,.9,-.28),(1.7,1.8,.5),'#8d8378',bev=.14,taper=.86); m.box((0,.98,-.02),(1.44,1.44,.05),'#f1e6cf',bev=.05); sun9(m,0,1.24,.02,.46,False); c='#3a2018'
+    m.ball((.02,.5,.01),(.21,.13,.02),c,n=10,m=4); m.ball((-.2,.57,.01),(.1,.1,.02),c,n=9,m=4); m.tube([(-.27,.55,.012),(-.34,.42,.012),(-.3,.34,.012)],.022,4,c); [m.box((x,.37,.01),(.055,.15,.02),c) for x in(-.1,.14)]; m.tube([(-.66,.5,.02),(-.42,.5,.02)],.018,4,'#c8401c'); m.add([(-.4,.5,.03),(-.48,.57,.03),(-.48,.43,.03)],[(0,1,2),(2,1,0)],'#c8401c')
+    R=.92; cx,cy=1.12,.78
+    for i in range(13): # a wheel with a piece gone
+        a=i*.38+.5; b=a+.4; m.tube([(cx+math.sin(a)*R,cy+math.cos(a)*R*.97,.32-.18*math.cos(a)),(cx+math.sin(b)*R,cy+math.cos(b)*R*.97,.32-.18*math.cos(b))],.07,6,'#6b4226')
+    for i in range(8):
+        a=i*PI/4+.2; l=R if i not in(2,5) else R*.5; m.tube([(cx,cy,.34),(cx+math.sin(a)*l,cy+math.cos(a)*l,.32-.18*math.cos(a)*l/R)],.035,5,'#8a5a34')
+    m.ball((cx,cy,.36),(.15,.15,.12),BRZ8,METAL,n=10,m=6); return m
+def thali9(k): # a plate: 0 with food, 1 empty
+    m=M(); m.loft([(0,0,0,.2,.2),(0,.015,0,.24,.24),(0,.05,0,.27,.27),(0,.045,0,.25,.25),(0,.022,0,.22,.22)],20,'#e6b04a',METAL)
+    if k==0: m.ball((.03,.04,.02),(.11,.07,.1),'#fff6e2',n=10,m=5); m.ball((-.13,.03,.06),(.05,.03,.05),'#d8901c',n=8,m=4); m.ball((-.08,.03,-.12),(.05,.03,.05),'#4a7a2a',n=8,m=4); m.ball((.12,.03,-.11),(.06,.012,.06),'#e0b070',n=9,m=4)
+    return m
+def jhoola9(): # two posts and a beam for the spear game
+    m=M(); [m.tube([(q*3.3,0,0),(q*3.2,3.5,0)],[.1,.075],7,'#7a4a26') for q in(-1,1)]; m.tube([(-3.5,3.4,0),(3.5,3.4,0)],.07,7,'#8a5a34'); [m.ring((q*3.2,3.38,0),.11,.03,'#e2b04a',MATTE,n=8,m=4) for q in(-1,1)]; [m.add([(-3.1+i*.62,3.34,0),(-2.5+i*.62,3.34,0),(-2.8+i*.62,3.0,.03)],[(0,1,2),(2,1,0)],('#c4261a','#ffc23a','#1f5fc4')[i%3]) for i in range(10)]
+    m.box((0,.5,-1.3),(1.5,1.0,.5),'#d8b04a',bev=.1); m.box((0,1.45,-1.35),(1.4,.9,.5),'#cf9f3c',bev=.1); return m
+def chhalla9(): # the straw ring on its rope; its middle is the origin
+    m=M(); N=18; [m.tube([(math.sin(i*2*PI/N)*.46,math.cos(i*2*PI/N)*.46,0),(math.sin((i+1.1)*2*PI/N)*.46,math.cos((i+1.1)*2*PI/N)*.46,0)],.075,6,'#e2b85a' if i%3 else '#c4261a') for i in range(N)]; m.tube([(0,.5,0),(0,2.0,0)],.022,4,'#c9a86a'); return m
+for n,f,ao in (('hauda9',hauda9,.4),('zirah9',zirah9,.3),('jhanda9',jhanda9,.3),('chinh0',lambda:slab9(True),.5),('chinh1',lambda:slab9(False),.5),('pahiya9',pahiya9,.5),('thali0',lambda:thali9(0),.3),('thali1',lambda:thali9(1),.3),('jhoola9',jhoola9,.4),('chhalla9',chhalla9,.2)): reg(n,f(),ground=False,ao=ao,aodist=.35,rays=12); OWN.add(n)
 ARMY=[(k,i,near) for k in(0,1) for i in range(8) for near in(True,False)]
 for k,i,near in ARMY:
     C=foot8(k,i,near) if i<5 else (rider8,rath8,gaj8)[i-5](k,near); J={}

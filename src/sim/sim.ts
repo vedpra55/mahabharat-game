@@ -29,7 +29,7 @@ export const DT = 1 / 60;
 export const STEPS = 8;
 const NEED = [10, 3, 1, 2, 2, 1, 2, 2];
 /** Damage by weapon grade, and the share of a blow each armour turns away. */
-export const TIER = [1, 1, 1.22, 1.5], ARMOUR = [0, 0.12, 0.24, 0.36];
+export const TIER = [1, 1, 1.22, 1.5, 1.75], ARMOUR = [0, 0.12, 0.24, 0.36];
 const CANCEL = 0.45; // share of recovery after which moving or dodging may interrupt it
 
 export class Sim {
