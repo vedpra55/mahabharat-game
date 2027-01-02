@@ -98,7 +98,7 @@ export class Sim {
   // ---------- player ----------
   /** Tab: the eye goes to the man nearest the mouse; on the same man again, it lets go. When he falls it moves to the next. */
   private eyeOn(p: Fighter, i: Input, aim: number): Fighter | null {
-    if (!this.arts) return null; const ok = (f?: Fighter): f is Fighter => !!f && f.team === 1 && f.st !== 'dead' && !f.ai!.leave && (!f.ai!.wait || f.kind === 'abhis') && Math.hypot(f.x - p.x, f.z - p.z) < 20, pick = (far: number, w: number) => { let b: Fighter | undefined, s = 1e9; for (const f of this.fighters) if (ok(f)) { const d = Math.hypot(f.x - p.x, f.z - p.z), k = d + w * Math.abs(wrap(Math.atan2(f.x - p.x, f.z - p.z) - aim)); if (d < far && k < s) { s = k; b = f; } } return b; };
+    if (!this.arts) return null; const ok = (f?: Fighter): f is Fighter => !!f && f.team === 1 && f.st !== 'dead' && !f.ai!.leave && (!f.ai!.wait || f.kind === 'abhis' || f.kind === 'alambusha') && Math.hypot(f.x - p.x, f.z - p.z) < 20, pick = (far: number, w: number) => { let b: Fighter | undefined, s = 1e9; for (const f of this.fighters) if (ok(f)) { const d = Math.hypot(f.x - p.x, f.z - p.z), k = d + w * Math.abs(wrap(Math.atan2(f.x - p.x, f.z - p.z) - aim)); if (d < far && k < s) { s = k; b = f; } } return b; };
     if (i.lock) { const b = pick(16, 5); this.lock = b && b.id !== this.lock ? b.id : 0; this.events.push({ k: 'lock', f: this.lock }); } if (!this.lock) return null; let f = this.byId(this.lock); if (!ok(f)) { f = pick(9, 0); this.lock = f?.id ?? 0; if (f) this.events.push({ k: 'lock', f: f.id }); } return f ?? null;
   }
   private playerTick(p: Fighter, i: Input) {

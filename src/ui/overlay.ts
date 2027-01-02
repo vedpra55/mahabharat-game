@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FAR8, type View } from '../render/view'; import type { Veer } from '../sim/veer'; import type { Pitamah as Kuru } from '../sim/pitamah'; import type { Ranga } from '../sim/ranga'; import { FOES } from '../sim/data'; import { sweet } from '../sim/grip'; import { clamp } from '../sim/rng'; import { t } from '../text';
+import { FAR8, type View } from '../render/view'; import type { Veer } from '../sim/veer'; import type { Shara as Kuru } from '../sim/shara'; import type { Ranga } from '../sim/ranga'; import { FOES } from '../sim/data'; import { sweet } from '../sim/grip'; import { clamp } from '../sim/rng'; import { t } from '../text';
 const DARK = 'rgba(36,10,8,.85)';
 /** Things that float over the world: health bars, numbers, warnings, and the way to the goal. */
 export class Overlay {

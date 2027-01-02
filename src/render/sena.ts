@@ -11,7 +11,7 @@ vec3 rY(vec3 p,float a){float s=sin(a),c=cos(a);return vec3(p.x*c+p.z*s,p.y,p.z*
 void joint(inout vec3 p,inout vec3 n,float y,float z,float a){vec3 o=vec3(0.,y,z);p=rX(p-o,a)+o;n=rX(n,a);}
 void limbs(inout vec3 p,inout vec3 n,float kind){
  float part=aL.x,py=aL.y,pz=aL.z,m=aA.x,ph=aA.y,v=aA.z,q=aA.w;bool foot=kind<4.5;float w=q*6.2832;
- float run=(m>.5&&m<1.5)||m>6.5?clamp(v/(foot?4.6:8.),.22,1.):0.;float dead=m>2.5&&m<3.5?1.:0.,hit=m>1.5&&m<2.5?1.:0.;
+ float nap=m>8.5?1.:0.;float run=(m>.5&&m<1.5)||(m>6.5&&m<7.5)?clamp(v/(foot?4.6:8.),.22,1.):0.;float dead=m>2.5&&m<3.5?1.:0.,hit=m>1.5&&m<2.5?1.:0.;
  float up=hit*(smoothstep(0.,.42,ph)*(1.-smoothstep(.5,.6,ph))),down=hit*smoothstep(.5,.6,ph)*(1.-smoothstep(.72,1.,ph));float idle=(1.-run)*(1.-dead);
  if(part>.5&&part<2.5){float s=part<1.5?1.:-1.,c=ph+(s>0.?0.:3.1416);
   if(foot){float hip=-sin(c)*.72*run,knee=max(0.,sin(c+2.2))*1.25*run+.06;hip+=idle*(-s*.2-s*.22*hit)+dead*(s*.25);knee+=hit*(.25+.15*s)+dead*.35;if(p.y<py*.523-.012)joint(p,n,py*.523,.02,knee);joint(p,n,py,0.,hip-.1*down*s);}
@@ -31,7 +31,8 @@ void limbs(inout vec3 p,inout vec3 n,float kind){
   if(p.y<py-.262)joint(p,n,py-.25,pz,b);joint(p,n,py,pz,a);}
  else if(part>5.5&&part<6.5)joint(p,n,py,pz,ph*1.1);
  else if(part>6.5)joint(p,n,py,pz,.12*sin(uTime*1.1+w)-.5*up-.7*(m>3.5&&m<4.5?1.:0.));
- if(foot){float lean=.2*run+.16*down-.12*up;if(p.y>.86&&(part<.5||part>2.5))joint(p,n,.86,0.,lean);p.y+=abs(sin(ph))*.07*run-.05*hit;p.x+=sin(ph)*.025*run+idle*.012*sin(uTime*1.3+w)*p.y;if(m>3.5&&m<4.5)p.y+=max(0.,sin(uTime*(6.+q*3.)+w))*.12;}
+ if(nap>.5&&foot&&part<.5&&p.y>1.34)joint(p,n,1.38,0.,.72*smoothstep(1.34,1.46,p.y));
+ if(foot){float lean=.2*run+.16*down-.12*up+nap*(.14+.05*sin(uTime*.9+w*3.));if(nap>.5)p.x+=.05*sin(uTime*.55+w*5.)*p.y;if(p.y>.86&&(part<.5||part>2.5))joint(p,n,.86,0.,lean);p.y+=abs(sin(ph))*.07*run-.05*hit;p.x+=sin(ph)*.025*run+idle*.012*sin(uTime*1.3+w)*p.y;if(m>3.5&&m<4.5)p.y+=max(0.,sin(uTime*(6.+q*3.)+w))*.12;}
  else if(kind<5.5)p.y+=.1*run*sin(ph*2.);
  if(dead>0.){float t=ph,f=smoothstep(0.,.5,t),s=q<.62?-1.:1.;float ang=foot?s*1.5*f:0.;if(foot){p=rX(p,ang);n=rX(n,ang);p.y+=.13*f;}else{float c=cos(1.45*f),z=sin(1.45*f)*(q<.5?1.:-1.);p.xy=mat2(c,z,-z,c)*p.xy;n.xy=mat2(c,z,-z,c)*n.xy;p.y+=(kind>6.5?.8:.32)*f;}float a=clamp(t/.55,0.,1.);p.y+=v*3.6*a*(1.-a);p.z-=v*1.1*a;p.y-=max(0.,t-8.5)*.35*step(t,30.);}
 }`;

@@ -1,5 +1,5 @@
 import type { Key } from '../text';
-import { PARTS8, PARTS9, still, type Actor, type Goal, type Horse, type Line, type Part, type SaveData, type Who } from './agni';
+import { PARTS8, PARTS9, PARTS10, still, type Actor, type Goal, type Horse, type Line, type Part, type SaveData, type Who } from './agni';
 import { Hastina } from './hastina';
 import { DT, TIER, type Ev, type Fighter, type Input } from './sim';
 import type { Foe, Kind } from './data';
@@ -12,16 +12,16 @@ import { GAJ, Mo, Sena, type Foe8 } from './sena'; import { Dvandvas, type Pair 
 /** Part 3, "The Great War", Chapter 1, "The Song": the two armies, the king's walk, the Gita, the first day with Shalya and Bhishma, and the first night. */
 type P2 = [number, number];
 const chapter8 = (p: string): p is (typeof PARTS8)[number] => (PARTS8 as readonly string[]).includes(p);
-/** Any part of the great war. */ export const war8 = (p: string) => chapter8(p) || (PARTS9 as readonly string[]).includes(p);
+/** Any part of the great war. */ export const war8 = (p: string) => chapter8(p) || (PARTS9 as readonly string[]).includes(p) || (PARTS10 as readonly string[]).includes(p);
 /** Something one can ride: 1 a horse, 2 a chariot, 3 an elephant, 4 the shoulder of a giant. */
 export interface Mount8 { readonly face: number; id: number; k: 1 | 2 | 3 | 4; x: number; z: number; f: number; v: number; spin: number; ph: number; hp: number; max: number; coat: Horse['col']; /** whose chariot it is: this decides how it looks */ of: string; /** who sits on it */ by: string; driver: string; /** anyone may take it */ free: boolean; rear: number; st: 'ok' | 'down'; t: number; /** the flag still flies */ flag: boolean; wob: number; hop: number; tall: number; /** how much bigger than others of its kind */ big?: number; /** a tower with archers on its back: 1 while it stands, then the seconds of its fall count down from there */ tower?: number; /** throws up its head and tusks: seconds left */ toss?: number; /** what an elephant does now, for drawing */ pose?: string; /** seconds of that */ pt?: number }
-/** A great warrior on his chariot. */ export type Great8 = 'shalya' | 'bhishma' | 'kalinga' | 'bhagadatta' | 'bhurishrava';
+/** A great warrior on his chariot. */ export type Great8 = 'shalya' | 'bhishma' | 'kalinga' | 'bhagadatta' | 'bhurishrava' | 'duryodhan' | 'drona' | 'alambusha' | 'dushasan';
 export interface Boss8 { who: Great8; step: 1 | 2 | 3; m: Mount8 | null; hull: Fighter | null; f: Fighter | null; st: 'round' | 'aim' | 'charge' | 'turn'; t: number; ang: number; dir: number; shot: number; hit: boolean; x: number; z: number; r: number; /** pieces of armour left */ plate: number; away: boolean }
 /** An iron spear on its way along a line on the ground. */ export interface Lane8 { id: number; x: number; z: number; f: number; len: number; w: number; t: number; full: number; /** he himself runs along it with his sword: no spear is drawn */ cut?: boolean }
 /** Where the great mace comes down. */ export interface Burst8 { x: number; z: number; x0: number; z0: number; r: number; t: number; full: number }
 export interface Point8 { x: number; z: number; done: boolean; q: Key; a: Key }
 /** A name that floats over a great warrior: whom it follows, how high, for which army (0 ours), how strong he is (below 0: not shown). */ export interface Name8 { n: Key; and?: Key; o: { x: number; z: number; face?: number }; y: number; side: 0 | 1; hp: number }
-/** Whom everybody knows, and his army. */ const FAMOUS: Partial<Record<string, 0 | 1>> = { arjun: 0, bheem: 0, yudhishthir: 0, abhimanyu: 0, uttar: 0, bhishma: 1, drona: 1, shalya: 1, duryodhan: 1, yuyutsu: 1, satyaki: 0, dhrishta: 0, ghatotkach: 0, jaya: 0, kalinga: 1, bhagadatta: 1, bhurishrava: 1 };
+/** Whom everybody knows, and his army. */ const FAMOUS: Partial<Record<string, 0 | 1>> = { arjun: 0, bheem: 0, yudhishthir: 0, abhimanyu: 0, uttar: 0, bhishma: 1, drona: 1, shalya: 1, duryodhan: 1, yuyutsu: 1, satyaki: 0, dhrishta: 0, ghatotkach: 0, jaya: 0, kalinga: 1, bhagadatta: 1, bhurishrava: 1, iravan: 0, shikhandi: 0, shankh: 0, king: 0, alambusha: 1, dushasan: 1, kripa: 1 };
 export interface Capt8 { x: number; z: number; f: Fighter | null; down: boolean; seen: boolean }
 export const RIDE8 = { /** top speed at ease and with Shift, pull, turning */ top: [0, 12, 10.5, 5, 5.4], fast: [0, 15.5, 13, 6.4, 8.2], pull: [0, 11, 7, 3, 7], turn: [0, 4.6, 2.4, 1.2, 2.6], r: [0, 0.8, 1.5, 1.6, 1.7], hp: [0, 110, 190, 420, 1000] };
 const ELDERS: [Who, number, number, Key, string][] = [['bhishma', -5.6, D.throne[1] + 5.6, 'x8a', 'bhishma'], ['drona', 5.6, D.throne[1] + 6.4, 'x8b', 'drona'], ['oldking', 0, D.throne[1] + 2.6, 'x8c', 'raja7'], ['vidura', -8.4, D.throne[1] + 10.6, 'x8d', 'vidura']];
@@ -185,8 +185,8 @@ export class Kuru extends Hastina {
   }
   /** The names one can read from far away. */
   names8(): Name8[] {
-    const L: Name8[] = [], b = this.boss8; if (!(['lines8', 'walk8', 'clash8', 'uttar8', 'bhishma8', 'krauncha9', 'gaja9', 'chase9', 'wheel9', 'white9', 'giant9', 'flags9'] as string[]).includes(this.part) || this.talk || this.cutT >= 0) return L; const g = this.goal(), told = (n: string) => g?.w === n || !!g?.names?.includes(n as Key);
-    for (const a of this.actors) { const side = FAMOUS[a.id]; if (side === undefined || !a.on || a.act === 'lie' || a.act === 'fall' || told(a.id)) continue; const m = this.seat8(a.id); L.push({ n: a.id as Key, and: a.id === 'arjun' && this.actor('krishna') ? 'krishna' : undefined, o: m ?? a, y: m ? [0, 3, 3.5, 5, 8.6][m.k] * (m.big ?? 1) : a.id === 'ghatotkach' ? 8 : 2.55, side, hp: -1 }); }
+    const L: Name8[] = [], b = this.boss8; if (!(['lines8', 'walk8', 'clash8', 'uttar8', 'bhishma8', 'krauncha9', 'gaja9', 'chase9', 'wheel9', 'white9', 'giant9', 'flags9', 'path10', 'sleep10', 'guru10', 'naga10', 'storm10', 'wall10', 'shayya10'] as string[]).includes(this.part) || this.talk || this.cutT >= 0) return L; const g = this.goal(), told = (n: string) => g?.w === n || !!g?.names?.includes(n as Key);
+    for (const a of this.actors) { const side = FAMOUS[a.id]; if (side === undefined || !a.on || a.act === 'lie' || a.act === 'fall' || told(a.id)) continue; const m = this.seat8(a.id); L.push({ n: a.id as Key, and: a.id === 'arjun' && this.actor('krishna') && Math.hypot(this.actor('krishna')!.x - a.x, this.actor('krishna')!.z - a.z) < 2.5 ? 'krishna' : undefined, o: m ?? a, y: m ? [0, 3, 3.5, 5, 8.6][m.k] * (m.big ?? 1) : a.id === 'ghatotkach' ? 8 : 2.55, side, hp: -1 }); }
     for (const f of this.sim.fighters) if (f.tag === 'abhimanyu' && !f.down) L.push({ n: 'abhimanyu', o: f, y: this.rides8.has(f.id) ? 3 : 2.4, side: 0, hp: -1 }); if (b?.f && b.f.st !== 'dead') L.push({ n: b.who, o: b.f, y: 2.85, side: 1, hp: -1 }); return L;
   }
   protected clash(cp: number, again: boolean) {

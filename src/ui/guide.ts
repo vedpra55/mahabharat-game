@@ -1,5 +1,5 @@
 import type { Key } from '../text';
-import type { Pitamah as Kuru } from '../sim/pitamah';
+import type { Shara as Kuru } from '../sim/shara';
 import { sweet } from '../sim/grip';
 import { hurdle } from '../sim/road';
 import { GANGA } from '../sim/hastinamap';
@@ -28,7 +28,7 @@ export function meter(g: Kuru): Meter | null {
   return null;
 }
 export function guideOf(g: Kuru): Hint[] {
-  const turn: Hint = [['A', 'D'], 'h_turn'], walk: Hint = [['W', 'A', 'S', 'D'], 'h_walk']; if (g.wait) return [];
+  const turn: Hint = [['A', 'D'], 'h_turn'], walk: Hint = [['W', 'A', 'S', 'D'], 'h_walk']; if (g.wait || (g.part === 'shayya10' && (g.stage === 60 || g.stage === 63 || g.stage === 67))) return [];
   if (g.cart && g.part === 'cart') return g.stage === 1 ? [turn, [['W'], 'h_fast'], [['S'], 'h_brake']] : [];
   if (g.hold && (g.mount || g.me8)) return g.hold.st === 'done' ? [[['E'], 'h_use']] : [[['A', 'D'], 'h_lean'], [['Space'], 'h_tight']]; if (g.ring9) return g.ring9.turn || g.ring9.fly > 0 ? [] : [[['L'], 'h_spear9']]; if (g.top9) return [[['Space'], 'h_dodge'], [['R'], 'h_block'], [['L'], 'h_hit']];
   if (g.mahout && g.liftT >= 0 && g.liftT < 2.9) return []; if (g.mahout && g.mount) return g.stage === 4 ? [turn, [['S'], 'h_hook'], [['Space'], 'h_tight']] : [[['W'], 'h_go'], turn, [['S'], 'h_stop'], [['E'], 'h_use']];
@@ -44,6 +44,7 @@ export function guideOf(g: Kuru): Hint[] {
   if (g.job === 'bet') return [walk, [['L'], 'h_bow'], [['R'], 'h_lower']];
   if (g.act6 === 'lamps') return [[['A', 'D'], 'h_step'], [['L'], 'h_bow'], [['R'], 'h_lower']]; if (g.part === 'yard' && g.stage >= 1 && g.stage <= 4) return [[], [[['Tab'], 'h_lock']], [[['KR'], 'h_kick']], [[['L'], 'h_hit']], [[['R'], 'h_block'], [['L'], 'h_hit']]][g.stage] as Hint[];
   if (g.act7 === 'dice') return [[['E'], 'h_catch7']]; if (g.chapter === 7 && !g.armed) return g.part === 'gate7' || g.part === 'boats' ? [] : [walk, [['Shift'], 'h_run'], [['E'], 'h_use']];
+  if (g.only10) return [walk, [['R'], g.only10 === 'roof' ? 'h_roof10' : 'h_cover10']]; if (g.part === 'arrows10' && g.stage === 2) return [];
   if (g.chapter >= 8) { if (g.conch8 || (g.eye && !g.near) || (g.part === 'walk8' && g.stage === 3)) return []; if (g.me8) { const L: Hint[] = [[['W', 'A', 'S', 'D'], g.me8.k === 2 ? 'h_drive8' : g.me8.k === 4 ? 'h_walk' : 'h_ride8'], [['Shift'], 'h_fast8']]; if (g.armed) L.push([['L'], g.me8.k === 4 ? 'h_throw9' : g.sim.player.weapon === 3 ? 'h_bow' : g.me8.k === 3 ? 'h_tusk9' : 'h_hit']); if (g.arms.length > 1 && g.me8.k !== 4) L.push([['F'], 'h_swap']); if (g.near?.k === 'down8') L.push([['E'], 'h_off8']); return L; } if (g.armed && (g.near?.k.startsWith('up8') || g.near?.k === 'climb9')) return [[['E'], 'h_on8'], [['L'], 'h_hit'], [['R'], 'h_block'], [['Space'], 'h_dodge'], [['F'], 'h_swap']]; }
   if (g.chapter >= 6 && g.armed && !g.sim.sheath) { const L: Hint[] = [[['L'], 'h_hit'], [['R'], 'h_block'], [['Space'], 'h_dodge'], [['KR'], 'h_kick'], [['Tab'], 'h_lock']]; if (g.arms.length === 2) L.push([['F'], 'h_swap']); if (g.orders) L.push([['T'], 'h_order']); if (g.near) L.push([['E'], 'h_use']); return L; }
   if (g.armed && !g.sim.sheath && (g.fights || g.duel || g.part === 'camp')) { const p = g.sim.player, L: Hint[] = p.weapon === 3 ? [walk, [['L'], 'h_bow'], [['Space'], 'h_dodge']] : [walk, [['L'], 'h_hit'], [['R'], 'h_block'], [['Space'], 'h_dodge']]; if (g.arms.length > 1) L.push([['F'], 'h_swap']); if (g.med) L.push([['Q'], 'med']); return L; }
@@ -70,10 +71,18 @@ export function order(g: Kuru): { k: Key; hot: boolean; left: number } | null {
 /** What to do on the field of the great war. */
 function order8(g: Kuru): { k: Key; hot: boolean; left: number } | null {
   const p = g.sim.player, say = (k: Key, hot = true, left = 0) => ({ k, hot, left }), b = g.boss8; if (g.part === 'walk8' && g.stage === 3) return say('p_still8', false, 1 - Math.min(1, g.calm8 / 3.4));
-  const o9 = g.me8 ?? p; if (g.top9) { const u = g.top9; return u.st === 'low' ? say('p_low9', true, u.t / u.full) : u.st === 'high' ? say('p_high9', true, u.t / u.full) : u.st === 'open' ? say('p_open9', true, u.t / u.full) : null; } if (g.hold) return null; for (const r of g.rains9) if (r.t < r.full && Math.hypot(r.x - o9.x, r.z - o9.z) < r.r + 0.8) return say('p_rain9', true, r.t / r.full); for (const q of g.gaj9) { if (q.m === g.me8) continue; const d = Math.hypot(q.m.x - o9.x, q.m.z - o9.z); if (q.st === 'aim' && d < 30) return say('p_aim9', true, Math.min(1, q.t / 1.3)); if (q.st === 'charge' && d < 24) return say('p_run9'); if (q.st === 'daze' && d < 16) return say('p_daze9', true, Math.min(1, q.t / 4)); } if (!b || g.stage !== 40 || b.away) return null; const D = (o: { x: number; z: number }) => Math.hypot(o.x - p.x, o.z - p.z), q = g.storm8, u = g.burst8;
+  const o9 = g.me8 ?? p; if (g.chapter === 10) { const o = order10(g); if (o !== undefined) return o; } if (g.top9) { const u = g.top9; return u.st === 'low' ? say('p_low9', true, u.t / u.full) : u.st === 'high' ? say('p_high9', true, u.t / u.full) : u.st === 'open' ? say('p_open9', true, u.t / u.full) : null; } if (g.hold) return null; for (const r of g.rains9) if (r.t < r.full && Math.hypot(r.x - o9.x, r.z - o9.z) < r.r + 0.8) return say('p_rain9', true, r.t / r.full); for (const q of g.gaj9) { if (q.m === g.me8) continue; const d = Math.hypot(q.m.x - o9.x, q.m.z - o9.z); if (q.st === 'aim' && d < 30) return say('p_aim9', true, Math.min(1, q.t / 1.3)); if (q.st === 'charge' && d < 24) return say('p_run9'); if (q.st === 'daze' && d < 16) return say('p_daze9', true, Math.min(1, q.t / 4)); } if (!b || g.stage !== 40 || b.away) return null; const D = (o: { x: number; z: number }) => Math.hypot(o.x - p.x, o.z - p.z), q = g.storm8, u = g.burst8;
   if (q && q.st !== 'open' && D(q) > q.r) return say('p_light8', true, q.st === 'gather' ? Math.min(1, q.t / 3) : 0); if (u && D(u) < u.r + 1.5) return say('p_red8', true, u.t / u.full); for (const l of g.lanes8) { if (l.t > l.full) continue; const dx = p.x - l.x, dz = p.z - l.z, fw = dx * Math.sin(l.f) + dz * Math.cos(l.f), sd = dx * Math.cos(l.f) - dz * Math.sin(l.f); if (fw > 0 && fw < l.len + 1 && Math.abs(sd) < l.w / 2 + 0.6) return say('p_line8', true, l.t / l.full); }
   if (b.step === 1 && b.m) { if (b.st === 'aim' || (b.st === 'charge' && !b.hit && D(b.m) < 20)) return say('p_charge8'); if (b.st === 'turn' && D(b.m) < 16) return say('p_turn8'); } return b.step === 3 && q?.st === 'open' && q.t < 2 ? say('p_open8', true, q.t / 2) : null;
 }
+/** Days six to ten. Nothing said: the old rules of the field go on. */
+function order10(g: Kuru): { k: Key; hot: boolean; left: number } | null | undefined {
+  const p = g.sim.player, say = (k: Key, hot = true, left = 0) => ({ k, hot, left }), R = g.rain10, me = g.me8 ?? p; if (g.part === 'storm10' && g.stage === 1) { if (R && R.st !== 'calm' && !g.roofUp && !g.covered(p.x, p.z)) return say('p_roof10', true, R.st === 'warn' ? R.t / R.full : 0); } if (g.part === 'arrows10') return g.stage === 2 ? say('p_still10', false) : g.gust10 && !g.held10 ? say('p_wind10', true, clampT(g.gust10.t / g.gust10.warn)) : null;
+  if (R && g.part === 'shayya10' && !g.shaded(p.x, p.z)) return say('p_shade10', true, R.st === 'warn' ? R.t / R.full : 0); if (g.part === 'shayya10' && g.stage === 1 && g.bow10st === 'open') return say('p_open10', true, clampT(g.bowT / g.bowFull)); const q = g.rope10; if (q && !q.got && q.t < g.ropeT10) { const a = Math.atan2(q.x1 - q.x, q.z1 - q.z), dx = p.x - q.x, dz = p.z - q.z; if (Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < 1.5) return say('p_rope10', true, q.t / g.ropeT10); }
+  for (const r of g.rings10) { const d = Math.hypot(p.x - r.x, p.z - r.z) - r.r; if (d > -0.3 && d < 3.4) return say('p_ring10', d < 1.8, clampT(1 - d / 3.4)); } for (const r of g.riders10) if (r.lift > 0) return say('p_rider10', true, clampT(r.lift / g.lift10)); if (g.part === 'path10' && g.stage === 2 && g.rage10 >= 1) return say('p_rage10', false);
+  if (g.stage !== 40) for (const l of g.lanes8) { if (l.t > l.full) continue; const dx = me.x - l.x, dz = me.z - l.z, fw = dx * Math.sin(l.f) + dz * Math.cos(l.f), sd = dx * Math.cos(l.f) - dz * Math.sin(l.f); if (fw > 0 && fw < l.len + 1 && Math.abs(sd) < l.w / 2 + 0.6) return say('p_line8', true, l.t / l.full); } return undefined;
+}
+const clampT = (k: number) => Math.max(0, Math.min(1, k));
 /** What to press in the enemy city. */
 function order7(g: Kuru): { k: Key; hot: boolean; left: number } | null {
   const s = g.sim, p = s.player, say = (k: Key, hot = true, left = 0) => ({ k, hot, left });

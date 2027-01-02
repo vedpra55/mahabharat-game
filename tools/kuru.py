@@ -178,6 +178,58 @@ def jhoola9(): # two posts and a beam for the spear game
 def chhalla9(): # the straw ring on its rope; its middle is the origin
     m=M(); N=18; [m.tube([(math.sin(i*2*PI/N)*.46,math.cos(i*2*PI/N)*.46,0),(math.sin((i+1.1)*2*PI/N)*.46,math.cos((i+1.1)*2*PI/N)*.46,0)],.075,6,'#e2b85a' if i%3 else '#c4261a') for i in range(N)]; m.tube([(0,.5,0),(0,2.0,0)],.022,4,'#c9a86a'); return m
 for n,f,ao in (('hauda9',hauda9,.4),('zirah9',zirah9,.3),('jhanda9',jhanda9,.3),('chinh0',lambda:slab9(True),.5),('chinh1',lambda:slab9(False),.5),('pahiya9',pahiya9,.5),('thali0',lambda:thali9(0),.3),('thali1',lambda:thali9(1),.3),('jhoola9',jhoola9,.4),('chhalla9',chhalla9,.2)): reg(n,f(),ground=False,ao=ao,aodist=.35,rays=12); OWN.add(n)
+# ---------- Chapter 3, "The Bed of Arrows" ----------
+import random
+def teer10(m,a,b,gold=False,r=.011,fl=True): # an arrow from its head a to its feathers b
+    a=Vector(a); b=Vector(b); d=(b-a).normalized(); c='#ffc23a' if gold else '#8a5a34'; m.tube([tuple(a+d*.06),tuple(b)],r,4,c,METAL if gold else MATTE,cap=False); m.tube([tuple(a),tuple(a+d*.1)],[.002,r*2.2],4,'#ffd467' if gold else '#c9d2dc',METAL)
+    if fl:
+        u=d.cross(Vector((.3,.2,1))).normalized(); v=d.cross(u)
+        for k in(u,v,-u-v):
+            k=k.normalized(); p=b-d*.02; m.add([tuple(p),tuple(p+k*.045-d*.03),tuple(p+k*.045-d*.17),tuple(p-d*.22)],[(0,1,2,3),(3,2,1,0)],'#ffe9a8' if gold else '#f4efe6')
+def shayya10(): # the bed: arrows that went through him stand on the ground and hold him up. He lies along x, his head at -x, his back at 0.86
+    m=M(); R=random.Random(10)
+    for i in range(64):
+        x=-.58+1.95*R.random(); w=.24 if x<.2 else .17; z=(R.random()-.5)*2*w; t=(R.random()-.5)*.34; q=(R.random()-.5)*.34; up=1.2+.42*R.random() if i%3 else .9; teer10(m,(x-t,-.02,z-q),(x+t*.4,up,z+q*.4),fl=i%3>0)
+    for i in range(26): a=R.random()*6.28; r=.7+1.9*R.random(); x=.35+math.cos(a)*r*1.3; z=math.sin(a)*r; teer10(m,(x,-.03,z),(x+(R.random()-.5)*.3,.62+.2*R.random(),z+(R.random()-.5)*.3))
+    return m
+def takiya10(): # the pillow: three arrows that meet under his head
+    m=M(); [teer10(m,(-.86+x,-.03,z),(-.86-x*.5,1.0,-z*.5),r=.016,fl=False) for x,z in((.0,.34),(.28,-.24),(-.3,-.2))]; return m
+def paanch10(): # five golden arrows in a red cloth
+    m=M(); [teer10(m,(x*1.8,.62,z*1.4),(x,-.5,z),gold=True,r=.014) for x,z in((0,0),(.05,.03),(-.05,.03),(.03,-.045),(-.03,-.045))]; m.loft([(0,-.12,0,.085,.085),(0,.0,0,.1,.1),(0,.12,0,.085,.085)],10,'#c4261a'); m.ring((0,0,0),.1,.014,'#ffc23a',METAL,n=12,m=4); return m
+def chhat10(): # a big round shield for the roof, flat, its face up
+    m=M(); n=16; m.loft([(0,-.03,0,.6,.6),(0,.02,0,.62,.62),(0,.07,0,.5,.5),(0,.1,0,.28,.28),(0,.12,0,.02,.02)],n,'#2a62c4',colf=lambda p:lin('#ffc23a') if math.hypot(p[0],p[2])>.56 else lin('#fff6e2') if (math.atan2(p[0],p[2])*8/PI)%2<1 else lin('#2a62c4')); m.ring((0,.02,0),.6,.03,'#e6a92e',METAL,n=n,m=4); m.ball((0,.11,0),(.15,.1,.15),'#e6a92e',METAL,n=10,m=5); [m.ball((math.sin(a)*.42,.09,math.cos(a)*.42),(.035,.03,.035),'#e6a92e',METAL,n=5,m=3) for a in [i*PI/4 for i in range(8)]]
+    return m
+def gaadi10(down): # a cart with a great bow that throws iron spears. It looks to +z
+    m=M(); wd='#6b3a20'; dk='#3a2018'
+    if not down:
+        for q in(-1,1): m.box((q*.42,.72,-.1),(.16,.18,2.5),wd,bev=.03); m.tube([(q*.42,.72,-1.2),(q*.42,1.25,-.5),(q*.42,1.25,.5),(q*.42,.72,1.1)],.05,5,dk)
+        for z in(-1,-.2,.7): m.box((0,.74,z),(1.0,.12,.16),wd)
+        m.box((0,1.28,.1),(.3,.14,2.5),'#8a5a34',bev=.03); m.tube([(-1.75,1.55,.15),(-1.15,1.42,.75),(0,1.38,1.12),(1.15,1.42,.75),(1.75,1.55,.15)],[.04,.08,.1,.08,.04],8,'#5c2c14'); m.tube([(-1.75,1.55,.15),(0,1.4,-.75),(1.75,1.55,.15)],.018,4,'#f4efe6'); m.tube([(0,1.4,-.8),(0,1.4,1.7)],.035,6,'#4a4a52',METAL); m.tube([(0,1.4,2.15),(0,1.4,1.68)],[.005,.085],5,'#c9d2dc',METAL); [m.ring((0,1.38,z),.13,.03,BRZ8,METAL,axis='z',n=10,m=4) for z in(-.3,1.08)]
+        for q in(-1,1): m.box((q*.58,1.05,.78),(.5,.95,.07),RED8,bev=.02,colf=lambda p:lin(BRZ8) if p[1]>1.44 or abs(p[1]-1.05)<.04 else lin(RED8)); m.ball((q*.58,1.15,.83),(.13,.13,.05),BRZ8,METAL,n=9,m=4)
+    else:
+        m.box((-.5,.2,0),(.16,.18,2.2),wd,rz=.3,ry=.3); m.box((.4,.3,.2),(.16,.18,2.0),wd,rz=-.4,ry=-.5,rx=.15); m.tube([(-1.3,.1,.9),(-.5,.25,1.15),(.1,.5,.9)],[.04,.08,.1],7,'#5c2c14'); m.tube([(.4,.1,-.6),(1.1,.2,-.9),(1.7,.1,-.7)],[.1,.08,.04],7,'#5c2c14'); m.box((.9,.12,.9),(.6,.07,.9),RED8,ry=.7); [m.tube([(x,.02,z),(x+.5,.2+.2*k,z+.3)],.04,5,dk) for k,(x,z) in enumerate(((-.9,-.8),(.2,-1),(-.2,.3)))]
+    for q in(-1,1):
+        t=0 if not down else q*.9
+        def w(p): x,y,z=p; c,sn=math.cos(t),math.sin(t); y-=.55; return (x*c-y*sn+(0 if not down else q*.25),x*sn+y*c+.55*(1 if not down else .55),z)
+        for z in((-.75,.55) if not down else (-.3,)):
+            pts=[w((q*.78,.55+math.cos(a)*.52,z+math.sin(a)*.52)) for a in [i*2*PI/14 for i in range(15)]]; m.tube(pts,.06,5,'#8a5a34'); [m.tube([w((q*.78,.55+math.cos(a)*.5,z+math.sin(a)*.5)),w((q*.78,.55-math.cos(a)*.5,z-math.sin(a)*.5))],.035,4,wd) for a in [i*PI/4 for i in range(4)]]; c=w((q*.82,.55,z)); m.ball(c,(.1,.12,.12),BRZ8,METAL,n=7,m=4)
+    return m
+def chabuk10(): # the whip of Krishna; the hand is at the origin, the lash flies back
+    m=M(); m.tube([(0,-.12,0),(0,.42,0)],[.022,.014],6,'#ffc23a',METAL); m.tube([(0,.42,0),(0,.66,-.1),(0,.74,-.42),(.03,.6,-.78),(.0,.62,-1.1),(-.03,.5,-1.45),(0,.52,-1.75)],[.014,.013,.011,.009,.008,.006,.003],5,'#4a1f14'); m.ball((0,-.14,0),(.035,.04,.035),'#2f7ad8',n=7,m=5); return m
+def sooraj10(): # Aruna's last sign: on the floor of a broken chariot, a sun whose rays are all broken
+    m=M(); m.box((0,.95,-.12),(1.9,1.9,.14),'#7a3018',bev=.04); m.box((0,.98,-.02),(1.62,1.62,.05),'#f1e6cf',bev=.05); [m.box((x,.95,-.03),(.07,1.9,.08),'#ffc23a') for x in(-.9,.9)]; c='#c8401c'; x,y,z,r=0,1.0,.02,.62; m.ball((x,y,z),(r*.44,r*.44,.02),c,n=16,m=4)
+    for i in range(12):
+        a=i*PI/6; m.add([(x+math.sin(a-.13)*r*.52,y+math.cos(a-.13)*r*.52,z+.012),(x+math.sin(a+.13)*r*.52,y+math.cos(a+.13)*r*.52,z+.012),(x+math.sin(a+.05)*r*.68,y+math.cos(a+.05)*r*.68,z+.012),(x+math.sin(a-.09)*r*.73,y+math.cos(a-.09)*r*.73,z+.012)],[(0,1,2,3),(3,2,1,0)],c); b=a+.24+.1*(i%3); m.add([(x+math.sin(b-.07)*r*.84,y+math.cos(b-.07)*r*.84,z+.012),(x+math.sin(b+.09)*r*.8,y+math.cos(b+.09)*r*.8,z+.012),(x+math.sin(b+.1)*r*1.04,y+math.cos(b+.1)*r*1.04,z+.012)],[(0,1,2),(2,1,0)],c)
+    [m.tube([(sx,.04,sz),(ex,ey,ez)],.05,5,'#5c2c14') for sx,sz,ex,ey,ez in((-1.5,.2,-.6,.5,-.3),(1.5,.3,.7,.7,-.3),(.9,.9,1.7,.3,.5))]; R=.56
+    for i in range(12): a=i*.42+.3; b=a+.44; m.tube([(1.25+math.sin(a)*R,.1+.06*math.cos(a),.75+math.cos(a)*R),(1.25+math.sin(b)*R,.1+.06*math.cos(b),.75+math.cos(b)*R)],.055,5,'#6b4226')
+    for q in(-1,1): m.ball((q*.5,.06,.55),(.1,.05,.1),'#b5602c',n=8,m=4)
+    return m
+def gajgir10(): # a war elephant that lies on its side
+    C=gaj8(1,True); m=P()
+    for (part,py,pz,no),q in C.p.items():
+        if q.f: m.join(q)
+    k=M(); k.join(m,off=(1.35,.8,0),rz=PI/2); return k
+for n,f,ao in (('shayya10',shayya10,.3),('takiya10',takiya10,.2),('paanch10',paanch10,.2),('chhat10',chhat10,.3),('gaadi0',lambda:gaadi10(False),.4),('gaadi1',lambda:gaadi10(True),.4),('chabuk10',chabuk10,.2),('sooraj10',sooraj10,.5),('gajgir10',gajgir10,.4)): reg(n,f(),ground=False,ao=ao,aodist=.35,rays=12); OWN.add(n)
 ARMY=[(k,i,near) for k in(0,1) for i in range(8) for near in(True,False)]
 for k,i,near in ARMY:
     C=foot8(k,i,near) if i<5 else (rider8,rath8,gaj8)[i-5](k,near); J={}

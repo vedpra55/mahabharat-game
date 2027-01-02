@@ -11,8 +11,8 @@ android {
         applicationId 'game.kurukshetra.mahabharat'
         minSdk 26
         targetSdk 36
-        versionCode 3
-        versionName '1.2'
+        versionCode 4
+        versionName '1.3'
     }
     signingConfigs { if (keyFile.exists()) release { storeFile rootProject.file(key.file); storePassword key.password; keyAlias key.alias; keyPassword key.password } }
     buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'); if (keyFile.exists()) signingConfig signingConfigs.release } }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Pitamah } from '../sim/pitamah'; import { FLY9, PLACES9, swing9 } from '../sim/pitamah';
+import type { Shara as Pitamah } from '../sim/shara'; import { FLY9, PLACES9, swing9 } from '../sim/pitamah';
 import { Rng, clamp, lerp, smooth } from '../sim/rng';
 import type { Models } from './rig'; import type { Elephant } from './virat'; import { material } from './shared'; import type { Fx } from './fx';
 /** What only the days two to five of the war need: towers on elephants, painted suns, the spear game, ten flags, ten plates, the wheel of Krishna, chariots that fly, arrows that hang in the air. */
@@ -19,7 +19,7 @@ export class War9 {
   /** A tower came down here. */
   fell(x: number, z: number, f: number) { this.old.push({ x, z, f, t: 0 }); if (this.old.length > 6) this.old.shift(); }
   update(g: Pitamah, dt: number, t: number, hero: At, seen: (o: any) => At, gy: (x: number, z: number) => number, fx: Fx, arrow: Arrow, hand: (id: string) => THREE.Vector3 | null) {
-    const on = g.chapter === 9 || (g.chapter >= 8 && g.part.endsWith('9')); this.g.visible = on; this.used.clear(); for (const L of this.pool.values()) for (const k of L) k.visible = false; if (this.of !== g.sena) { this.of = g.sena; this.old = []; } if (!on) { this.stuck = []; return; } const S = this.seed, near = (x: number, z: number, r: number) => Math.hypot(x - hero.x, z - hero.z) < r;
+    const on = g.chapter === 9 || g.chapter === 10 || (g.chapter >= 8 && g.part.endsWith('9')); this.g.visible = on; this.used.clear(); for (const L of this.pool.values()) for (const k of L) k.visible = false; if (this.of !== g.sena) { this.of = g.sena; this.old = []; } if (!on) { this.stuck = []; return; } const S = this.seed, near = (x: number, z: number, r: number) => Math.hypot(x - hero.x, z - hero.z) < r;
     for (const o of this.old) { o.t += dt; if (!near(o.x, o.z, 70)) continue; const k = this.one('hauda9'); k.position.set(o.x + Math.cos(o.f) * 3.1, gy(o.x, o.z) - 2.2, o.z - Math.sin(o.f) * 3.1); k.rotation.set(0, o.f, -1.85, 'YXZ'); k.position.y += 2.9; }
     // arrows that come down on a round place, and stand there for a moment
     for (const q of g.rains9) { const a = q.t - q.full; if (a < -0.55) continue; for (let i = 0; i < 34; i++) { const s = (q.id * 7 + i) % 390, r = q.r * Math.sqrt(S[s * 3]), h = S[s * 3 + 1] * 6.283, x = q.x + Math.sin(h) * r, z = q.z + Math.cos(h) * r, k = clamp((a + 0.55 - 0.12 * S[s * 3 + 2]) / 0.45, 0, 1); arrow(x + (1 - k) * 4, gy(x, z) + 0.5 + (1 - k) * 24, z - (1 - k) * 7, -0.16, -1, 0.28, 2.1); } }

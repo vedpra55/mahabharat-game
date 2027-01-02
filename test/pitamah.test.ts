@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'; import { BIRD, Pitamah } from '../src/sim/pitamah'; import { PARTS9, type Part } from '../src/sim/agni'; import { Rng } from '../src/sim/rng'; import { DT, idle, type Input } from '../src/sim/sim'; import { Elder } from './elder'; import { TEXT } from '../src/text'; import { guideOf, order } from '../src/ui/guide';
+import { describe, expect, it } from 'vitest'; import { BIRD } from '../src/sim/pitamah'; import { Shara as Pitamah } from '../src/sim/shara'; import { PARTS9, type Part } from '../src/sim/agni'; import { Rng } from '../src/sim/rng'; import { DT, idle, type Input } from '../src/sim/sim'; import { Elder } from './elder'; import { TEXT } from '../src/text'; import { guideOf, order } from '../src/ui/guide';
 /** War, Chapter 2: every part played, won, lost and started again. */
 const wait = (g: Pitamah) => { const i = idle(); if (g.talk && g.talk.t > 0.8) i.dodge = true; return i; };
 const make = (p: Part, stage = 0, seed = 3, lv: 0 | 1 | 2 = 1) => { const g = new Pitamah(seed); g.pick = 6; g.level = lv; g.start(p, stage); return g; };

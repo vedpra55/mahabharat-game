@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'; import { TEXT } from '../src/text'; import { WEAPONS } from '../src/sim/data'; import { Pitamah as Kuru } from '../src/sim/pitamah'; import { guideOf, meter } from '../src/ui/guide'; import { Warrior } from './warrior'; import { Envoy } from './envoy'; import { useNav } from '../src/sim/nav';
+import { expect, it } from 'vitest'; import { TEXT } from '../src/text'; import { WEAPONS } from '../src/sim/data'; import { Shara as Kuru } from '../src/sim/shara'; import { guideOf, meter } from '../src/ui/guide'; import { Warrior } from './warrior'; import { Envoy } from './envoy'; import { useNav } from '../src/sim/nav';
 it('has a name for every weapon in both languages', () => { WEAPONS.forEach((_, i) => { const w = (TEXT as Record<string, string[]>)['w' + i]; expect(w?.[0], 'w' + i).toBeTruthy(); expect(w?.[1], 'w' + i).toBeTruthy(); }); });
 it('has words for every meter and every key it shows, all through the story', () => {
   const T = TEXT as Record<string, string[]>, miss = new Set<string>(); let seen = 0;
